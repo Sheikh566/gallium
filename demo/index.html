@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body style="margin:0">
+<title>Gallium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Gallium is a component library made of liquid metal: every surface is rendered by a WebGL height-field reflection engine.">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="../dist/gallium.css">
+<style>
+  /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
+  :root { --page: 1120px; --rule: var(--hairline); }
+  html { scroll-behavior: smooth; }
+  html, body { overflow-x: clip; } /* metal canvases bleed past their boxes for shadows and droplets; never let that widen the page */
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: var(--page); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; flex-wrap: wrap; }
+  .mark { font: 600 18px/1 var(--font-display); letter-spacing: -0.01em; text-decoration: none; }
+  .mark small { font: 500 12px/1 var(--font-mono); color: var(--ink-muted); margin-left: 8px; letter-spacing: 0; }
+  .nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .nav a { font-weight: 600; font-size: 14px; text-decoration: none; color: var(--ink-muted); }
+  .nav a:hover { color: var(--ink); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-block: 48px 72px; }
+  .eyebrow { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0.02em; margin: 0 0 18px; }
+  h1 { font: 600 clamp(44px, 7vw, 84px)/0.95 var(--font-display); letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
+  .lead { font-size: 18px; line-height: 28px; color: var(--ink-muted); max-width: 34em; margin: 24px 0 32px; }
+  .lead strong { color: var(--ink); font-weight: 600; }
+  .hint { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); margin-top: 22px; }
+  .art { position: relative; min-height: 420px; }
+
+  section { padding-block: 72px; border-top: 1px solid var(--rule); }
+  h2 { font: 600 clamp(28px, 4vw, 40px)/1.08 var(--font-display); letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance; }
+  .sub { color: var(--ink-muted); max-width: 40em; margin: 0 0 40px; font-size: 16px; line-height: 25px; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .steps li::before { content: counter(s); font: 500 13px/1 var(--font-mono); color: var(--ink-muted); }
+  .steps h3 { font: 600 16px/22px var(--font-sans); margin: 0; }
+  .steps p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
+  .steps code, .notes code { font: 500 12.5px/1 var(--font-mono); color: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+  .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 26px; box-shadow: var(--shadow-panel); display: grid; gap: 18px; align-content: start; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h3 { margin: 0; display: flex; justify-content: space-between; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
+  .card h3 span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; }
+  .stage { min-height: 64px; display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; }
+  .card .ga-slider, .card .ga-progress, .card .ga-field { max-width: none; }
+
+  .glyphs { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .glyphs figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+  .glyphs figcaption { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+
+  .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .code { position: relative; background: var(--well); border-radius: 18px; box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge); min-width: 0; }
+  .code pre { margin: 0; padding: 22px 22px 24px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
+  .code .copy { position: absolute; top: 10px; right: 10px; }
+  .code .label { position: absolute; top: -10px; left: 18px; font: 500 11px/20px var(--font-mono); background: var(--ground); padding: 0 8px; border-radius: 6px; color: var(--ink-muted); }
+
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .notes h3 { font: 600 16px/22px var(--font-sans); margin: 0 0 8px; }
+  .notes p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 22px; }
+
+  footer { border-top: 1px solid var(--rule); padding-block: 32px 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--ink-muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 48px; }
+    .art { min-height: 380px; }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .use, .notes { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .nav a { display: none; }
+    section { padding-block: 52px; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="#top" id="top">Gallium <small>Ga · 31</small></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#components">Components</a>
+      <a href="#use">Use it</a>
+      <span id="theme-switch"></span>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <p class="eyebrow">A component library · WebGL2 · React 18</p>
+      <h1>Liquid metal, rendered.</h1>
+      <p class="lead">Glass interfaces bend light through a surface. <strong>Gallium bounces it off one.</strong> Every control here is a real reflective liquid: it beads, stretches toward where it is going, grows a neck before two drops merge, and reflects one shared room that turns as you move. None of it is a gradient.</p>
+      <div id="hero-cta" class="ga-row"></div>
+      <p class="hint">Move the pointer. Press anything.</p>
+    </div>
+    <div class="art" id="hero-art" aria-label="Live liquid-metal still life: a pool reading 29.8 degrees Celsius, a sparkle, a knot and a drop"></div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Not a gradient. A surface.</h2>
+    <p class="sub">One shared WebGL2 renderer draws every metal surface on the page. Each frame, for each pixel, it does the same five things. Frames only run while something moves.</p>
+    <ol class="steps">
+      <li><h3>Shape</h3><p>A component describes its liquid as signed-distance shapes: boxes, capsules, stars, blobs. Shapes closer than a set radius blend, so drops grow a neck.</p></li>
+      <li><h3>Height</h3><p>Distance becomes height. A <em>puddle</em> has a flat top and a thick rim, so labels sit on calm metal. An <em>inflated</em> glyph rises with the square root of distance.</p></li>
+      <li><h3>Normal</h3><p>Finite differences of the height give the surface direction at every pixel, plus ripples from presses and lumps on the rim.</p></li>
+      <li><h3>Reflection</h3><p>The view ray bounces into a lit studio built from <code>env-*</code> tokens: a softbox, a paned window, black flags, and a floor tinted by the page beneath.</p></li>
+      <li><h3>Motion</h3><p>Springs move every shape. A moving bead's front and back are on different springs, so it stretches, overshoots and settles.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="components">
+  <div class="wrap">
+    <h2>Sixteen components.</h2>
+    <p class="sub">Metal where a person touches, matte everywhere else. Every one works by keyboard, follows reduced-motion settings, and falls back to a flat, legible version where WebGL2 is missing.</p>
+    <div class="grid" id="gallery"></div>
+  </div>
+</section>
+
+<section id="glyphs">
+  <div class="wrap">
+    <h2>Twelve chrome glyphs.</h2>
+    <p class="sub">The same physics, inflated. For brand moments, empty states and celebrations, at 48px and up.</p>
+    <div class="glyphs" id="glyph-row"></div>
+  </div>
+</section>
+
+<section id="use">
+  <div class="wrap">
+    <h2>Use it.</h2>
+    <p class="sub">Four files and React 18. Components live on <code style="font: 500 14px var(--font-mono)">window.Gallium</code>. Types ship as <code style="font: 500 14px var(--font-mono)">index.d.ts</code>.</p>
+    <div class="use">
+      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c1"></span><pre id="c1">&lt;link rel="stylesheet" href="../dist/tokens.css"&gt;
+&lt;link rel="stylesheet" href="../dist/gallium.css"&gt;
+&lt;script src="react.production.min.js"&gt;&lt;/script&gt;
+&lt;script src="react-dom.production.min.js"&gt;&lt;/script&gt;
+&lt;script src="../dist/gallium.js"&gt;&lt;/script&gt;</pre></div>
+      <div class="code"><span class="label">app.jsx</span><span class="copy" data-copy="c2"></span><pre id="c2">const { Pool, Button, Toggle } = window.Gallium;
+
+&lt;Pool droplets={3}&gt;
+  &lt;div className="text-label"&gt;Melting point&lt;/div&gt;
+  &lt;div className="text-display"&gt;29.8&lt;/div&gt;
+&lt;/Pool&gt;
+&lt;Button onClick={pour}&gt;Start pour&lt;/Button&gt;
+&lt;Toggle defaultChecked&gt;Auto-calibrate&lt;/Toggle&gt;</pre></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap notes">
+    <div><h3>Theme the room</h3><p>Change the studio, not the metal. <code>env-zenith</code> sets how bright every flat top reads, and with it label contrast (7:1 or better in both themes). <code>gallium-f0</code> sets the alloy. Night keeps the ceiling dark and the walls lit.</p></div>
+    <div><h3>Accessible by default</h3><p>Native inputs and dialog sit under the metal, so forms, focus and screen readers behave as usual. Focus rings are drawn in the DOM above the metal. Reduced motion snaps springs and holds the room still.</p></div>
+    <div><h3>Runs where WebGL2 runs</h3><p>One offscreen context for the whole page, copied into each component's own canvas. It recovers from context loss, redraws on display changes, skips anything off screen, and caps each surface at about 1.8 megapixels.</p></div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Gallium. Liquid metal, rendered.</span><span>Inspired by the physics of Ga: liquid above 29.76 °C.</span></footer></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="../dist/gallium.js"></script>
+<script>
+(function () {
+  var M = window.Gallium, h = React.createElement;
+  function mount(id, el) { var n = document.getElementById(id); if (n) ReactDOM.createRoot(n).render(el); }
+  function icon(d) { return h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': true }, h('path', { d: d, stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' })); }
+  function go(id) { var n = document.getElementById(id); if (n) n.scrollIntoView({ block: 'start' }); }
+
+  // Theme switch: System follows the viewer; the other two pin a theme on the root.
+  mount('theme-switch', h(function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    var s = React.useState(cur === 'dark' ? 'Night' : cur === 'light' ? 'Daylight' : 'System');
+    return h(M.Segmented, { size: 'sm', 'aria-label': 'Theme', options: ['System', 'Daylight', 'Night'], value: s[0], onChange: function (v) {
+      s[1](v);
+      var r = document.documentElement;
+      if (v === 'System') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', v === 'Night' ? 'dark' : 'light');
+    } });
+  }));
+
+  mount('hero-cta', h(React.Fragment, null,
+    h(M.Button, { size: 'lg', onClick: function () { go('components'); } }, 'See the components'),
+    h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('how'); } }, 'How it works')));
+
+  mount('hero-art', h('div', { style: { position: 'relative', height: '100%', minHeight: 'inherit' } },
+    h('div', { style: { position: 'absolute', left: '4%', top: '18%', width: 'min(340px, 78%)' } },
+      h(M.Pool, { droplets: 4, seed: 4 },
+        h('div', { className: 'text-label' }, 'Melting point'),
+        h('div', { className: 'text-display-xl', style: { marginTop: 6 } }, '29.8'),
+        h('div', { className: 'text-data' }, '\u00b0C \u00b7 liquid in your hand'))),
+    h('div', { style: { position: 'absolute', right: '2%', top: '0%' } }, h(M.Glyph, { shape: 'sparkle', size: 150, label: 'Chrome sparkle' })),
+    h('div', { style: { position: 'absolute', right: '6%', bottom: '2%' } }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
+    h('div', { style: { position: 'absolute', left: '10%', bottom: '0%' } }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
+
+  function Card(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h3', null, p.name, h('span', null, p.meta)), h('div', { className: 'stage', style: p.stage }, p.children)); }
+
+  function Gallery() {
+    var t = React.useState(true), g = React.useState(62), pv = React.useState(38), toast = React.useState(true), dlg = React.useState(false), last = React.useState('');
+    React.useEffect(function () {
+      var id = setInterval(function () { pv[1](function (v) { return v >= 100 ? 8 : Math.min(100, v + 9); }); }, 1400);
+      return function () { clearInterval(id); };
+    }, []);
+    var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8');
+    return h(React.Fragment, null,
+      h(Card, { name: 'Button', meta: 'gallium · quiet · circle' },
+        h(M.Button, null, 'Start pour'), h(M.Button, { variant: 'quiet' }, 'Cancel'), h(M.Button, { alloy: 'gilt' }, 'Seal'), h(M.Button, { shape: 'circle', 'aria-label': 'Add batch' }, plus)),
+      h(Card, { name: 'Toggle', meta: 'bead stretches as it rolls' },
+        h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour')),
+      h(Card, { name: 'Segmented', meta: 'one bead, flowing' },
+        h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' })),
+      h(Card, { name: 'Slider', meta: 'thread + bead, with a neck' },
+        h('div', { style: { width: '100%' } }, h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }))),
+      h(Card, { name: 'Checkbox', meta: 'the tick pours' },
+        h(M.Checkbox, { defaultChecked: true }, 'Seal on pour'), h(M.Checkbox, null, 'Vent first')),
+      h(Card, { name: 'RadioGroup', meta: 'one bead rolls between wells' },
+        h(M.RadioGroup, { 'aria-label': 'Alloy', direction: 'row', defaultValue: 'ga', options: [{ value: 'ga', label: 'Gallium' }, { value: 'au', label: 'Gilt' }, { value: 'gis', label: 'Galinstan' }] })),
+      h(Card, { name: 'Progress', meta: 'determinate · indeterminate' },
+        h('div', { style: { width: '100%', display: 'grid', gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
+      h(Card, { name: 'Spinner', meta: 'drops merge and split' },
+        h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
+      h(Card, { name: 'Toast', meta: 'lands, splashes, drains' },
+        h('div', { style: { display: 'grid', gap: 12, justifyItems: 'start', minHeight: 100 } },
+          h(M.Toast, { open: toast[0], onDismiss: function () { toast[1](false); }, action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Undo') }, 'Batch sealed'),
+          h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Drain it' : 'Pour it again'))),
+      h(Card, { name: 'Menu', meta: 'the bead follows focus' },
+        h(M.Menu, { label: 'Batch', variant: 'quiet', items: [{ label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } }, { label: 'Duplicate', hint: 'D', onSelect: function () { last[1]('Duplicated'); } }, { separator: true }, { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
+        h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then use the arrow keys.')),
+      h(Card, { name: 'Dialog', meta: 'pours open from a drop' },
+        h(M.Button, { onClick: function () { dlg[1](true); } }, 'Discard batch'),
+        h(M.Dialog, { open: dlg[0], onClose: function () { dlg[1](false); }, title: 'Discard batch Ga-2026-11?', actions: [h(M.Button, { key: 'k', variant: 'quiet', onClick: function () { dlg[1](false); } }, 'Keep'), h(M.Button, { key: 'd', onClick: function () { dlg[1](false); } }, 'Discard')] }, h('p', null, '2.4 kg returns to the reservoir. This cannot be undone.'))),
+      h(Card, { name: 'Tooltip', meta: 'a puddle with a satellite bead', stage: { paddingTop: 44, paddingLeft: 40 } },
+        h(M.Tooltip, { content: 'Seal the vessel', open: true }, h(M.Button, { shape: 'circle', 'aria-label': 'Seal' }, check)),
+        h(M.Tooltip, { content: 'Add a batch' }, h(M.Button, { shape: 'circle', variant: 'liquid', 'aria-label': 'Add' }, plus))),
+      h(Card, { name: 'Badge', meta: 'oxide tones, gallium dot' },
+        h(M.Badge, null, 'Idle'), h(M.Badge, { tone: 'patina' }, 'Sealed'), h(M.Badge, { tone: 'brass' }, 'Settling'), h(M.Badge, { tone: 'rust' }, 'Leak')),
+      h(Card, { name: 'Glyph', meta: 'inflated chrome' },
+        h(M.Glyph, { shape: 'twinkle', size: 64 }), h(M.Glyph, { shape: 'heart', size: 60 }), h(M.Glyph, { shape: 'ring', size: 64, seed: 5 })),
+      h(Card, { name: 'TextField', meta: 'matte, on purpose' },
+        h(M.TextField, { label: 'Batch name', placeholder: 'Ga-2026-11', hint: 'Shown on the label.' })),
+      h(Card, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 18px 24px', gap: 48 } },
+        h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
+        h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
+  }
+  mount('gallery', h(Gallery));
+
+  mount('glyph-row', h(React.Fragment, null, ['sparkle', 'twinkle', 'star', 'burst', 'heart', 'petals', 'trefoil', 'chevron', 'blob', 'knot', 'ring', 'drop'].map(function (s, i) {
+    return h('figure', { key: s }, h(M.Glyph, { shape: s, size: 84, seed: i + 3, label: s }), h('figcaption', null, s));
+  })));
+
+  document.querySelectorAll('.copy').forEach(function (slot) {
+    ReactDOM.createRoot(slot).render(h(function () {
+      var st = React.useState('Copy');
+      return h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () {
+        var pre = document.getElementById(slot.getAttribute('data-copy'));
+        var text = pre.textContent;
+        function done() { st[1]('Copied'); setTimeout(function () { st[1]('Copy'); }, 1600); }
+        function fallback() { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); st[1]('Selected'); }
+        try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+      } }, st[0]);
+    }));
+  });
+})();
+</script>
+
+</body>
+</html>
