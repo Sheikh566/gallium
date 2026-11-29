@@ -8,8 +8,8 @@
 <title>Gallium</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Gallium is a component library made of liquid metal: every surface is rendered by a WebGL height-field reflection engine.">
-<link rel="stylesheet" href="../dist/tokens.css">
-<link rel="stylesheet" href="../dist/gallium.css">
+<link rel="stylesheet" href="../dist/tokens.css?v=0.1.1">
+<link rel="stylesheet" href="../dist/gallium.css?v=0.1.1">
 <style>
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --rule: var(--hairline); }
@@ -142,11 +142,11 @@
     <h2>Use it.</h2>
     <p class="sub">Four files and React 18. Components live on <code style="font: 500 14px var(--font-mono)">window.Gallium</code>. Types ship as <code style="font: 500 14px var(--font-mono)">index.d.ts</code>.</p>
     <div class="use">
-      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c1"></span><pre id="c1">&lt;link rel="stylesheet" href="../dist/tokens.css"&gt;
-&lt;link rel="stylesheet" href="../dist/gallium.css"&gt;
+      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c1"></span><pre id="c1">&lt;link rel="stylesheet" href="../dist/tokens.css?v=0.1.1"&gt;
+&lt;link rel="stylesheet" href="../dist/gallium.css?v=0.1.1"&gt;
 &lt;script src="react.production.min.js"&gt;&lt;/script&gt;
 &lt;script src="react-dom.production.min.js"&gt;&lt;/script&gt;
-&lt;script src="../dist/gallium.js"&gt;&lt;/script&gt;</pre></div>
+&lt;script src="../dist/gallium.js?v=0.1.1"&gt;&lt;/script&gt;</pre></div>
       <div class="code"><span class="label">app.jsx</span><span class="copy" data-copy="c2"></span><pre id="c2">const { Pool, Button, Toggle } = window.Gallium;
 
 &lt;Pool droplets={3}&gt;
@@ -171,7 +171,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="../dist/gallium.js"></script>
+<script src="../dist/gallium.js?v=0.1.1"></script>
 <script>
 (function () {
   var M = window.Gallium, h = React.createElement;

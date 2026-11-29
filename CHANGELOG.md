@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-11-29
+
+- The liquid Dialog is centred on narrow screens (its padding no longer pushes it off the right edge).
+- The demo versions its asset URLs so returning visitors get fresh files after a release.
+
 ## 0.1.0 — 2026-11-29
 
 First public version.
