@@ -1,5 +1,5 @@
 // Gallium — window.Gallium. Types are documentation; every component needs React 18 on the page.
-import type { ReactNode, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, CSSProperties } from 'react';
+import type { ReactNode, ReactElement, ElementType, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, CSSProperties } from 'react';
 
 export type Alloy = 'gallium' | 'gilt';
 
@@ -59,7 +59,7 @@ export interface PoolProps extends HTMLAttributes<HTMLElement> {
   alloy?: Alloy;
   /** Fixes the droplet layout and rim shape. */
   seed?: number;
-  as?: keyof JSX.IntrinsicElements;
+  as?: ElementType;
 }
 
 export interface GlyphProps {
@@ -195,22 +195,22 @@ export interface TooltipProps {
   className?: string;
 }
 
-export declare const Button: (props: ButtonProps) => JSX.Element;
-export declare const Toggle: (props: ToggleProps) => JSX.Element;
-export declare const Segmented: (props: SegmentedProps) => JSX.Element;
-export declare const Slider: (props: SliderProps) => JSX.Element;
-export declare const Pool: (props: PoolProps) => JSX.Element;
-export declare const Glyph: (props: GlyphProps) => JSX.Element;
-export declare const Badge: (props: BadgeProps) => JSX.Element;
-export declare const TextField: (props: TextFieldProps) => JSX.Element;
-export declare const Checkbox: (props: CheckboxProps) => JSX.Element;
-export declare const RadioGroup: (props: RadioGroupProps) => JSX.Element;
-export declare const Progress: (props: ProgressProps) => JSX.Element;
-export declare const Spinner: (props: SpinnerProps) => JSX.Element;
-export declare const Toast: (props: ToastProps) => JSX.Element;
-export declare const Dialog: (props: DialogProps) => JSX.Element;
-export declare const Menu: (props: MenuProps) => JSX.Element;
-export declare const Tooltip: (props: TooltipProps) => JSX.Element;
+export declare const Button: (props: ButtonProps) => ReactElement;
+export declare const Toggle: (props: ToggleProps) => ReactElement;
+export declare const Segmented: (props: SegmentedProps) => ReactElement;
+export declare const Slider: (props: SliderProps) => ReactElement;
+export declare const Pool: (props: PoolProps) => ReactElement;
+export declare const Glyph: (props: GlyphProps) => ReactElement;
+export declare const Badge: (props: BadgeProps) => ReactElement;
+export declare const TextField: (props: TextFieldProps) => ReactElement;
+export declare const Checkbox: (props: CheckboxProps) => ReactElement;
+export declare const RadioGroup: (props: RadioGroupProps) => ReactElement;
+export declare const Progress: (props: ProgressProps) => ReactElement;
+export declare const Spinner: (props: SpinnerProps) => ReactElement;
+export declare const Toast: (props: ToastProps) => ReactElement;
+export declare const Dialog: (props: DialogProps) => ReactElement;
+export declare const Menu: (props: MenuProps) => ReactElement;
+export declare const Tooltip: (props: TooltipProps) => ReactElement;
 /** Stop (false) or resume (true) the reflected room following the pointer. */
 export declare function setRoomTracking(on: boolean): void;
 /** True when the WebGL2 renderer is running; false means the flat fallback. */

@@ -1,0 +1,3 @@
+/* Gallium — optional web fonts (Unbounded, Instrument Sans, Geist Mono) from Google Fonts.
+   Load this file before gallium.css, or self-host the families and skip it. */
+@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap");

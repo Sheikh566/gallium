@@ -18,7 +18,16 @@
   var NS = (window.Gallium = window.Gallium || {});
 
   var RM = false;
-  try { RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try {
+    var rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    RM = rmq.matches;
+    rmq.addEventListener('change', function (e) {
+      RM = e.matches;
+      if (RM) { E.yaw.snap(0); E.pitch.snap(0); }
+      E.items.forEach(function (it) { it.dirty = true; });
+      wake();
+    });
+  } catch (e) {}
 
   /* ---------- springs ---------- */
   function Spring(x, k, z) { this.x = x; this.v = 0; this.t = x; this.k = k || 300; this.z = z == null ? 0.45 : z; }
@@ -63,7 +72,7 @@
     'float sdBox(vec2 p,vec2 hs,float r){r=min(r,min(hs.x,hs.y));vec2 q=abs(p)-hs+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}',
     'float sdCap(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float t=clamp(dot(pa,ba)/max(dot(ba,ba),1e-4),0.0,1.0);return length(pa-ba*t)-r;}',
     'float sdStar(vec2 p,float r,float n,float m){float an=PI/n;float en=PI/m;vec2 acs=vec2(cos(an),sin(an));vec2 ecs=vec2(cos(en),sin(en));',
-    ' float bn=mod(atan(p.x,p.y),2.0*an)-an;p=length(p)*vec2(cos(bn),abs(sin(bn)));p-=r*acs;p+=ecs*clamp(-dot(p,ecs),0.0,r*acs.y/ecs.y);return length(p)*sign(p.x);}',
+    ' float bn=mod(atan(p.x,p.y+1e-7),2.0*an)-an;p=length(p)*vec2(cos(bn),abs(sin(bn)));p-=r*acs;p+=ecs*clamp(-dot(p,ecs),0.0,r*acs.y/ecs.y);return length(p)*sign(p.x);}',
     'float sdHeart(vec2 p){p.x=abs(p.x);if(p.y+p.x>1.0)return sqrt(dot2(p-vec2(0.25,0.75)))-sqrt(2.0)/4.0;',
     ' return sqrt(min(dot2(p-vec2(0.0,1.0)),dot2(p-0.5*max(p.x+p.y,0.0))))*sign(p.x-p.y);}',
     'float sdUneven(vec2 p,float r1,float r2,float hh){p.x=abs(p.x);float b=(r1-r2)/hh;float a=sqrt(1.0-b*b);float k=dot(p,vec2(-b,a));',
@@ -72,7 +81,7 @@
     ' float a=fj*1.2566+sd*0.37+hash(vec2(sd,fj))*0.9;float rr=R*(0.62+0.24*hash(vec2(fj,sd+1.3)));',
     ' vec2 c=R*(0.22+0.16*hash(vec2(sd+2.1,fj)))*vec2(cos(a),sin(a));float e=length(q-c)-rr;',
     ' if(j==0){d=e;}else{float k=R*0.9;float t=clamp(0.5+0.5*(e-d)/k,0.0,1.0);d=mix(e,d,t)-k*t*(1.0-t);}}return d;}',
-    'float sdEll(vec2 p,vec2 r){float k0=length(p/r);float k1=length(p/(r*r));return k0*(k0-1.0)/max(k1,1e-5);}',
+    'float sdEll(vec2 p,vec2 r){float k0=length(p/r);float k1=length(p/(r*r));if(k1<1e-5)return -min(r.x,r.y);return k0*(k0-1.0)/k1;}',
     'float sdVesica(vec2 p,float r,float d){p=abs(p);float b=sqrt(max(r*r-d*d,0.0));return((p.y-b)*d>p.x*b)?length(p-vec2(0.0,b)):length(p-vec2(-d,0.0))-r;}',
     'float prim(int i,vec2 p){vec4 A=uA[i],B=uB[i],C=uC[i];',
     ' if(A.x>0.5&&A.x<1.5)return sdCap(p,A.yz,vec2(A.w,B.x),B.y);',
@@ -93,16 +102,17 @@
     '   acc=vec4(mix(d,acc.x,t)-k*t*(1.0-t),mix(v.y,acc.y,t),mix(v.z,acc.z,t),mix(v.w,acc.w,t));}}',
     ' return acc;}',
     'float heightAt(vec2 p,out float dOut){vec4 s=scene(p);',
-    ' float d=s.x+uMisc.x*((vnoise(p*0.028+uMisc.y)-0.5)*2.0+0.45*(vnoise(p*0.066+uMisc.y*1.7)-0.5));',
+    ' float d=s.x;if(uMisc.x>0.0)d+=uMisc.x*((vnoise(p*0.028+uMisc.y)-0.5)*2.0+0.45*(vnoise(p*0.066+uMisc.y*1.7)-0.5));',
     ' dOut=d;float depth=max(-d,0.0);float hgt;float x;',
     ' if(s.z<0.0){hgt=s.y*sqrt(depth*(-s.z));x=min(depth/10.0,1.0);}',
     ' else{float w=max(s.z,0.5);x=min(depth/w,1.0);hgt=sqrt(max(1.0-(1.0-x)*(1.0-x),0.0))*w*s.y;}',
-    ' hgt+=s.w*abs(s.z)*x*(1.0-x)*4.0*(vnoise(p*0.07+uMisc.y*3.1)-0.5);',
-    ' vec2 c=p-uCtr;hgt-=x*uMisc.z*dot(c,c);',
+    ' float lump=s.w*x*(1.0-x);if(lump>0.0)hgt+=lump*abs(s.z)*4.0*(vnoise(p*0.07+uMisc.y*3.1)-0.5);',
+    // The sag saturates at under half the meniscus height, so very wide surfaces keep a level top.
+    ' if(uMisc.z>0.0){vec2 c=p-uCtr;float mh=0.45*max(abs(s.z),1.0)*max(s.y,0.05);hgt-=x*mh*tanh(uMisc.z*dot(c,c)/mh);}',
     ' for(int j=0;j<6;j++){vec4 Q=uR[j];if(Q.w<=0.0)continue;float r=length(p-Q.xy);float t=Q.z;float f=t*240.0;',
     '  hgt+=Q.w*x*exp(-t*3.2)*(exp(-pow((r-f)/16.0,2.0))*cos((r-f)*0.38)-1.4*exp(-t*9.0)*exp(-r*r/260.0));}',
     ' return hgt;}',
-    'vec3 room(vec3 r){float el=r.z;float az=atan(r.y,r.x);',
+    'vec3 room(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);',
     ' if(el<0.0){vec3 f=mix(uFloor*0.42,uShade,0.85*ss(-0.12,-0.75,el));return mix(uShade,f,ss(0.0,-0.08,el));}',
     ' vec3 c=mix(uShade,uWall*0.7,ss(0.02,0.34,el));',
     ' float bands=pow(0.5+0.5*sin(az*3.0+0.7),6.0);c=mix(c,uWall*2.3,bands*ss(0.06,0.3,el)*ss(0.8,0.55,el));',
@@ -124,8 +134,7 @@
     'void main(){vec2 p=vec2(gl_FragCoord.x/uDpr,uRes.y-gl_FragCoord.y/uDpr);',
     ' float d;float h0=heightAt(p,d);',
     ' float px=1.0/uDpr;',
-    ' float ds=scene(p-vec2(0.0,3.0)).x;',
-    ' float sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));',
+    ' float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}',
     ' if(d>px){o=vec4(0.0,0.0,0.0,sh*uAlpha);return;}',
     ' float e=0.6;float dd;',
     ' float hx=heightAt(p+vec2(e,0.0),dd)-heightAt(p-vec2(e,0.0),dd);',
@@ -151,11 +160,27 @@
       if (x.length === 3 || x.length === 4) x = x.split('').map(function (c) { return c + c; }).join('');
       if (x.length >= 6) return [parseInt(x.slice(0, 2), 16) / 255, parseInt(x.slice(2, 4), 16) / 255, parseInt(x.slice(4, 6), 16) / 255, x.length === 8 ? parseInt(x.slice(6, 8), 16) / 255 : 1];
     }
-    if ((m = s.match(/rgba?\(([^)]+)\)/))) {
-      var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
-      return [p[0] / 255, p[1] / 255, p[2] / 255, p.length > 3 ? p[3] : 1];
+    if ((m = s.match(/^rgba?\(([^)]+)\)$/))) {
+      var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(function (t, i) {
+        var v = parseFloat(t), pc = t.slice(-1) === '%';
+        return i < 3 ? (pc ? v / 100 : v / 255) : (pc ? v / 100 : v);
+      });
+      if (p.length >= 3 && !p.some(isNaN)) return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
     }
-    return fb;
+    return s ? (cssColor(s) || fb) : fb;
+  }
+  // Any other CSS colour (hsl, oklch, color(), names): let a 1px canvas resolve it to sRGB.
+  var probe = null;
+  function cssColor(s) {
+    try {
+      if (!probe) { var c = document.createElement('canvas'); c.width = c.height = 1; probe = c.getContext('2d', { willReadFrequently: true }); }
+      var sentinel = 'rgba(1, 2, 3, 0.5)';
+      probe.fillStyle = sentinel; probe.fillStyle = s;
+      if (probe.fillStyle === sentinel) return null;
+      probe.clearRect(0, 0, 1, 1); probe.fillRect(0, 0, 1, 1);
+      var d = probe.getImageData(0, 0, 1, 1).data;
+      return [d[0] / 255, d[1] / 255, d[2] / 255, d[3] / 255];
+    } catch (e) { return null; }
   }
   function lin(c) { return c.slice(0, 3).map(function (v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }
   function luma(c) { var l = lin(c); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
@@ -200,7 +225,7 @@
     return true;
   }
   function init() {
-    if (E.ok !== null) return !!(E.ok || E.lost);
+    if (E.ok !== null) return !!E.ok;
     E.ok = false;
     try {
       var cv = document.createElement('canvas');
@@ -239,7 +264,7 @@
     try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) {}
     window.addEventListener('pointermove', function (e) {
       E.pointer.x = e.clientX; E.pointer.y = e.clientY;
-      if (RM || E.still) return;
+      if (RM || E.still || !E.items.length) return;
       var w = Math.max(1, window.innerWidth), hh = Math.max(1, window.innerHeight);
       E.yaw.t = (e.clientX / w - 0.5) * 0.64;
       E.pitch.t = (e.clientY / hh - 0.5) * 0.48;
@@ -295,6 +320,9 @@
     var sc = m.scene(w, hh, B, now);
     if (!sc) return;
     var prims = sc.prims, n = Math.min(prims.length, 8);
+    var ctx = it.ctx || (it.ctx = cv.getContext('2d'));
+    if (!n) { if (!it.empty) { ctx.clearRect(0, 0, cv.width, cv.height); it.empty = true; } return; }
+    it.empty = false;
     for (var i = 0; i < n; i++) {
       var p = prims[i];
       for (var j = 0; j < 4; j++) { E.bufA[i * 4 + j] = p[j] || 0; E.bufB[i * 4 + j] = p[4 + j] || 0; E.bufC[i * 4 + j] = p[8 + j] || 0; }
@@ -315,7 +343,11 @@
     gl.uniform3fv(U.uZen, T.zen); gl.uniform3fv(U.uWall, T.wall); gl.uniform3fv(U.uKey, T.key); gl.uniform3fv(U.uWin, T.win);
     gl.uniform3fv(U.uShade, T.shade);
     var fl = it.floor;
-    if (sc.small) fl = T.wall.map(function (v) { return v * (T.dark ? 1.6 : 0.72); });
+    if (sc.small) {
+      // Small parts reflect a studio floor so their rim stays legible; tint (0 to 1) lets the real floor colour through.
+      var tn = sc.tint || 0, base = it.floor;
+      fl = T.wall.map(function (v, k) { var st = v * (T.dark ? 1.6 : 0.72); return st + (base[k] - st) * tn; });
+    }
     else if (sc.studio && T.dark) fl = T.wall.map(function (v) { return v * 2.2; });
     gl.uniform3fv(U.uFloor, fl);
     gl.uniform3fv(U.uF0, T.f0[sc.alloy] || T.f0.gallium);
@@ -325,7 +357,6 @@
     var ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
     gl.uniform1f(U.uCeil, ceil ? (T.dark ? ceil[1] : ceil[0]) : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    var ctx = it.ctx || (it.ctx = cv.getContext('2d'));
     ctx.clearRect(0, 0, pw, ph);
     ctx.drawImage(E.cv, 0, E.cv.height - ph, pw, ph, 0, 0, pw, ph);
   }
@@ -336,19 +367,33 @@
   /* ---------- hooks ---------- */
   function useConst(fn) { return R.useState(fn)[0]; }
   function useLatest(v) { var r = R.useRef(v); r.current = v; return r; }
-  function useMetal(hostRef, canvasRef, model) {
+  // Registers a component's model with the renderer. deps are the props that change how it looks: when one changes,
+  // the surface redraws even if nothing is animating (refloor also re-reads the floor colour).
+  function useMetal(hostRef, canvasRef, model, deps, refloor) {
     var st = R.useState(true), live = st[0], setLive = st[1];
     R.useEffect(function () {
       if (!init()) { setLive(false); return; }
       var it = { host: hostRef.current, canvas: canvasRef.current, model: model };
-      model.wake = function () { it.dirty = true; wake(); };
+      model.wake = function (rf) { if (rf) it.floor = null; it.dirty = true; wake(); };
       add(it);
-      return function () { remove(it); };
+      return function () { remove(it); model.wake = null; };
     }, []);
+    var first = R.useRef(true);
+    R.useEffect(function () {
+      if (first.current) { first.current = false; return; }
+      model.wake && model.wake(refloor);
+    }, deps || []);
     return live;
   }
+  // True while the renderer can animate this component (false in the flat fallback and during a lost context).
+  function animating(live) { return live && E.ok; }
   function metalCanvas(ref) { return h('canvas', { ref: ref, className: 'ga-metal', 'aria-hidden': true }); }
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
+  // A pointer position in the element's own CSS pixels, correct under ancestor transforms such as scale().
+  function localPoint(el, e) {
+    var r = el.getBoundingClientRect(), sx = el.offsetWidth ? r.width / el.offsetWidth : 1, sy = el.offsetHeight ? r.height / el.offsetHeight : 1;
+    return [(e.clientX - r.left) / (sx || 1), (e.clientY - r.top) / (sy || 1)];
+  }
   function omit(o, keys) { var r = {}; for (var k in o) if (keys.indexOf(k) < 0) r[k] = o[k]; return r; }
   function rnd(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
   var seedCounter = 1;
@@ -375,17 +420,19 @@
       };
       return M;
     });
-    var live = useMetal(host, cvs, M);
-    function local(e) { var r = host.current.getBoundingClientRect(); return [e.clientX - r.left + M.bleed, e.clientY - r.top + M.bleed]; }
+    var live = useMetal(host, cvs, M, [p.disabled, p.alloy, p.shape]);
+    function local(e) { var l = localPoint(host.current, e); return [l[0] + M.bleed, l[1] + M.bleed]; }
     function press(x, y) { addRipple(M.rip, x, y, 2.4); M.spread.t = 2.6; M.wake && M.wake(); }
     function release() { M.spread.t = 0; M.wake && M.wake(); }
-    var rest = omit(p, ['variant', 'size', 'alloy', 'shape', 'className', 'children', 'onPointerDown', 'onPointerUp', 'onPointerLeave', 'onPointerEnter', 'onKeyDown', 'onKeyUp']);
+    var rest = omit(p, ['variant', 'size', 'alloy', 'shape', 'className', 'children', 'onPointerDown', 'onPointerUp', 'onPointerLeave', 'onPointerEnter', 'onPointerCancel', 'onKeyDown', 'onKeyUp', 'onBlur']);
     return h('button', Object.assign(rest, {
       ref: host, type: p.type || 'button',
       className: cx('ga-btn', 'ga-btn--liquid', 'ga-btn--' + (p.size || 'md'), p.shape === 'rect' && 'ga-btn--rect', p.shape === 'circle' && 'ga-btn--circle', !live && 'ga-flat', p.className),
       onPointerDown: function (e) { if (!p.disabled) { var l = local(e); press(l[0], l[1]); } p.onPointerDown && p.onPointerDown(e); },
       onPointerUp: function (e) { release(); p.onPointerUp && p.onPointerUp(e); },
+      onPointerCancel: function (e) { release(); M.swell.t = 1; p.onPointerCancel && p.onPointerCancel(e); },
       onPointerLeave: function (e) { release(); M.swell.t = 1; M.wake && M.wake(); p.onPointerLeave && p.onPointerLeave(e); },
+      onBlur: function (e) { release(); p.onBlur && p.onBlur(e); },
       onPointerEnter: function (e) { if (!p.disabled) { M.swell.t = 1.14; M.wake && M.wake(); } p.onPointerEnter && p.onPointerEnter(e); },
       onKeyDown: function (e) { if (!p.disabled && !e.repeat && (e.key === 'Enter' || e.key === ' ')) { var el = host.current; press(M.bleed + el.offsetWidth / 2, M.bleed + el.offsetHeight / 2); } p.onKeyDown && p.onKeyDown(e); },
       onKeyUp: function (e) { release(); p.onKeyUp && p.onKeyUp(e); }
@@ -426,7 +473,7 @@
       return M;
     });
     if (M.on !== on) { M.on = on; M.aim(true); }
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.disabled]);
     function flip() {
       if (p.disabled) return;
       var v = !on;
@@ -440,7 +487,8 @@
       className: cx('ga-toggle', on && 'is-on', p.className),
       onClick: flip,
       onPointerDown: function () { setPressed(true); addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2); },
-      onPointerUp: function () { setPressed(false); }, onPointerLeave: function () { setPressed(false); }
+      onPointerUp: function () { setPressed(false); }, onPointerLeave: function () { setPressed(false); },
+      onPointerCancel: function () { setPressed(false); }, onBlur: function () { setPressed(false); }
     },
       h('span', { ref: host, className: cx('ga-toggle__track', !live && 'ga-flat') }, metalCanvas(cvs)),
       p.children ? h('span', { className: 'ga-toggle__label' }, p.children) : null
@@ -496,13 +544,20 @@
       p.onChange && p.onChange(o.value);
       if (focus && btns.current[i]) btns.current[i].focus();
     }
+    // The next enabled option from `from` in direction d, wrapping; -1 when none is enabled.
+    function next(from, d) {
+      var n = opts.length;
+      for (var k = 1; k <= n; k++) { var i = ((from + d * k) % n + n) % n; if (!opts[i].disabled) return i; }
+      return -1;
+    }
     function onKey(e) {
-      var d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
-      if (e.key === 'Home') { e.preventDefault(); choose(0, true); return; }
-      if (e.key === 'End') { e.preventDefault(); choose(opts.length - 1, true); return; }
-      if (!d) return;
+      var d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0, to = -1;
+      if (e.key === 'Home') to = next(-1, 1);
+      else if (e.key === 'End') to = next(opts.length, -1);
+      else if (d) to = next(idx, d);
+      else return;
       e.preventDefault();
-      choose((idx + d + opts.length) % opts.length, true);
+      if (to >= 0) choose(to, true);
     }
     return h('div', {
       ref: host, role: 'radiogroup', 'aria-label': p['aria-label'], onKeyDown: onKey,
@@ -513,7 +568,7 @@
         key: String(o.value), type: 'button', role: 'radio', 'aria-checked': sel, tabIndex: sel ? 0 : -1, disabled: o.disabled,
         ref: function (el) { btns.current[i] = el; },
         className: cx('ga-seg__opt', sel && 'is-selected'),
-        onPointerDown: function (e) { var r = host.current.getBoundingClientRect(); addRipple(M.rip, e.clientX - r.left + M.bleed, e.clientY - r.top + M.bleed, sel ? 1.6 : 0.9); M.wake && M.wake(); },
+        onPointerDown: function (e) { var l = localPoint(host.current, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, sel ? 1.6 : 0.9); M.wake && M.wake(); },
         onClick: function () { choose(i, false); }
       }, o.label);
     }));
@@ -525,7 +580,7 @@
     var ctrl = p.value !== undefined;
     var st = R.useState(p.defaultValue == null ? min : p.defaultValue);
     var v = ctrl ? p.value : st[0];
-    var frac = max > min ? (v - min) / (max - min) : 0;
+    var frac = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
     var id = R.useId ? R.useId() : 'ga-sl';
     var host = R.useRef(null), cvs = R.useRef(null), pr = useLatest(p);
     var M = useConst(function () {
@@ -551,9 +606,8 @@
       };
       return M;
     });
-    if (M.frac !== frac) { M.frac = frac; M.aim(); }
-    R.useLayoutEffect(function () { if (M.first) M.aim(); }, []);
-    var live = useMetal(host, cvs, M);
+    R.useLayoutEffect(function () { if (M.first || M.frac !== frac) { M.frac = frac; M.aim(); } }, [frac]);
+    var live = useMetal(host, cvs, M, [p.disabled]);
     function onChange(e) {
       var nv = parseFloat(e.target.value);
       if (!ctrl) st[1](nv);
@@ -571,7 +625,10 @@
           id: id, type: 'range', min: min, max: max, step: step, value: v, disabled: p.disabled,
           'aria-label': p.label ? undefined : p['aria-label'], 'aria-valuetext': p.format ? shown : undefined,
           className: 'ga-slider__input', onChange: onChange,
-          onPointerDown: function () { addRipple(M.rip, M.bleed + M.lead.x, M.bleed + 14, 1.3); M.wake && M.wake(); }
+          onPointerDown: function (e) {
+            var el = host.current, l = localPoint(el, e);
+            addRipple(M.rip, M.bleed + Math.max(M.r, Math.min(el.offsetWidth - M.r, l[0])), M.bleed + el.offsetHeight / 2, 1.3); M.wake && M.wake();
+          }
         }),
         h('span', { className: 'ga-slider__ring', 'aria-hidden': true })
       )
@@ -582,10 +639,12 @@
   function Pool(p) {
     var host = R.useRef(null), cvs = R.useRef(null), pr = useLatest(p);
     var M = useConst(function () {
-      var seed = p.seed != null ? p.seed : (seedCounter++ * 101 + 7);
+      var auto = seedCounter++ * 101 + 7;
       var M = {
-        bleed: 34, rip: [], seed: seed % 97, drops: null, w: 0, h: 0,
+        bleed: 34, rip: [], seed: 0, drops: null, w: 0, h: 0,
         layout: function (w, hh) {
+          var seed = pr.current.seed != null ? pr.current.seed : auto;
+          M.seed = seed % 97;
           var rand = rnd(seed * 9301 + 49297), n = Math.max(0, Math.min(6, pr.current.droplets == null ? 3 : pr.current.droplets));
           M.drops = [];
           for (var i = 0; i < n; i++) {
@@ -601,7 +660,7 @@
         step: function (dt, now) {
           var act = ripplesAlive(M.rip, now);
           if (M.drops && host.current && !RM) {
-            var rc = host.current.getBoundingClientRect();
+            var rc = M.rect && now - M.rectAt < 250 ? M.rect : (M.rect = host.current.getBoundingClientRect(), M.rectAt = now, M.rect);
             for (var i = 0; i < M.drops.length; i++) {
               var d = M.drops[i], px = E.pointer.x - rc.left - d.x, py = E.pointer.y - rc.top - d.y, dist = Math.hypot(px, py);
               var pull = dist < 90 ? (1 - dist / 90) * 9 : 0;
@@ -624,11 +683,12 @@
       };
       return M;
     });
-    var live = useMetal(host, cvs, M);
+    R.useEffect(function () { M.drops = null; }, [p.seed, p.droplets]);
+    var live = useMetal(host, cvs, M, [p.alloy, p.seed, p.droplets]);
     var rest = omit(p, ['children', 'className', 'droplets', 'alloy', 'seed', 'as', 'onPointerDown']);
     return h(p.as || 'div', Object.assign(rest, {
       ref: host, className: cx('ga-pool', !live && 'ga-flat', p.className),
-      onPointerDown: function (e) { var r = host.current.getBoundingClientRect(); addRipple(M.rip, e.clientX - r.left + M.bleed, e.clientY - r.top + M.bleed, 1.6); M.wake && M.wake(); p.onPointerDown && p.onPointerDown(e); }
+      onPointerDown: function (e) { var l = localPoint(host.current, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.6); M.wake && M.wake(); p.onPointerDown && p.onPointerDown(e); }
     }), metalCanvas(cvs), h('div', { className: 'ga-pool__content' }, p.children));
   }
 
@@ -662,17 +722,17 @@
       return { prims: prims, k: s * 0.07 };
     },
     chevron: function (s, q) {
-      var r = q.rotate || 0, jy = s * 0.12;
+      var r = q.rotate || 0, j = dirOf(r), jx = j[0] * s * 0.12, jy = j[1] * s * 0.12;
       return { prims: [
-        [9, 0, jy, s * 0.15, s * 0.09, s * 0.44, 0.85, -s * 0.36, r + 2.29, 0, 0, 0],
-        [9, 0, jy, s * 0.15, s * 0.09, s * 0.44, 0.85, -s * 0.36, r - 2.29, 0, 0, 0]
+        [9, jx, jy, s * 0.15, s * 0.09, s * 0.44, 0.85, -s * 0.36, r + 2.29, 0, 0, 0],
+        [9, jx, jy, s * 0.15, s * 0.09, s * 0.44, 0.85, -s * 0.36, r - 2.29, 0, 0, 0]
       ], k: s * 0.06 };
     },
     knot: function (s, q) {
-      var r = q.rotate || 0;
+      var r = q.rotate || 0, c = Math.cos(r), sn = Math.sin(r), hx = s * 0.07, hy = -s * 0.05;
       return { prims: [
         [5, 0, 0, s * 0.36, 0, 0, 0.85, -s * 0.36, r, 0.25, 0, 0],
-        [7, s * 0.07 * Math.cos(r), -s * 0.05, s * 0.1, s * 0.15, 0, 0.85, -s * 0.36, r + 0.5, 0, 1, 0]
+        [7, c * hx - sn * hy, sn * hx + c * hy, s * 0.1, s * 0.15, 0, 0.85, -s * 0.36, r + 0.5, 0, 1, 0]
       ], k: s * 0.07 };
     }
   };
@@ -688,12 +748,12 @@
           var q = pr.current, f = SHAPES[q.shape] || SHAPES.sparkle, s = Math.min(w, hh) * M.squash.x;
           var g = f(s, q), cx0 = B + w / 2, cy0 = B + hh / 2;
           var prims = g.prims.map(function (pp) { var c = pp.slice(); c[1] += cx0; c[2] += cy0; return c; });
-          return { prims: prims, k: g.k, ripples: M.rip, wobble: 0, seed: M.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
+          return { prims: prims, k: g.k, ripples: M.rip, wobble: 0, seed: q.seed != null ? q.seed : M.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
         }
       };
       return M;
     });
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, p.alloy, p.seed]);
     var label = p.label;
     return h('span', {
       ref: host, className: cx('ga-glyph', !live && 'ga-flat', p.className),
@@ -701,7 +761,7 @@
       style: Object.assign({ width: size, height: size }, p.style),
       onPointerEnter: function () { M.squash.t = 1.06; M.wake && M.wake(); },
       onPointerLeave: function () { M.squash.t = 1; M.wake && M.wake(); },
-      onPointerDown: function (e) { var r = host.current.getBoundingClientRect(); addRipple(M.rip, e.clientX - r.left + M.bleed, e.clientY - r.top + M.bleed, 1.2); M.squash.v -= 1.2; M.wake && M.wake(); }
+      onPointerDown: function (e) { var l = localPoint(host.current, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.2); M.squash.v -= 1.2; M.wake && M.wake(); }
     }, metalCanvas(cvs));
   }
 
@@ -712,11 +772,11 @@
       return {
         bleed: 8, seed: (seedCounter++ * 2.7) % 71,
         floorEl: function () { return host.current && host.current.parentElement; },
-        scene: function (w, hh, B) { var x = B + w / 2, y = B + hh / 2; return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true }; }
+        scene: function (w, hh, B) { var x = B + w / 2, y = B + hh / 2; return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true, tint: 0.6 }; }
       };
     });
-    var live = useMetal(host, cvs, M);
     var tone = p.tone || 'neutral';
+    var live = useMetal(host, cvs, M, [tone], true);
     return h('span', { className: cx('ga-badge', 'ga-badge--' + tone, p.className) },
       h('span', { ref: host, className: cx('ga-badge__bead', !live && 'ga-flat'), 'aria-hidden': true }, metalCanvas(cvs)),
       p.children);
@@ -779,7 +839,7 @@
       M.wake && M.wake();
     }
     R.useEffect(function () { if (inp.current) inp.current.indeterminate = ind; }, [ind]);
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.disabled]);
     return h('label', { className: cx('ga-check', p.disabled && 'is-disabled', p.className) },
       h('span', { ref: host, className: cx('ga-check__box', (on || ind) && 'is-on', !live && 'ga-flat') },
         metalCanvas(cvs),
@@ -814,8 +874,9 @@
           var el = wells.current[M.idx], hostEl = host.current;
           if (!el || !hostEl) { M.grow.t = 0; M.wake && M.wake(); return; }
           var hr = hostEl.getBoundingClientRect(), wr = el.getBoundingClientRect();
-          var x = wr.left - hr.left + wr.width / 2, y = wr.top - hr.top + wr.height / 2;
-          M.r = wr.width / 2 - 3.5;
+          var sc = hostEl.offsetWidth ? hr.width / hostEl.offsetWidth : 1; sc = sc || 1;
+          var x = (wr.left - hr.left + wr.width / 2) / sc, y = (wr.top - hr.top + wr.height / 2) / sc;
+          M.r = wr.width / sc / 2 - 3.5;
           if (snap || M.grow.x < 0.05) { M.lx.snap(x); M.ly.snap(y); M.tx.snap(x); M.ty.snap(y); if (snap) M.grow.snap(1); }
           else { M.lx.t = M.tx.t = x; M.ly.t = M.ty.t = y; }
           M.grow.t = 1;
@@ -827,7 +888,7 @@
           return a || b || c || d || e || f;
         },
         scene: function (w, hh, B) {
-          var g = Math.max(0, M.grow.x), base = { k: 4, ripples: M.rip, seed: M.seed, shadow: 0.6, small: true, center: [B + M.lx.x, B + M.ly.x] };
+          var g = Math.max(0, M.grow.x), base = { k: 4, ripples: M.rip, seed: M.seed, shadow: 0.6, small: true, center: [B + M.lx.x, B + M.ly.x], alpha: M.dim ? 0.45 : 1 };
           if (g < 0.02) { base.prims = []; return base; }
           var len = Math.hypot(M.lx.x - M.tx.x, M.ly.x - M.ty.x), r = M.r * Math.min(g, 1.15), thin = 1 / (1 + len / (2 * M.r) * 0.5);
           base.prims = [[1, B + M.tx.x, B + M.ty.x, B + M.lx.x, B + M.ly.x, r, thin, r, 0, 0, 0, 0]];
@@ -836,10 +897,12 @@
       };
       return M;
     });
+    var dim = !!(opts[idx] && opts[idx].disabled);
     R.useLayoutEffect(function () {
+      M.dim = dim;
       if (M.idx !== idx) { var first = M.idx === -2; M.idx = idx; M.measure(first); }
     });
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [dim]);
     function choose(i) {
       var o = opts[i]; if (!o || o.disabled) return;
       if (!ctrl) st[1](o.value);
@@ -897,16 +960,19 @@
       return M;
     });
     if (M.frac !== frac || M.indet !== indet) { M.frac = frac; M.indet = indet; M.fill.t = frac; M.wake && M.wake(); }
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.alloy]);
     var pct = Math.round(frac * 100);
+    var labelId = (R.useId ? R.useId() : 'ga-pg') + '-l';
+    var shown = indet ? null : (p.format ? p.format(p.value) : pct + '%');
     return h('div', { className: cx('ga-progress', p.className) },
       p.label ? h('div', { className: 'ga-progress__head' },
-        h('span', { className: 'ga-progress__label' }, p.label),
-        indet ? null : h('span', { className: 'ga-progress__value', 'aria-hidden': true }, p.format ? p.format(p.value) : pct + '%')) : null,
+        h('span', { id: labelId, className: 'ga-progress__label' }, p.label),
+        indet ? null : h('span', { className: 'ga-progress__value', 'aria-hidden': true }, shown)) : null,
       h('div', {
         ref: host, className: cx('ga-progress__rail', !live && 'ga-flat'), role: 'progressbar',
-        'aria-label': typeof p.label === 'string' ? p.label : p['aria-label'],
+        'aria-labelledby': p.label ? labelId : undefined, 'aria-label': p.label ? undefined : p['aria-label'],
         'aria-valuemin': 0, 'aria-valuemax': indet ? undefined : max, 'aria-valuenow': indet ? undefined : p.value,
+        'aria-valuetext': p.format && !indet ? shown : undefined,
         style: { '--ga-p': frac }
       }, h('div', { ref: groove, className: 'ga-progress__groove' }), metalCanvas(cvs)));
   }
@@ -932,7 +998,7 @@
         }
       };
     });
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.alloy]);
     return h('span', {
       ref: host, role: 'status', 'aria-label': p.label || 'Loading',
       className: cx('ga-spinner', !live && 'ga-flat', p.className), style: Object.assign({ width: size, height: size }, p.style)
@@ -983,7 +1049,11 @@
     R.useEffect(function () {
       if (open) { M.spread.t = 1; M.land(); M.wake && M.wake(); }
     }, []);
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.alloy]);
+    // Without a running renderer there is no drain to wait for: close at once.
+    R.useEffect(function () {
+      if (!open && !M.fired && !animating(live)) { M.fired = true; M.spread.snap(0); setShown(false); pr.current.onClosed && pr.current.onClosed(); }
+    }, [open, live]);
     return h('div', {
       ref: host, role: 'status', 'aria-live': 'polite',
       className: cx('ga-toast', open && 'is-open', !open && !shown && 'is-closed', !live && 'ga-flat', p.className), style: p.style
@@ -1000,7 +1070,7 @@
   // A native <dialog> (focus trap, Escape, top layer). The gallium surface pours open from a drop at its centre and drains
   // back on close; the matte surface is for longer content, because body copy never sits on metal.
   function useDialogShell(p, onDrained) {
-    var ref = R.useRef(null);
+    var ref = R.useRef(null), pr = useLatest(p), downOnBackdrop = R.useRef(false);
     var open = !!p.open;
     var st = R.useState(open), mounted = st[0], setMounted = st[1];
     R.useEffect(function () {
@@ -1009,10 +1079,10 @@
     }, [open]);
     R.useEffect(function () {
       var d = ref.current; if (!d) return;
-      function onCancel(e) { e.preventDefault(); p.onClose && p.onClose(); }
+      function onCancel(e) { e.preventDefault(); pr.current.onClose && pr.current.onClose(); }
       d.addEventListener('cancel', onCancel);
       return function () { d.removeEventListener('cancel', onCancel); };
-    });
+    }, []);
     function finish() {
       var d = ref.current;
       if (d && d.open) d.close();
@@ -1020,13 +1090,19 @@
       onDrained && onDrained();
       p.onClosed && p.onClosed();
     }
-    return { ref: ref, open: open, mounted: mounted, finish: finish };
+    return { ref: ref, open: open, mounted: mounted, finish: finish, downOnBackdrop: downOnBackdrop };
   }
   function dialogFrame(p, shell, surface) {
     return h('dialog', {
       ref: shell.ref, className: cx('ga-dialog', shell.open && 'is-open', p.className),
       'aria-labelledby': p.title ? shell.titleId : undefined, 'aria-label': p.title ? undefined : p['aria-label'],
-      onClick: function (e) { if (e.target === shell.ref.current && p.dismissible !== false) p.onClose && p.onClose(); }
+      // Only a press that starts and ends on the backdrop closes it, so dragging a text selection out does not.
+      onPointerDown: function (e) { shell.downOnBackdrop.current = e.target === shell.ref.current; },
+      onClick: function (e) {
+        var hit = e.target === shell.ref.current && shell.downOnBackdrop.current;
+        shell.downOnBackdrop.current = false;
+        if (hit && p.dismissible !== false) p.onClose && p.onClose();
+      }
     }, surface);
   }
   function dialogBody(p, titleId) {
@@ -1075,7 +1151,11 @@
         M.spread.t = 1; M.wake && M.wake();
       }
     }, [shell.open]);
-    var live = useMetal(host, cvs, M);
+    var live = useMetal(host, cvs, M, [p.alloy]);
+    // Without a running renderer there is no drain to wait for: close at once.
+    R.useEffect(function () {
+      if (!shell.open && shell.mounted && !animating(live)) { M.closing = false; M.spread.snap(0); fin.current(); }
+    }, [shell.open, shell.mounted, live]);
     return dialogFrame(p, shell, h('div', { ref: host, className: cx('ga-dialog__surface', 'ga-dialog__surface--liquid', !live && 'ga-flat'), style: p.width ? { width: p.width } : undefined },
       metalCanvas(cvs), dialogBody(p, titleId)));
   }
@@ -1099,7 +1179,7 @@
     var st = R.useState(false), open = st[0], setOpen = st[1];
     var act = R.useState(-1), active = act[0], setActive = act[1];
     var baseId = R.useId ? R.useId() : 'ga-menu';
-    var wrap = R.useRef(null), trig = R.useRef(null), host = R.useRef(null), cvs = R.useRef(null), rows = R.useRef([]);
+    var wrap = R.useRef(null), trig = R.useRef(null), host = R.useRef(null), cvs = R.useRef(null), rows = R.useRef([]), picking = R.useRef(0);
     var M = useConst(function () {
       var M = {
         bleed: 12, rip: [], seed: (seedCounter++ * 2.3) % 41, idx: -1,
@@ -1139,20 +1219,22 @@
       return function () { document.removeEventListener('pointerdown', onDoc); };
     }, [open]);
     R.useEffect(function () { if (open && active >= 0 && rows.current[active]) rows.current[active].focus(); }, [open, active]);
+    R.useEffect(function () { return function () { clearTimeout(picking.current); }; }, []);
     var live = useMetal(host, cvs, M);
-    function enabled(i) { return items[i] && !items[i].disabled; }
-    function move(from, d) { var n = items.length; for (var k = 1; k <= n; k++) { var i = (from + d * k + n * 4) % n; if (enabled(i)) return i; } return from; }
+    function enabled(i) { return !!items[i] && !items[i].separator && !items[i].disabled; }
+    function move(from, d) { var n = items.length; for (var k = 1; k <= n; k++) { var i = (from + d * k + n * 4) % n; if (enabled(i)) return i; } return enabled(from) ? from : -1; }
     function openWith(i) { setOpen(true); setActive(i); }
     function close(refocus) { setOpen(false); setActive(-1); var b = refocus && trig.current && trig.current.querySelector('button'); if (b) b.focus(); }
     function pick(i) {
-      if (!enabled(i)) return;
+      if (!enabled(i) || picking.current) return;
       var el = rows.current[i];
       if (el) { addRipple(M.rip, M.bleed + el.offsetLeft + el.offsetWidth / 2, M.bleed + el.offsetTop + el.offsetHeight / 2, 1.6); M.wake && M.wake(); }
       var it = items[i];
-      setTimeout(function () { close(true); it.onSelect && it.onSelect(); }, RM ? 0 : 140);
+      picking.current = setTimeout(function () { picking.current = 0; close(true); it.onSelect && it.onSelect(); }, RM ? 0 : 140);
     }
     function onTrigKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWith(move(-1, 1)); }
+      if (e.key === 'Escape' && open) { e.preventDefault(); close(true); }
+      else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWith(move(-1, 1)); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); openWith(move(0, -1)); }
     }
     function onMenuKey(e) {
@@ -1216,7 +1298,8 @@
     function hide() { clearTimeout(timer.current); setOpen(false); }
     R.useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
     var child = R.Children.only(p.children);
-    var anchor = R.cloneElement(child, { 'aria-describedby': id });
+    var own = child.props && child.props['aria-describedby'];
+    var anchor = R.cloneElement(child, { 'aria-describedby': own ? own + ' ' + id : id });
     return h('span', {
       className: cx('ga-tipwrap', p.className),
       onPointerEnter: show, onPointerLeave: hide, onFocus: show, onBlur: hide,

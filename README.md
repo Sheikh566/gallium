@@ -21,6 +21,7 @@ One offscreen WebGL2 context renders every surface and copies each region into t
 ## Quick start
 
 ```html
+<link rel="stylesheet" href="dist/fonts.css">   <!-- optional: the three Google Fonts -->
 <link rel="stylesheet" href="dist/tokens.css">
 <link rel="stylesheet" href="dist/gallium.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -46,7 +47,7 @@ function Panel() {
 }
 ```
 
-`gallium.css` imports its three Google Fonts (Unbounded, Instrument Sans, Geist Mono). Types are in `dist/index.d.ts`.
+The three typefaces (Unbounded, Instrument Sans, Geist Mono) load from Google Fonts only if you include `dist/fonts.css`; skip it to self-host them or to keep pages free of third-party requests. Types are in `dist/index.d.ts`.
 
 ## Components
 
@@ -96,14 +97,14 @@ Any browser with WebGL2 (current Chrome, Edge, Firefox and Safari). Without it, 
 ## Project layout
 
 ```
-dist/       gallium.js (UMD, sets window.Gallium), gallium.css, tokens.css, tokens.json, index.d.ts
+dist/       gallium.js (browser script, sets window.Gallium), gallium.css, fonts.css, tokens.css, tokens.json, index.d.ts
 docs/       brand-book.md and one guide per component
 demo/       index.html, the live showcase (open it directly or serve the folder)
 ```
 
 ## Status
 
-Version 0.1.0. The library ships as a single UMD script that expects React 18 as a global. An ES module build and an npm package are natural next steps.
+Version 0.1.2. The library ships as a single browser script (an IIFE, not UMD) that reads React 18 from `window.React` and sets `window.Gallium`. An ES module build and an npm package are natural next steps.
 
 ## License
 
