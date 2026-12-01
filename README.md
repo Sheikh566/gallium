@@ -146,7 +146,7 @@ npm run build
 
 ## Status
 
-Version 0.2.0: an npm package with an ES module build, generated types and a test suite, alongside the browser script. Behaviour and rendering are unchanged from 0.1.2.
+Version 0.2.0: an npm package with an ES module build, generated types and a test suite, alongside the browser script. Rendering is unchanged from 0.1.2; the one behaviour change is that a Toast or Dialog closed off screen now finishes closing.
 
 ## License
 

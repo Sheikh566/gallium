@@ -17,6 +17,7 @@ export function Toast(p: ToastProps): ReactElement {
     const M: any = {
       bleed: 26, open, rip: [], seed: (nextSeed() * 3.3) % 47, fired: !open,
       spread: new Spring(0, 150, 0.5),
+      pending: () => !M.open && !M.fired,
       land: () => {
         const el = host.current;
         if (el) addRipple(M.rip, M.bleed + el.offsetHeight / 2, M.bleed + el.offsetHeight / 2, 2.2);

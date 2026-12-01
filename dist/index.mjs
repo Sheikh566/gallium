@@ -415,9 +415,9 @@ function frame(now) {
   let any = room;
   for (let i = 0; i < E.items.length; i++) {
     const it = E.items[i];
-    if (!it.visible) continue;
+    if (!it.visible && !(it.model.pending && it.model.pending())) continue;
     const act = it.model.step ? it.model.step(dt, now) : false;
-    if (act || room || it.dirty) {
+    if (it.visible && (act || room || it.dirty)) {
       draw(it, now);
       it.dirty = false;
     }
@@ -1664,6 +1664,7 @@ function Toast(p) {
       seed: nextSeed() * 3.3 % 47,
       fired: !open,
       spread: new Spring(0, 150, 0.5),
+      pending: () => !M2.open && !M2.fired,
       land: () => {
         const el = host.current;
         if (el) addRipple(M2.rip, M2.bleed + el.offsetHeight / 2, M2.bleed + el.offsetHeight / 2, 2.2);
@@ -1834,6 +1835,7 @@ function LiquidDialog(p) {
       open: false,
       closing: false,
       spread: new Spring(0, 140, 0.5),
+      pending: () => M2.closing,
       step: (dt, now) => {
         const a = M2.spread.step(dt), b = ripplesAlive(M2.rip, now);
         if (M2.closing && !a && M2.spread.x <= 1e-3) {

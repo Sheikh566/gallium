@@ -75,6 +75,7 @@ function LiquidDialog(p: DialogProps): ReactElement {
     const M: any = {
       bleed: 30, rip: [], seed: (nextSeed() * 5.9) % 43, open: false, closing: false,
       spread: new Spring(0, 140, 0.5),
+      pending: () => M.closing,
       step: (dt: number, now: number) => {
         const a = M.spread.step(dt), b = ripplesAlive(M.rip, now);
         if (M.closing && !a && M.spread.x <= 0.001) { M.closing = false; setTimeout(() => { fin.current(); }, 0); }

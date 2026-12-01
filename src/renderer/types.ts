@@ -37,6 +37,11 @@ export interface Model {
   liveFloor?: boolean;
   floorEl?: () => Element | null | undefined;
   step?: (dt: number, now: number) => boolean;
+  /**
+   * True while the model has a transition that must finish even off screen (a closing Toast or Dialog). Off-screen
+   * surfaces are not drawn, but while this is true they keep stepping, so their close completes.
+   */
+  pending?: () => boolean;
   scene: (w: number, h: number, bleed: number, now: number) => Scene | null;
   onResize?: () => void;
   /** Set by useMetal while mounted: asks for a redraw (and a fresh floor colour when refloor is true). */

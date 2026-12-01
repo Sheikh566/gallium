@@ -2,7 +2,11 @@
 
 ## 0.2.0 — 2026-12-01
 
-Packaging and tests. Nothing looks or behaves differently: the demo renders the same pixels as 0.1.2.
+Packaging and tests, plus one fix. Nothing else looks or behaves differently: the demo renders the same pixels as 0.1.2.
+
+Fix
+- A Toast or liquid Dialog that closes while off screen (or scrolls away mid-drain) now finishes closing and calls `onClosed`. Before, the renderer stopped stepping off-screen surfaces, so the drain never ended until it scrolled back into view. Off-screen surfaces are still not drawn, and off-screen animations such as a Spinner still do not keep the frame loop running.
+
 
 Packaging
 - An npm package, `@sheikh566/gallium`, with React 18 or later as a peer dependency.
@@ -18,6 +22,7 @@ Tests
 - Vitest unit tests for `Spring` (including reduced motion), `parseColor`, and every Glyph shape builder.
 - Testing Library and axe-core tests for every component's keyboard and ARIA behaviour, run with WebGL2 and without it (`.ga-flat`). They cover the 0.1.2 fixes: Dialog and Toast close without WebGL2, Menu skips separators and closes on Escape after a click open, Segmented skips disabled options.
 - A server-rendering test that renders every component with `react-dom/server`.
+- Off-screen tests for the fix above, with a hand-driven IntersectionObserver.
 
 ## 0.1.2 — 2026-11-30
 

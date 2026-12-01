@@ -143,9 +143,10 @@ function frame(now: number): void {
   let any = room;
   for (let i = 0; i < E.items.length; i++) {
     const it = E.items[i];
-    if (!it.visible) continue;
+    // Off screen: no drawing, and no stepping unless the model has a close to finish.
+    if (!it.visible && !(it.model.pending && it.model.pending())) continue;
     const act = it.model.step ? it.model.step(dt, now) : false;
-    if (act || room || it.dirty) { draw(it, now); it.dirty = false; }
+    if (it.visible && (act || room || it.dirty)) { draw(it, now); it.dirty = false; }
     any = any || act;
   }
   if (any) wake(); else E.last = 0;
