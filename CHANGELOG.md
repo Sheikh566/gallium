@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0 — 2026-12-01
+
+Packaging and tests. Nothing looks or behaves differently: the demo renders the same pixels as 0.1.2.
+
+Packaging
+- An npm package, `@sheikh566/gallium`, with React 18 or later as a peer dependency.
+- An ES module build, `dist/index.mjs`, marked `"use client"`, alongside the browser script `dist/gallium.js`, which still reads `window.React` and sets `window.Gallium`.
+- `exports` for the module, the browser script, `gallium.css`, `fonts.css`, `tokens.css` and `tokens.json`. Only the CSS files and the browser script are marked as having side effects.
+- Type declarations are generated from the sources and replace the hand-written `dist/index.d.ts`; the prop types and their documentation are unchanged. `dist/gallium.d.ts` types the `window.Gallium` global.
+
+Source
+- The single script is now TypeScript modules under `src/`: the renderer (shaders, engine, springs, colour parsing, hooks) and one file per component. Built with tsup.
+- Importing the module on the server touches neither `window` nor `document`, and layout effects no longer warn during server rendering.
+
+Tests
+- Vitest unit tests for `Spring` (including reduced motion), `parseColor`, and every Glyph shape builder.
+- Testing Library and axe-core tests for every component's keyboard and ARIA behaviour, run with WebGL2 and without it (`.ga-flat`). They cover the 0.1.2 fixes: Dialog and Toast close without WebGL2, Menu skips separators and closes on Escape after a click open, Segmented skips disabled options.
+- A server-rendering test that renders every component with `react-dom/server`.
+
 ## 0.1.2 — 2026-11-30
 
 Fixes from an outside review (Gemini 4 Neon).

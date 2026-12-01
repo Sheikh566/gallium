@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gallium</title>
 <meta name="description" content="Gallium is a component library made of liquid metal: every surface is rendered by a WebGL height-field reflection engine.">
-<link rel="stylesheet" href="../dist/fonts.css?v=0.1.2">
-<link rel="stylesheet" href="../dist/tokens.css?v=0.1.2">
-<link rel="stylesheet" href="../dist/gallium.css?v=0.1.2">
+<link rel="stylesheet" href="../dist/fonts.css?v=0.2.0">
+<link rel="stylesheet" href="../dist/tokens.css?v=0.2.0">
+<link rel="stylesheet" href="../dist/gallium.css?v=0.2.0">
 <style>
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --rule: var(--hairline); }
@@ -140,15 +140,12 @@
 <section id="use">
   <div class="wrap">
     <h2>Use it.</h2>
-    <p class="sub">Four files and React 18. Components live on <code style="font: 500 14px var(--font-mono)">window.Gallium</code>. Types ship as <code style="font: 500 14px var(--font-mono)">index.d.ts</code>.</p>
+    <p class="sub">From npm as an ES module, or as a script tag next to React 18 with no build step. Types ship with both.</p>
     <div class="use">
-      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c1"></span><pre id="c1">&lt;link rel="stylesheet" href="dist/fonts.css"&gt;
-&lt;link rel="stylesheet" href="dist/tokens.css"&gt;
-&lt;link rel="stylesheet" href="dist/gallium.css"&gt;
-&lt;script src="react.production.min.js"&gt;&lt;/script&gt;
-&lt;script src="react-dom.production.min.js"&gt;&lt;/script&gt;
-&lt;script src="dist/gallium.js"&gt;&lt;/script&gt;</pre></div>
-      <div class="code"><span class="label">app.jsx</span><span class="copy" data-copy="c2"></span><pre id="c2">const { Pool, Button, Toggle } = window.Gallium;
+      <div class="code"><span class="label">app.jsx</span><span class="copy" data-copy="c1"></span><pre id="c1">// npm install @sheikh566/gallium
+import { Pool, Button, Toggle } from '@sheikh566/gallium';
+import '@sheikh566/gallium/tokens.css';
+import '@sheikh566/gallium/gallium.css';
 
 &lt;Pool droplets={3}&gt;
   &lt;div className="text-label"&gt;Melting point&lt;/div&gt;
@@ -156,6 +153,16 @@
 &lt;/Pool&gt;
 &lt;Button onClick={pour}&gt;Start pour&lt;/Button&gt;
 &lt;Toggle defaultChecked&gt;Auto-calibrate&lt;/Toggle&gt;</pre></div>
+      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c2"></span><pre id="c2">&lt;link rel="stylesheet" href="dist/fonts.css"&gt;
+&lt;link rel="stylesheet" href="dist/tokens.css"&gt;
+&lt;link rel="stylesheet" href="dist/gallium.css"&gt;
+&lt;script src="react.production.min.js"&gt;&lt;/script&gt;
+&lt;script src="react-dom.production.min.js"&gt;&lt;/script&gt;
+&lt;script src="dist/gallium.js"&gt;&lt;/script&gt;
+
+&lt;script&gt;
+  const { Pool, Button, Toggle } = window.Gallium;
+&lt;/script&gt;</pre></div>
     </div>
   </div>
 </section>
@@ -172,7 +179,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="../dist/gallium.js?v=0.1.2"></script>
+<script src="../dist/gallium.js?v=0.2.0"></script>
 <script>
 (function () {
   var M = window.Gallium, h = React.createElement;

@@ -1,0 +1,67 @@
+import type { ReactElement } from 'react';
+import * as React from 'react';
+import { h, useConst, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
+import { RM } from '../renderer/motion';
+import { E } from '../renderer/engine';
+import { cx, localPoint, omit, rnd, nextSeed } from '../renderer/util';
+import type { PoolProps } from '../types';
+
+const R = React;
+
+/** A hero surface: a lumpy-rimmed puddle with stray droplets that lean toward the pointer. */
+export function Pool(p: PoolProps): ReactElement {
+  const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
+  const M = useConst(() => {
+    const auto = nextSeed() * 101 + 7;
+    const M: any = {
+      bleed: 34, rip: [], seed: 0, drops: null, w: 0, h: 0,
+      layout: (w: number, hh: number) => {
+        const seed = pr.current.seed != null ? pr.current.seed : auto;
+        M.seed = seed % 97;
+        const rand = rnd(seed * 9301 + 49297), n = Math.max(0, Math.min(6, pr.current.droplets == null ? 3 : pr.current.droplets));
+        M.drops = [];
+        for (let i = 0; i < n; i++) {
+          const side = Math.floor(rand() * 4), t = 0.15 + rand() * 0.7, r = 4 + rand() * 9, gap = rand() < 0.45 ? -r * 0.35 : 3 + rand() * 9;
+          let x: number, y: number;
+          if (side === 0) { x = t * w; y = -gap - r; } else if (side === 1) { x = w + gap + r; y = t * hh; }
+          else if (side === 2) { x = t * w; y = hh + gap + r; } else { x = -gap - r; y = t * hh; }
+          M.drops.push({ x, y, r, dx: new Spring(0, 90, 0.35), dy: new Spring(0, 90, 0.35) });
+        }
+        M.w = w; M.h = hh;
+      },
+      onResize: () => { M.drops = null; },
+      step: (dt: number, now: number) => {
+        let act = ripplesAlive(M.rip, now);
+        if (M.drops && host.current && !RM) {
+          const rc = M.rect && now - M.rectAt < 250 ? M.rect : (M.rect = host.current.getBoundingClientRect(), M.rectAt = now, M.rect);
+          for (let i = 0; i < M.drops.length; i++) {
+            const d = M.drops[i], px = E.pointer.x - rc.left - d.x, py = E.pointer.y - rc.top - d.y, dist = Math.hypot(px, py);
+            const pull = dist < 90 ? (1 - dist / 90) * 9 : 0;
+            d.dx.t = dist > 0 ? px / dist * pull : 0; d.dy.t = dist > 0 ? py / dist * pull : 0;
+            act = d.dx.step(dt) || act; act = d.dy.step(dt) || act;
+          }
+        }
+        return act;
+      },
+      scene: (w: number, hh: number, B: number) => {
+        if (!M.drops || M.w !== w || M.h !== hh) M.layout(w, hh);
+        const q = pr.current;
+        const prims = [[0, B + w / 2, B + hh / 2, w / 2, hh / 2, 28, 0.85, 16, 0, 0.16, 0, 0]];
+        M.drops.forEach((d: any) => {
+          const x = B + d.x + d.dx.x, y = B + d.y + d.dy.x;
+          prims.push([1, x, y, x, y, d.r, 1.0, d.r, 0, 0, 0, 0]);
+        });
+        return { prims, k: 10, ripples: M.rip, wobble: 1.5, seed: M.seed, sag: 0.00006, center: [B + w / 2, B + hh / 2], alloy: q.alloy };
+      }
+    };
+    return M;
+  });
+  R.useEffect(() => { M.drops = null; }, [p.seed, p.droplets]);
+  const live = useMetal(host, cvs, M, [p.alloy, p.seed, p.droplets]);
+  const rest = omit(p, ['children', 'className', 'droplets', 'alloy', 'seed', 'as', 'onPointerDown']);
+  return h(p.as || 'div', Object.assign(rest, {
+    ref: host, className: cx('ga-pool', !live && 'ga-flat', p.className),
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => { const l = localPoint(host.current!, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.6); M.wake && M.wake(); p.onPointerDown && p.onPointerDown(e); }
+  }), metalCanvas(cvs), h('div', { className: 'ga-pool__content' }, p.children));
+}

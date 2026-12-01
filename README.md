@@ -20,17 +20,17 @@ One offscreen WebGL2 context renders every surface and copies each region into t
 
 ## Quick start
 
-```html
-<link rel="stylesheet" href="dist/fonts.css">   <!-- optional: the three Google Fonts -->
-<link rel="stylesheet" href="dist/tokens.css">
-<link rel="stylesheet" href="dist/gallium.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="dist/gallium.js"></script>
+### With a bundler (npm)
+
+```bash
+npm install @sheikh566/gallium
 ```
 
 ```jsx
-const { Pool, Button, Toggle } = window.Gallium;
+import { Pool, Button, Toggle } from '@sheikh566/gallium';
+import '@sheikh566/gallium/fonts.css'; // optional: the three Google Fonts
+import '@sheikh566/gallium/tokens.css';
+import '@sheikh566/gallium/gallium.css';
 
 function Panel() {
   return (
@@ -47,7 +47,28 @@ function Panel() {
 }
 ```
 
-The three typefaces (Unbounded, Instrument Sans, Geist Mono) load from Google Fonts only if you include `dist/fonts.css`; skip it to self-host them or to keep pages free of third-party requests. Types are in `dist/index.d.ts`.
+The package is an ES module with React 18 or later as a peer dependency, and ships its own types. The design tokens are also available as data: `import tokens from '@sheikh566/gallium/tokens.json'`.
+
+**Server rendering.** Importing Gallium on the server touches neither `window` nor `document`, and the module starts with a `"use client"` directive, so it works from React Server Components setups such as the Next.js App Router. Components render plain HTML on the server; the renderer starts in the browser when the first metal component mounts.
+
+### With a script tag (no build step)
+
+```html
+<link rel="stylesheet" href="dist/fonts.css">   <!-- optional: the three Google Fonts -->
+<link rel="stylesheet" href="dist/tokens.css">
+<link rel="stylesheet" href="dist/gallium.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="dist/gallium.js"></script>
+```
+
+```jsx
+const { Pool, Button, Toggle } = window.Gallium;
+```
+
+`dist/gallium.js` reads React from `window.React` and sets `window.Gallium`. `dist/gallium.d.ts` types that global.
+
+The three typefaces (Unbounded, Instrument Sans, Geist Mono) load from Google Fonts only if you include `fonts.css`; skip it to self-host them or to keep pages free of third-party requests.
 
 ## Components
 
@@ -97,14 +118,35 @@ Any browser with WebGL2 (current Chrome, Edge, Firefox and Safari). Without it, 
 ## Project layout
 
 ```
-dist/       gallium.js (browser script, sets window.Gallium), gallium.css, fonts.css, tokens.css, tokens.json, index.d.ts
+src/        TypeScript sources
+  renderer/   shaders, the shared WebGL2 engine, springs, colour parsing, React hooks
+  components/ one file per component, plus the Glyph shape builders
+test/       Vitest unit tests and Testing Library + axe tests (run with and without WebGL2)
+dist/       index.mjs (ES module), gallium.js (browser script), index.d.ts and gallium.d.ts (types): built from src/
+            gallium.css, fonts.css, tokens.css, tokens.json: hand-written, edited in place
 docs/       brand-book.md and one guide per component
-demo/       index.html, the live showcase (open it directly or serve the folder)
+demo/       index.html, the live showcase (open it directly or serve the folder); it loads dist/gallium.js
 ```
+
+## Development
+
+```bash
+npm install
+```
+
+```bash
+npm test
+```
+
+```bash
+npm run build
+```
+
+`npm test` runs the unit tests for the springs, colour parsing and Glyph shapes, a server-rendering test, and keyboard, ARIA and axe-core checks for every component, once with a WebGL2 context and once without (the `.ga-flat` fallback). `npm run build` writes `dist/index.mjs`, `dist/gallium.js` and the type declarations; commit the built files, since the demo and script-tag users load them from the repository. `npm run typecheck` checks the sources and tests.
 
 ## Status
 
-Version 0.1.2. The library ships as a single browser script (an IIFE, not UMD) that reads React 18 from `window.React` and sets `window.Gallium`. An ES module build and an npm package are natural next steps.
+Version 0.2.0: an npm package with an ES module build, generated types and a test suite, alongside the browser script. Behaviour and rendering are unchanged from 0.1.2.
 
 ## License
 

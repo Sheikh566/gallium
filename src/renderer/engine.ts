@@ -1,0 +1,234 @@
+/*
+  The shared WebGL2 renderer. Every metal surface on the page is drawn by it:
+    1. each component describes its liquid as 2D signed-distance primitives (boxes, capsules, stars, hearts, rings, drops),
+       joined by a smooth union so nearby drops grow a neck;
+    2. the distance field becomes a height field: "puddle" (flat top, curved meniscus) or "inflated" (sqrt of distance, with ridges);
+    3. per pixel normals come from that height field (plus press ripples, rim lumps and a gentle sag);
+    4. the view ray reflects off the normal into a procedural studio (zenith dome, softbox, paned window, black flags,
+       and a floor tinted by the page colour), weighted by Schlick Fresnel for a metal, ACES tone-mapped;
+    5. springs move the primitives, so shapes stretch, overshoot and settle like a liquid held by surface tension.
+  The shared GL canvas is offscreen; each component blits its region into its own 2D canvas.
+  Nothing here touches window or document until a component mounts, so importing it during SSR is safe.
+*/
+import { RM, onMotionChange } from './motion';
+import { Spring } from './spring';
+import { VS, FS } from './shaders';
+import { parseColor, lin, luma, floorColor } from './color';
+import type { Item } from './types';
+
+interface Theme {
+  zen: number[]; wall: number[]; key: number[]; win: number[]; shade: number[];
+  f0: Record<string, number[]>;
+  dark: boolean;
+}
+
+export const E = {
+  ok: null as boolean | null,
+  lost: false,
+  still: false,
+  gl: null as WebGL2RenderingContext | null,
+  cv: null as HTMLCanvasElement | null,
+  U: {} as Record<string, WebGLUniformLocation | null>,
+  items: [] as Item[],
+  raf: 0,
+  last: 0,
+  yaw: new Spring(RM ? 0 : 0.42, 28, 0.9),
+  pitch: new Spring(RM ? 0 : -0.18, 28, 0.9),
+  pointer: { x: -1e4, y: -1e4 },
+  theme: null as Theme | null,
+  io: null as IntersectionObserver | null,
+  ro: null as ResizeObserver | null,
+  bufA: new Float32Array(32), bufB: new Float32Array(32), bufC: new Float32Array(32), bufR: new Float32Array(24)
+};
+
+onMotionChange((reduced) => {
+  if (reduced) { E.yaw.snap(0); E.pitch.snap(0); }
+  E.items.forEach((it) => { it.dirty = true; });
+  wake();
+});
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
+  const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('Gallium shader:', gl.getShaderInfoLog(s)); return null; }
+  return s;
+}
+// Builds the shader program on E.gl. Called once, and again after the browser restores a lost context.
+function build(gl: WebGL2RenderingContext): boolean {
+  const vs = compile(gl, gl.VERTEX_SHADER, VS), fs = compile(gl, gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) return false;
+  const pr = gl.createProgram()!; gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('Gallium link:', gl.getProgramInfoLog(pr)); return false; }
+  gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil']
+    .forEach((n) => { E.U[n] = gl.getUniformLocation(pr, n); });
+  gl.clearColor(0, 0, 0, 0);
+  return true;
+}
+
+/** Starts the renderer on first use. False when WebGL2 is unavailable (or on the server). */
+export function init(): boolean {
+  if (E.ok !== null) return !!E.ok;
+  E.ok = false;
+  if (typeof document === 'undefined') return false;
+  try {
+    const cv = document.createElement('canvas');
+    const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'low-power' });
+    if (!gl || !build(gl)) return false;
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E.ok = false; E.lost = true; });
+    cv.addEventListener('webglcontextrestored', () => {
+      if (build(E.gl!)) { E.ok = true; E.lost = false; E.items.forEach((it) => { it.dirty = true; }); wake(); }
+    });
+    E.gl = gl; E.cv = cv; E.ok = true;
+    setupGlobal();
+  } catch (err) { console.warn('Gallium: WebGL2 unavailable', err); E.ok = false; }
+  return E.ok;
+}
+
+function readTheme(): void {
+  const cs = getComputedStyle(document.documentElement);
+  const tok = (n: string, fb: number[]) => lin(parseColor(cs.getPropertyValue(n), fb));
+  const ground = parseColor(cs.getPropertyValue('--ground'), [0.9, 0.9, 0.88, 1]);
+  E.theme = {
+    zen: tok('--env-zenith', [0.79, 0.79, 0.79, 1]), wall: tok('--env-wall', [0.45, 0.46, 0.48, 1]),
+    key: tok('--env-key', [1, 0.97, 0.93, 1]), win: tok('--env-window', [0.9, 0.94, 1, 1]),
+    shade: tok('--env-shade', [0.11, 0.12, 0.13, 1]),
+    f0: { gallium: tok('--gallium-f0', [0.89, 0.89, 0.9, 1]), gilt: tok('--gilt-f0', [0.94, 0.79, 0.48, 1]) },
+    dark: luma(ground) < 0.2
+  };
+  E.items.forEach((it) => { it.floor = null; it.dirty = true; });
+  wake();
+}
+
+function setupGlobal(): void {
+  readTheme();
+  const mo = new MutationObserver(readTheme);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) {}
+  window.addEventListener('pointermove', (e) => {
+    E.pointer.x = e.clientX; E.pointer.y = e.clientY;
+    if (RM || E.still || !E.items.length) return;
+    const w = Math.max(1, window.innerWidth), hh = Math.max(1, window.innerHeight);
+    E.yaw.t = (e.clientX / w - 0.5) * 0.64;
+    E.pitch.t = (e.clientY / hh - 0.5) * 0.48;
+    wake();
+  }, { passive: true });
+  (function watchDpr() {
+    try {
+      const mq = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+      mq.addEventListener('change', () => { E.items.forEach((it) => { it.dirty = true; }); wake(); watchDpr(); }, { once: true });
+    } catch (e) {}
+  })();
+  E.io = new IntersectionObserver((ents) => {
+    ents.forEach((en) => { const it = (en.target as Item['host']).__gaItem; if (it) { it.visible = en.isIntersecting; if (it.visible) { it.dirty = true; wake(); } } });
+  });
+  E.ro = new ResizeObserver((ents) => {
+    ents.forEach((en) => { const it = (en.target as Item['host']).__gaItem; if (it) { it.dirty = true; if (it.model.onResize) it.model.onResize(); } });
+    wake();
+  });
+}
+
+/** Schedules a frame if none is pending. */
+export function wake(): void {
+  if (!E.raf && E.ok) E.raf = requestAnimationFrame(frame);
+}
+
+function frame(now: number): void {
+  E.raf = 0;
+  const dt = E.last ? Math.min(0.05, (now - E.last) / 1000) : 1 / 60;
+  E.last = now;
+  let room = E.yaw.step(dt); room = E.pitch.step(dt) || room;
+  let any = room;
+  for (let i = 0; i < E.items.length; i++) {
+    const it = E.items[i];
+    if (!it.visible) continue;
+    const act = it.model.step ? it.model.step(dt, now) : false;
+    if (act || room || it.dirty) { draw(it, now); it.dirty = false; }
+    any = any || act;
+  }
+  if (any) wake(); else E.last = 0;
+}
+
+function draw(it: Item, now: number): void {
+  const gl = E.gl!, U = E.U, m = it.model, host = it.host, cv = it.canvas, G = E.cv!;
+  const w = host.offsetWidth, hh = host.offsetHeight;
+  if (!w || !hh) return;
+  const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (W * H * dpr * dpr > 1800000) dpr = Math.max(1, Math.sqrt(1800000 / (W * H)));
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw; cv.height = ph;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.style.left = cv.style.top = -B + 'px';
+  }
+  if (G.width < pw || G.height < ph) { G.width = Math.max(G.width, pw); G.height = Math.max(G.height, ph); }
+  const sc = m.scene(w, hh, B, now);
+  if (!sc) return;
+  const prims = sc.prims, n = Math.min(prims.length, 8);
+  const ctx = it.ctx || (it.ctx = cv.getContext('2d'));
+  if (!ctx) return;
+  if (!n) { if (!it.empty) { ctx.clearRect(0, 0, cv.width, cv.height); it.empty = true; } return; }
+  it.empty = false;
+  for (let i = 0; i < n; i++) {
+    const p = prims[i];
+    for (let j = 0; j < 4; j++) { E.bufA[i * 4 + j] = p[j] || 0; E.bufB[i * 4 + j] = p[4 + j] || 0; E.bufC[i * 4 + j] = p[8 + j] || 0; }
+  }
+  E.bufR.fill(0);
+  const rp = sc.ripples || [];
+  for (let r = 0; r < Math.min(rp.length, 6); r++) {
+    E.bufR[r * 4] = rp[r].x; E.bufR[r * 4 + 1] = rp[r].y; E.bufR[r * 4 + 2] = (now - rp[r].born) / 1000; E.bufR[r * 4 + 3] = rp[r].amp;
+  }
+  if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
+  const T = E.theme!;
+  gl.viewport(0, 0, pw, ph);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1i(U.uN, n);
+  gl.uniform4fv(U.uA, E.bufA); gl.uniform4fv(U.uB, E.bufB); gl.uniform4fv(U.uC, E.bufC); gl.uniform4fv(U.uR, E.bufR);
+  gl.uniform1f(U.uK, sc.k || 8);
+  gl.uniform2f(U.uRot, E.yaw.x, E.pitch.x);
+  gl.uniform3fv(U.uZen, T.zen); gl.uniform3fv(U.uWall, T.wall); gl.uniform3fv(U.uKey, T.key); gl.uniform3fv(U.uWin, T.win);
+  gl.uniform3fv(U.uShade, T.shade);
+  let fl = it.floor;
+  if (sc.small) {
+    // Small parts reflect a studio floor so their rim stays legible; tint (0 to 1) lets the real floor colour through.
+    const tn = sc.tint || 0, base = it.floor;
+    fl = T.wall.map((v, k) => { const st = v * (T.dark ? 1.6 : 0.72); return st + (base[k] - st) * tn; });
+  }
+  else if (sc.studio && T.dark) fl = T.wall.map((v) => v * 2.2);
+  gl.uniform3fv(U.uFloor, fl);
+  gl.uniform3fv(U.uF0, T.f0[sc.alloy as string] || T.f0.gallium);
+  gl.uniform4f(U.uMisc, sc.wobble || 0, sc.seed || 0, sc.sag || 0, (sc.shadow == null ? 1 : sc.shadow) * (T.dark ? 0.62 : 0.3));
+  gl.uniform2f(U.uCtr, sc.center ? sc.center[0] : W / 2, sc.center ? sc.center[1] : H / 2);
+  gl.uniform1f(U.uAlpha, sc.alpha == null ? 1 : sc.alpha);
+  const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
+  gl.uniform1f(U.uCeil, ceil ? (T.dark ? ceil[1] : ceil[0]) : 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ctx.clearRect(0, 0, pw, ph);
+  ctx.drawImage(G, 0, G.height - ph, pw, ph, 0, 0, pw, ph);
+}
+
+export function add(it: Item): void {
+  E.items.push(it); it.host.__gaItem = it; it.visible = true; it.dirty = true;
+  E.io!.observe(it.host); E.ro!.observe(it.host); wake();
+}
+export function remove(it: Item): void {
+  const i = E.items.indexOf(it); if (i >= 0) E.items.splice(i, 1);
+  E.io!.unobserve(it.host); E.ro!.unobserve(it.host); delete it.host.__gaItem;
+}
+
+/** True when the WebGL2 renderer is running; false means the flat fallback. */
+export function supported(): boolean {
+  return !!init();
+}
+/** Stop (false) or resume (true) the reflected room following the pointer. */
+export function setRoomTracking(on: boolean): void {
+  E.still = !on;
+  if (!on) { E.yaw.t = 0; E.pitch.t = 0; wake(); }
+}
+/** Re-reads the env-* and ground tokens after a runtime change. */
+export function refreshTheme(): void {
+  if (E.ok) readTheme();
+}

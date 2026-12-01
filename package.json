@@ -1,0 +1,77 @@
+{
+  "name": "@sheikh566/gallium",
+  "version": "0.2.0",
+  "description": "Liquid-metal React components: every surface is a physically rendered reflective liquid, drawn by one shared WebGL2 renderer.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sheikh566/gallium.git"
+  },
+  "homepage": "https://github.com/Sheikh566/gallium#readme",
+  "bugs": "https://github.com/Sheikh566/gallium/issues",
+  "keywords": [
+    "react",
+    "components",
+    "webgl",
+    "webgl2",
+    "liquid",
+    "metal",
+    "ui",
+    "design-system"
+  ],
+  "type": "module",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/gallium.js",
+  "jsdelivr": "./dist/gallium.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./gallium.js": {
+      "types": "./dist/gallium.d.ts",
+      "default": "./dist/gallium.js"
+    },
+    "./gallium.css": "./dist/gallium.css",
+    "./fonts.css": "./dist/fonts.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css",
+    "./dist/gallium.js"
+  ],
+  "files": [
+    "dist",
+    "docs",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p .",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
