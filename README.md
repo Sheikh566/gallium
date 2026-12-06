@@ -1,10 +1,16 @@
 # Gallium
 
+[![npm](https://img.shields.io/npm/v/@sheikh566/gallium?color=8a8f98)](https://www.npmjs.com/package/@sheikh566/gallium)
+[![license](https://img.shields.io/npm/l/@sheikh566/gallium?color=8a8f98)](LICENSE)
+[![minzipped size](https://img.shields.io/bundlephobia/minzip/@sheikh566/gallium?color=8a8f98)](https://bundlephobia.com/package/@sheikh566/gallium)
+
+**[Live demo →](https://sheikh566.github.io/gallium/)**
+
 **Liquid metal, rendered.** Gallium (Ga, element 31) melts at 29.76 °C, so it turns liquid in your hand. This is a React component library where every control is a physically rendered reflective liquid. Buttons are puddles of liquid gallium. Toggles, sliders and radio buttons are beads that stretch as they move. Drops grow a neck before they merge, and every surface reflects one shared studio that turns as the pointer moves.
 
 None of it is a gradient. One shared WebGL2 renderer draws every metal surface on the page.
 
-Open `demo/index.html` in a browser to see all of it live, or visit the GitHub Pages demo.
+See all of it live in the [demo](https://sheikh566.github.io/gallium/), or open `demo/index.html` locally.
 
 ## How it works
 
