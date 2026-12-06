@@ -8,6 +8,7 @@ import { cx, localPoint, omit, rnd, nextSeed } from '../renderer/util';
 import type { PoolProps } from '../types';
 
 const R = React;
+const PULL = 9; // how far a droplet leans toward the pointer, in px
 
 /** A hero surface: a lumpy-rimmed puddle with stray droplets that lean toward the pointer. */
 export function Pool(p: PoolProps): ReactElement {
@@ -16,13 +17,27 @@ export function Pool(p: PoolProps): ReactElement {
     const auto = nextSeed() * 101 + 7;
     const M: any = {
       bleed: 34, rip: [], seed: 0, drops: null, w: 0, h: 0,
-      layout: (w: number, hh: number) => {
+      specs: () => {
         const seed = pr.current.seed != null ? pr.current.seed : auto;
-        M.seed = seed % 97;
         const rand = rnd(seed * 9301 + 49297), n = Math.max(0, Math.min(6, pr.current.droplets == null ? 3 : pr.current.droplets));
-        M.drops = [];
+        const out = [];
         for (let i = 0; i < n; i++) {
           const side = Math.floor(rand() * 4), t = 0.15 + rand() * 0.7, r = 4 + rand() * 9, gap = rand() < 0.45 ? -r * 0.35 : 3 + rand() * 9;
+          out.push({ side, t, r, gap });
+        }
+        return { seed, drops: out };
+      },
+      // The canvas reaches past the farthest droplet (plus its lean toward the pointer) far enough for its shadow to fade.
+      fit: () => {
+        let reach = 0;
+        M.specs().drops.forEach((d: any) => { reach = Math.max(reach, d.gap + 2 * d.r + PULL); });
+        M.bleed = Math.max(34, Math.ceil(reach + 28));
+      },
+      layout: (w: number, hh: number) => {
+        const sp = M.specs();
+        M.seed = sp.seed % 97;
+        M.drops = [];
+        for (const { side, t, r, gap } of sp.drops) {
           let x: number, y: number;
           if (side === 0) { x = t * w; y = -gap - r; } else if (side === 1) { x = w + gap + r; y = t * hh; }
           else if (side === 2) { x = t * w; y = hh + gap + r; } else { x = -gap - r; y = t * hh; }
@@ -37,7 +52,7 @@ export function Pool(p: PoolProps): ReactElement {
           const rc = M.rect && now - M.rectAt < 250 ? M.rect : (M.rect = host.current.getBoundingClientRect(), M.rectAt = now, M.rect);
           for (let i = 0; i < M.drops.length; i++) {
             const d = M.drops[i], px = E.pointer.x - rc.left - d.x, py = E.pointer.y - rc.top - d.y, dist = Math.hypot(px, py);
-            const pull = dist < 90 ? (1 - dist / 90) * 9 : 0;
+            const pull = dist < 90 ? (1 - dist / 90) * PULL : 0;
             d.dx.t = dist > 0 ? px / dist * pull : 0; d.dy.t = dist > 0 ? py / dist * pull : 0;
             act = d.dx.step(dt) || act; act = d.dy.step(dt) || act;
           }
@@ -55,9 +70,10 @@ export function Pool(p: PoolProps): ReactElement {
         return { prims, k: 10, ripples: M.rip, wobble: 1.5, seed: M.seed, sag: 0.00006, center: [B + w / 2, B + hh / 2], alloy: q.alloy };
       }
     };
+    M.fit();
     return M;
   });
-  R.useEffect(() => { M.drops = null; }, [p.seed, p.droplets]);
+  R.useEffect(() => { M.drops = null; M.fit(); }, [p.seed, p.droplets]);
   const live = useMetal(host, cvs, M, [p.alloy, p.seed, p.droplets]);
   const rest = omit(p, ['children', 'className', 'droplets', 'alloy', 'seed', 'as', 'onPointerDown']);
   return h(p.as || 'div', Object.assign(rest, {

@@ -159,6 +159,8 @@ var FS = [
   " float d;float h0=heightAt(p,d);",
   " float px=1.0/uDpr;",
   " float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}",
+  // Fade the shadow out over the last 16px of the canvas so it never ends in a hard line at the canvas border.
+  " sh*=ss(0.0,16.0,min(min(p.x,p.y),min(uRes.x-p.x,uRes.y-p.y)));",
   " if(d>px){o=vec4(0.0,0.0,0.0,sh*uAlpha);return;}",
   " float e=0.6;float dd;",
   " float hx=heightAt(p+vec2(e,0.0),dd)-heightAt(p-vec2(e,0.0),dd);",
@@ -1084,6 +1086,7 @@ function Slider(p) {
 // src/components/Pool.ts
 import * as React6 from "react";
 var R6 = React6;
+var PULL = 9;
 function Pool(p) {
   const host = R6.useRef(null), cvs = R6.useRef(null), pr = useLatest(p);
   const M = useConst(() => {
@@ -1095,13 +1098,29 @@ function Pool(p) {
       drops: null,
       w: 0,
       h: 0,
-      layout: (w, hh) => {
+      specs: () => {
         const seed = pr.current.seed != null ? pr.current.seed : auto;
-        M2.seed = seed % 97;
         const rand = rnd(seed * 9301 + 49297), n = Math.max(0, Math.min(6, pr.current.droplets == null ? 3 : pr.current.droplets));
-        M2.drops = [];
+        const out = [];
         for (let i = 0; i < n; i++) {
           const side = Math.floor(rand() * 4), t = 0.15 + rand() * 0.7, r = 4 + rand() * 9, gap = rand() < 0.45 ? -r * 0.35 : 3 + rand() * 9;
+          out.push({ side, t, r, gap });
+        }
+        return { seed, drops: out };
+      },
+      // The canvas reaches past the farthest droplet (plus its lean toward the pointer) far enough for its shadow to fade.
+      fit: () => {
+        let reach = 0;
+        M2.specs().drops.forEach((d) => {
+          reach = Math.max(reach, d.gap + 2 * d.r + PULL);
+        });
+        M2.bleed = Math.max(34, Math.ceil(reach + 28));
+      },
+      layout: (w, hh) => {
+        const sp = M2.specs();
+        M2.seed = sp.seed % 97;
+        M2.drops = [];
+        for (const { side, t, r, gap } of sp.drops) {
           let x, y;
           if (side === 0) {
             x = t * w;
@@ -1130,7 +1149,7 @@ function Pool(p) {
           const rc = M2.rect && now - M2.rectAt < 250 ? M2.rect : (M2.rect = host.current.getBoundingClientRect(), M2.rectAt = now, M2.rect);
           for (let i = 0; i < M2.drops.length; i++) {
             const d = M2.drops[i], px = E.pointer.x - rc.left - d.x, py = E.pointer.y - rc.top - d.y, dist = Math.hypot(px, py);
-            const pull = dist < 90 ? (1 - dist / 90) * 9 : 0;
+            const pull = dist < 90 ? (1 - dist / 90) * PULL : 0;
             d.dx.t = dist > 0 ? px / dist * pull : 0;
             d.dy.t = dist > 0 ? py / dist * pull : 0;
             act = d.dx.step(dt) || act;
@@ -1150,10 +1169,12 @@ function Pool(p) {
         return { prims, k: 10, ripples: M2.rip, wobble: 1.5, seed: M2.seed, sag: 6e-5, center: [B + w / 2, B + hh / 2], alloy: q.alloy };
       }
     };
+    M2.fit();
     return M2;
   });
   R6.useEffect(() => {
     M.drops = null;
+    M.fit();
   }, [p.seed, p.droplets]);
   const live = useMetal(host, cvs, M, [p.alloy, p.seed, p.droplets]);
   const rest = omit(p, ["children", "className", "droplets", "alloy", "seed", "as", "onPointerDown"]);

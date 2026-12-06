@@ -82,6 +82,8 @@ export const FS = [
   ' float d;float h0=heightAt(p,d);',
   ' float px=1.0/uDpr;',
   ' float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}',
+  // Fade the shadow out over the last 16px of the canvas so it never ends in a hard line at the canvas border.
+  ' sh*=ss(0.0,16.0,min(min(p.x,p.y),min(uRes.x-p.x,uRes.y-p.y)));',
   ' if(d>px){o=vec4(0.0,0.0,0.0,sh*uAlpha);return;}',
   ' float e=0.6;float dd;',
   ' float hx=heightAt(p+vec2(e,0.0),dd)-heightAt(p-vec2(e,0.0),dd);',
