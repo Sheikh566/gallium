@@ -1,15 +1,14 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
-import { cx, nextSeed } from '../renderer/util';
+import { cx, nextSeed, omit } from '../renderer/util';
 import type { CheckboxProps } from '../types';
 
 const R = React;
 
 // The check mark is a thread of gallium that pours along its stroke (A to B, then B to C) and drains back on uncheck.
 /** A native checkbox under a check mark that pours along its stroke. */
-export function Checkbox(p: CheckboxProps): ReactElement {
+export const Checkbox = R.forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(p, ref) {
   const ctrl = p.checked !== undefined;
   const st = R.useState(!!p.defaultChecked);
   const on = ctrl ? !!p.checked : st[0];
@@ -52,14 +51,28 @@ export function Checkbox(p: CheckboxProps): ReactElement {
   }
   R.useEffect(() => { if (inp.current) inp.current.indeterminate = ind; }, [ind]);
   const live = useMetal(host, cvs, M, [p.disabled]);
-  return h('label', { className: cx('ga-check', p.disabled && 'is-disabled', p.className) },
+  const fork = useForkRef(inp, ref);
+  const rest = omit(p, ['checked', 'defaultChecked', 'onChange', 'indeterminate', 'children', 'disabled', 'readOnly', 'name', 'value', 'id', 'form',
+    'required', 'invalid', 'className', 'aria-label', 'aria-describedby']);
+  return h('label', Object.assign(rest, {
+    className: cx('ga-check', p.disabled && 'is-disabled', p.invalid && 'is-invalid', p.className),
+    'data-state': ind ? 'indeterminate' : on ? 'checked' : 'unchecked', 'data-disabled': p.disabled ? '' : undefined
+  }),
     h('span', { ref: host, className: cx('ga-check__box', (on || ind) && 'is-on', !live && 'ga-flat') },
       metalCanvas(cvs),
       h('input', {
-        ref: inp, type: 'checkbox', className: 'ga-check__input', checked: on, disabled: p.disabled, name: p.name, value: p.value, id: p.id,
-        'aria-label': p.children ? undefined : p['aria-label'],
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) => { const v = e.target.checked; if (!ctrl) st[1](v); p.onChange && p.onChange(v); },
+        ref: fork, type: 'checkbox', className: 'ga-check__input', checked: on, disabled: p.disabled, name: p.name, value: p.value, id: p.id,
+        form: p.form, required: p.required, 'aria-invalid': p.invalid || undefined, 'aria-readonly': p.readOnly || undefined,
+        'aria-label': p.children ? undefined : p['aria-label'], 'aria-describedby': p['aria-describedby'],
+        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+          // readOnly: a native checkbox ignores readOnly, so undo the change.
+          if (p.readOnly) { e.target.checked = on; e.target.indeterminate = !!ind; return; }
+          const v = e.target.checked; if (!ctrl) st[1](v); p.onChange && p.onChange(v);
+        },
         onPointerDown: () => { addRipple(M.rip, M.bleed + 12, M.bleed + 12, 0.8); M.wake && M.wake(); }
       })),
     p.children ? h('span', { className: 'ga-check__label' }, p.children) : null);
-}
+});
+
+// Its input sits inside its own <label>, so a Field around it adds its label with <label for> rather than aria-labelledby.
+(Checkbox as any).ownLabel = true;

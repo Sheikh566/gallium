@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.3.0 — 2026-12-06
+
+Closes the gaps against the popular React libraries (shadcn/Radix, MUI, Mantine, Chakra, React Aria, Ant Design), after a survey of each and design reviews by Gemini 4 Neon and GPT-6.2 Sol.
+
+New components
+- Inputs: `Select`, `NumberInput`, `Textarea`, `ToggleGroup`, `Field`.
+- Overlays and feedback: `Popover`, `Drawer`, `Toaster` with an imperative `toast()` (queue, timeouts that pause on hover and focus, `toast.promise`, `toast.update`, `toast.dismiss`), `Alert`, `Skeleton`, `Avatar`.
+- Layout and navigation: `Tabs`, `Accordion`, `Card`, `Breadcrumbs`, `Pagination`, `Stepper`.
+- `GalliumProvider` and `useGallium()`: default `alloy` and `size`, and every built-in word screen readers hear, for translation.
+
+Existing components
+- Every component forwards its `ref` (to the native control where there is one) and passes `id`, `style`, `data-*`, `aria-*` and handlers through. They expose `data-state` and `data-disabled`.
+- Form controls take `name`, `form`, `required` and `invalid` and submit with a native form: Toggle, Segmented and Slider now submit too.
+- Tooltip, Menu, Popover and Select are positioned with Floating UI: `side` and `align`, flip and shift to stay on screen, and they are no longer clipped by an ancestor's `overflow`. Tooltip gains an arrow, a shared warm-up (a second tooltip shows at once), `closeDelay`, `onOpenChange` and `disabled`.
+- Menu: checkbox and radio items, group labels, typeahead, a custom `trigger`, controlled `open`.
+- Slider: a `[low, high]` range with two thumbs, `marks`, `snapToMarks` and `onChangeEnd`.
+- Button: `loading`, `iconStart`, `iconEnd`, and `href` to render a link.
+- Dialog: `role="alertdialog"`, `size`, `description`, an uncontrolled `trigger`, and `actions`/`children` as functions of `close()`.
+- Toast: `tone`, `duration`.
+- TextField: `prefix` and `suffix`. Segmented: `invalid` and `required`; the tab stop never lands on a disabled option.
+
+Changes that can affect existing code
+- `@floating-ui/dom` is now a dependency. The browser script bundles it.
+- Menu, Tooltip, Popover and Select panels are `position: fixed` and placed by script. The `.ga-menu--end` class is gone (use `align="end"`), as is the CSS `::after` arrow on `.ga-tip`. Styles that positioned these panels by hand need removing.
+- Dialog `open` is optional: leave it out with `trigger` for an uncontrolled dialog. Controlled use is unchanged.
+- Popover, Drawer and Dialog content areas pad and clip sideways so the metal of controls inside them never adds a scrollbar.
+- The Toaster is a manual popover in the top layer, so toasts show above an open Dialog or Drawer (their buttons work once the modal closes). Tooltips now stack above Popover, Menu and Select.
+- A required Toggle or Segmented now blocks native form submission. Toggle submits through a visually hidden checkbox instead of a hidden input.
+- While the WebGL context is lost, components show their flat fallback (and closing surfaces finish closing), then return to metal when it is restored.
+
+Fixes from the reviews (Codex GPT-6.2 Sol, Gemini 4 Neon)
+- Select and Toggle follow `form.reset()` (unless it is cancelled); Select stops taking choices when disabled while open. A Dialog or Drawer reopened from `onClosed` stays open. Segmented's tab stop leaves a selected option that becomes disabled. ToggleGroup accepts any option value, `__proto__` included.
+- Button keeps its metal when `href` is added or removed, and renders the same HTML on the server and the first client render under reduced motion.
+- Menu: a press elsewhere right after choosing runs the choice without pulling focus back. Popover keeps a caller's `aria-labelledby` and focuses the first element that takes focus. Tooltip reopens on keyboard focus after a click that did not focus its anchor.
+- Toast: reusing an id during the drain no longer removes the new toast; lowering Toaster `max` mid-drain no longer stalls the queue; `toast()` on the server does nothing.
+- Slider: a value set from outside becomes the baseline for `onChangeEnd`. Tabs: the thread follows a selected tab whose label changes width. Placement follows `side`, `align` and `gap` changes while open.
+- Field keeps a child Toggle's own words in its name. Card ignores `href` without a title. Textarea gives the height back when `autoResize` turns off. Avatar falls back to initials for an image that failed before hydration. A read-only Checkbox keeps its indeterminate state. A left-to-right Drawer on a right-to-left page slides from the right edge.
+
+Docs and tests
+- A guide for every new component in `docs/components/`, a grouped demo of all thirty-three, and `llms.txt` for coding assistants.
+- 543 tests: every new component in both renderer modes, axe checks, keyboard patterns, native form submission and server rendering.
+
+## 0.2.1 — 2026-12-06
+
+- Metal shadows fade out before the canvas edge, so a Pool's droplets no longer show a hard-edged shadow.
+- A redesigned demo page, README badges and a social preview card.
+
 ## 0.2.0 — 2026-12-01
 
 Packaging and tests, plus one fix. Nothing else looks or behaves differently: the demo renders the same pixels as 0.1.2.

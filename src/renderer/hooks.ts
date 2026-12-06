@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { E, init, wake, add, remove } from './engine';
+import { E, init, wake, add, remove, onStatus } from './engine';
+import { RM, onMotionChange } from './motion';
 import type { Item, Model } from './types';
 
 const R = React;
@@ -27,11 +28,14 @@ export function useMetal(
 ): boolean {
   const [live, setLive] = R.useState(true);
   R.useEffect(() => {
-    if (!init()) { setLive(false); return; }
+    if (!init() && !E.lost) { setLive(false); return; }
+    if (!E.ok) setLive(false); // mounted during a lost context: flat until it is restored
     const it: Item = { host: hostRef.current!, canvas: canvasRef.current!, model };
     model.wake = (rf) => { if (rf) it.floor = null; it.dirty = true; wake(); };
     add(it);
-    return () => { remove(it); model.wake = null; };
+    // While the context is lost the component shows its flat fallback, and exits waiting on a drain finish at once.
+    const off = onStatus(() => { setLive(!!E.ok); });
+    return () => { remove(it); off(); model.wake = null; };
   }, []);
   const first = R.useRef(true);
   R.useEffect(() => {
@@ -41,9 +45,44 @@ export function useMetal(
   return live;
 }
 
+/**
+ * The reduced-motion preference for rendering: false on the server and in the first client render (so hydration
+ * matches), then the live value, re-rendering when it changes.
+ */
+export function useReducedMotion(): boolean {
+  const [rm, setRm] = R.useState(false);
+  R.useEffect(() => { setRm(RM); return onMotionChange((v) => { setRm(v); }); }, []);
+  return rm;
+}
+
+/**
+ * Calls fn after the form that owns el is reset (the reset event fires before the controls reset, so fn runs on the next
+ * tick), unless a listener cancels the reset. For controls whose value lives in React state over a hidden native input.
+ */
+export function useFormReset(el: { current: HTMLInputElement | HTMLSelectElement | null }, fn: () => void, deps: unknown[]): void {
+  const cb = useLatest(fn);
+  R.useEffect(() => {
+    const f = el.current && el.current.form; if (!f) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    function onReset(e: Event) { t = setTimeout(() => { if (!e.defaultPrevented) cb.current(); }, 0); }
+    f.addEventListener('reset', onReset);
+    return () => { f.removeEventListener('reset', onReset); if (t) clearTimeout(t); };
+  }, deps);
+}
+
 /** True while the renderer can animate this component (false in the flat fallback and during a lost context). */
 export function animating(live: boolean): boolean { return live && !!E.ok; }
 
 export function metalCanvas(ref: { current: HTMLCanvasElement | null }) {
   return h('canvas', { ref: ref as React.Ref<HTMLCanvasElement>, className: 'ga-metal', 'aria-hidden': true });
 }
+
+/** One callback ref that sets every given ref: a component's own ref object and the ref its user forwarded. */
+export function useForkRef<T>(...refs: Array<((el: T | null) => void) | { current: T | null } | null | undefined>): (el: T | null) => void {
+  return R.useCallback((el: T | null) => {
+    for (const r of refs) { if (typeof r === 'function') r(el); else if (r) (r as { current: T | null }).current = el; }
+  }, refs);
+}
+
+/** True for a mouse or pen; false for touch, where hover effects would flash on every tap. */
+export function hoverPointer(e: { pointerType?: string }): boolean { return e.pointerType !== 'touch'; }

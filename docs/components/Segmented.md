@@ -7,6 +7,9 @@ When the choice changes, the bead stretches toward the new option, thins as it s
 - `value` and `onChange(value)` for controlled use, or `defaultValue`.
 - `aria-label`: names the group.
 - `size`: `"md"` (default, 36px options) or `"sm"` (28px).
+- `disabled`: disables every option.
+- `name`, `form`: submits the chosen value with a native form.
+- `ref` reaches the group element; other attributes go on it. Each option has `data-state` `on` or `off`.
 
 ## Use
 - Two to five short options that switch a view in place.

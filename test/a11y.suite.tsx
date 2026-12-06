@@ -6,12 +6,13 @@ import axe from 'axe-core';
 import * as React from 'react';
 import {
   Button, Toggle, Segmented, Slider, Pool, Glyph, Badge, TextField, Checkbox, RadioGroup, Progress, Spinner, Toast,
-  Dialog, Menu, Tooltip, supported
+  Dialog, Menu, Tooltip, Popover, Select, Tabs, ToggleGroup, Accordion, Alert, Card, Textarea, Field, NumberInput,
+  Skeleton, Avatar, Breadcrumbs, Pagination, Stepper, supported
 } from '../src';
 
 export type Mode = 'webgl' | 'flat';
 
-async function expectNoAxeViolations(el: Element) {
+export async function expectNoAxeViolations(el: Element) {
   const res = await axe.run(el, {
     rules: {
       'color-contrast': { enabled: false }, // jsdom does no layout or painting
@@ -50,6 +51,21 @@ function Kit() {
       <Toast onDismiss={() => {}}>Batch saved</Toast>
       <Menu label="Actions" items={[{ label: 'Copy' }, { separator: true }, { label: 'Delete', tone: 'rust' }]} />
       <Tooltip content="Pours at 30 °C"><button type="button">Info</button></Tooltip>
+      <Popover title="Filter" trigger={<button type="button">Filter</button>}><Checkbox>Sealed only</Checkbox></Popover>
+      <Select label="Crucible" options={['glass', 'steel']} placeholder="Choose" />
+      <Tabs aria-label="Steps" tabs={[{ value: 'melt', label: 'Melt', content: <p>Melt</p> }, { value: 'pour', label: 'Pour', content: <p>Pour</p> }]} />
+      <ToggleGroup aria-label="Marks" options={['Bold', 'Italic']} defaultValue={['Bold']} />
+      <Accordion headingLevel={2} items={[{ value: 'a', title: 'Alloy', content: <p>Gallium</p> }, { value: 'b', title: 'Batch', content: <p>Ga-11</p> }]} />
+      <Alert tone="warning" title="Cooling">Wait two minutes.</Alert>
+      <Card title="Batch Ga-11" description="40 g at 30 °C">Ready to pour.</Card>
+      <Textarea label="Notes" showCount maxLength={200} />
+      <Field label="Batch code" hint="Six digits"><input /></Field>
+      <NumberInput label="Mass" defaultValue={40} />
+      <Skeleton lines={2} />
+      <Avatar alt="Ada Lovelace" status="online" />
+      <Breadcrumbs items={[{ label: 'Home', href: '#' }, { label: 'Batches', href: '#' }, { label: 'Ga-11' }]} />
+      <Pagination count={12} defaultPage={4} />
+      <Stepper aria-label="Pour" steps={[{ label: 'Melt' }, { label: 'Pour' }, { label: 'Cool' }]} current={1} />
     </main>
   );
 }

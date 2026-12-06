@@ -1,16 +1,15 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe } from '../renderer/hooks';
+import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, ripplesAlive } from '../renderer/spring';
-import { cx, nextSeed, normOpts } from '../renderer/util';
+import { cx, nextSeed, normOpts, omit } from '../renderer/util';
 import type { RadioGroupProps, RadioOption } from '../types';
 
 const R = React;
 
 // One bead for the whole group. Its two ends are on lead and trail springs, so it stretches as it rolls from well to well.
 /** Native radios in round wells, with one bead that rolls between them. */
-export function RadioGroup(p: RadioGroupProps): ReactElement {
-  const opts = normOpts<RadioOption>(p.options);
+export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function RadioGroup(p, ref) {
+  const opts = normOpts<RadioOption>(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
   const ctrl = p.value !== undefined;
   const st = R.useState(p.defaultValue);
   const val = ctrl ? p.value : st[0];
@@ -63,18 +62,21 @@ export function RadioGroup(p: RadioGroupProps): ReactElement {
     if (!ctrl) st[1](o.value);
     p.onChange && p.onChange(o.value);
   }
-  return h('div', {
-    ref: host, role: 'radiogroup', 'aria-label': p['aria-label'],
-    className: cx('ga-radios', p.direction === 'row' && 'ga-radios--row', !live && 'ga-flat', p.className)
-  }, metalCanvas(cvs), opts.map((o, i) => {
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ['options', 'value', 'defaultValue', 'onChange', 'direction', 'name', 'form', 'required', 'invalid', 'disabled', 'className']);
+  return h('div', Object.assign(rest, {
+    ref: fork, role: 'radiogroup', 'aria-required': p.required || undefined, 'aria-invalid': p.invalid || undefined,
+    'aria-disabled': p.disabled || undefined, 'data-disabled': p.disabled ? '' : undefined,
+    className: cx('ga-radios', p.direction === 'row' && 'ga-radios--row', p.invalid && 'is-invalid', !live && 'ga-flat', p.className)
+  }), metalCanvas(cvs), opts.map((o, i) => {
     const sel = i === idx;
-    return h('label', { key: String(o.value), className: cx('ga-radio', sel && 'is-selected', o.disabled && 'is-disabled') },
+    return h('label', { key: String(o.value), className: cx('ga-radio', sel && 'is-selected', o.disabled && 'is-disabled'), 'data-state': sel ? 'checked' : 'unchecked' },
       h('span', { className: 'ga-radio__well', ref: (el: HTMLSpanElement | null): void => { wells.current[i] = el; } },
         h('input', {
-          type: 'radio', name, value: String(o.value), checked: sel, disabled: o.disabled, className: 'ga-radio__input',
+          type: 'radio', name, value: String(o.value), checked: sel, disabled: o.disabled, className: 'ga-radio__input', form: p.form, required: p.required,
           onChange: () => { choose(i); }
         })),
       h('span', { className: 'ga-radio__label' }, o.label),
       o.hint ? h('span', { className: 'ga-radio__hint' }, o.hint) : null);
   }));
-}
+});

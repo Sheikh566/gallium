@@ -7,7 +7,7 @@ The droplets sit just off the rim. Some touch it and grow a neck, some sit apart
 - `droplets`: 0–6, default 3.
 - `alloy`: `"gallium"` (default) or `"gilt"`.
 - `seed`: a number. Fixes the droplet layout and rim shape across renders.
-- `as`: the element to render (default `div`). Other attributes pass through.
+- `as`: the element to render (default `div`). Other attributes and `ref` pass through.
 
 ## Use
 - One Pool per view. Never nest one in another, and never put a form on one.

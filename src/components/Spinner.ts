@@ -1,15 +1,16 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
 import { RM } from '../renderer/motion';
-import { cx, nextSeed } from '../renderer/util';
+import { cx, nextSeed, omit } from '../renderer/util';
+import { useGallium } from '../provider';
 import type { SpinnerProps } from '../types';
 
 const R = React;
 
 // Three droplets orbit at varying radii; when they pass close enough they merge with a neck, then pull apart.
 /** A loading indicator: three orbiting droplets that merge and pull apart. */
-export function Spinner(p: SpinnerProps): ReactElement {
+export const Spinner = R.forwardRef<HTMLSpanElement, SpinnerProps>(function Spinner(p, ref) {
+  const g = useGallium();
   const size = p.size || 40;
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const M = useConst(() => ({
@@ -23,12 +24,14 @@ export function Spinner(p: SpinnerProps): ReactElement {
         const x = c + Math.cos(a) * orb, y = d + Math.sin(a) * orb;
         prims.push([1, x, y, x, y, r, 1, r, 0, 0, 0, 0]);
       }
-      return { prims, k: 5.5 * s, seed: 0, center: [c, d] as [number, number], shadow: 0.6, alloy: pr.current.alloy, small: true };
+      return { prims, k: 5.5 * s, seed: 0, center: [c, d] as [number, number], shadow: 0.6, alloy: pr.current.alloy || (M as any).alloy, small: true };
     }
   } as any));
-  const live = useMetal(host, cvs, M, [p.alloy]);
-  return h('span', {
-    ref: host, role: 'status', 'aria-label': p.label || 'Loading',
+  (M as any).alloy = g.alloy;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const fork = useForkRef(host, ref);
+  return h('span', Object.assign(omit(p, ['size', 'label', 'alloy', 'className', 'style']), {
+    ref: fork, role: 'status', 'aria-label': p.label || g.strings.loading,
     className: cx('ga-spinner', !live && 'ga-flat', p.className), style: Object.assign({ width: size, height: size }, p.style)
-  }, metalCanvas(cvs));
-}
+  }), metalCanvas(cvs));
+});

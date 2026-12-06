@@ -5,7 +5,9 @@ The leading edge of the bead runs ahead on `spring-lead` and the trailing edge c
 ## Props
 - `checked` and `onChange(next)` for a controlled toggle, or `defaultChecked` for an uncontrolled one.
 - `children`: the visible label, placed to the right. Without it, pass `aria-label`.
-- `disabled`, `id`.
+- `disabled`, `readOnly` (shows the state, ignores presses), `invalid`, `required`.
+- `name`, `value` (default `"on"`), `form`: submits `value` under `name` while on, like a checkbox.
+- `ref` reaches the `<button>`; other attributes and handlers go on it too. `data-state` is `checked` or `unchecked`.
 
 ## Use
 - Use it for a setting that applies at once. For choices that need a Save, use a checkbox.

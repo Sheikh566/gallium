@@ -68,6 +68,11 @@ function build(gl: WebGL2RenderingContext): boolean {
   return true;
 }
 
+const statusFns = new Set<() => void>();
+/** Calls fn whenever the context is lost or restored (E.ok changes). Returns the unsubscribe. */
+export function onStatus(fn: () => void): () => void { statusFns.add(fn); return () => { statusFns.delete(fn); }; }
+function status(): void { statusFns.forEach((fn) => fn()); }
+
 /** Starts the renderer on first use. False when WebGL2 is unavailable (or on the server). */
 export function init(): boolean {
   if (E.ok !== null) return !!E.ok;
@@ -77,9 +82,9 @@ export function init(): boolean {
     const cv = document.createElement('canvas');
     const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'low-power' });
     if (!gl || !build(gl)) return false;
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E.ok = false; E.lost = true; });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E.ok = false; E.lost = true; status(); });
     cv.addEventListener('webglcontextrestored', () => {
-      if (build(E.gl!)) { E.ok = true; E.lost = false; E.items.forEach((it) => { it.dirty = true; }); wake(); }
+      if (build(E.gl!)) { E.ok = true; E.lost = false; E.items.forEach((it) => { it.dirty = true; }); wake(); status(); }
     });
     E.gl = gl; E.cv = cv; E.ok = true;
     setupGlobal();

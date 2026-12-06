@@ -1,19 +1,23 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect } from '../renderer/hooks';
+import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
-import { cx, localPoint, nextSeed, normOpts } from '../renderer/util';
+import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import type { SegmentedOption, SegmentedProps } from '../types';
 
 const R = React;
 
 /** A radio group drawn as one bead that flows between options. Arrow keys, Home and End skip disabled options. */
-export function Segmented(p: SegmentedProps): ReactElement {
-  const opts = normOpts<SegmentedOption>(p.options);
+export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function Segmented(p, ref) {
+  const opts = normOpts<SegmentedOption>(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
+  const firstOn = opts.find((o) => !o.disabled);
   const ctrl = p.value !== undefined;
-  const st = R.useState(p.defaultValue !== undefined ? p.defaultValue : (opts[0] && opts[0].value));
+  const st = R.useState(p.defaultValue !== undefined ? p.defaultValue : (firstOn || opts[0] || { value: undefined }).value);
   const val = ctrl ? p.value : st[0];
-  const idx = Math.max(0, opts.findIndex((o) => o.value === val));
+  const found = opts.findIndex((o) => o.value === val);
+  // With no match, the bead and the one tab stop go to the first enabled option, never to a disabled one.
+  const idx = found >= 0 ? found : Math.max(0, opts.indexOf(firstOn as SegmentedOption));
+  // The one tab stop: the selected option, unless it has become disabled; then the first enabled one.
+  const stop = opts[idx] && !opts[idx].disabled ? idx : opts.indexOf(firstOn as SegmentedOption);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
   const M = useConst(() => {
     const M: any = {
@@ -66,22 +70,33 @@ export function Segmented(p: SegmentedProps): ReactElement {
     let to = -1;
     if (e.key === 'Home') to = next(-1, 1);
     else if (e.key === 'End') to = next(opts.length, -1);
-    else if (d) to = next(idx, d);
+    else if (d) to = next(stop >= 0 ? stop : idx, d); // from the tab stop, never from a selection that became disabled
     else return;
     e.preventDefault();
     if (to >= 0) choose(to, true);
   }
-  return h('div', {
-    ref: host, role: 'radiogroup', 'aria-label': p['aria-label'], onKeyDown: onKey,
-    className: cx('ga-seg', !live && 'ga-flat', p.size === 'sm' && 'ga-seg--sm', p.className)
-  }, metalCanvas(cvs), opts.map((o, i) => {
-    const sel = i === idx;
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ['options', 'value', 'defaultValue', 'onChange', 'size', 'className', 'name', 'form', 'required', 'invalid', 'disabled', 'onKeyDown']);
+  return h('div', Object.assign(rest, {
+    ref: fork, role: 'radiogroup', onKeyDown: chain(onKey, p.onKeyDown), 'aria-disabled': p.disabled || undefined,
+    'aria-required': p.required || undefined, 'aria-invalid': p.invalid || p['aria-invalid'] || undefined,
+    'data-disabled': p.disabled ? '' : undefined,
+    className: cx('ga-seg', !live && 'ga-flat', p.size === 'sm' && 'ga-seg--sm', p.invalid && 'is-invalid', p.className)
+  }), metalCanvas(cvs), p.name || p.required ? h('input', {
+    // A visually hidden text input, not type="hidden", so required takes part in native validation. Never focused by Tab;
+    // when the browser focuses it to report a missing value, focus goes on to the option a person would choose from.
+    className: 'ga-vh', tabIndex: -1, 'aria-hidden': true, name: p.name, form: p.form, required: p.required, disabled: p.disabled,
+    value: found >= 0 && val != null ? String(val) : '', onChange: () => {},
+    onFocus: () => { const b = btns.current[stop >= 0 ? stop : 0]; b && b.focus(); }
+  }) : null, opts.map((o, i) => {
+    const sel = i === idx && found >= 0;
     return h('button', {
-      key: String(o.value), type: 'button', role: 'radio', 'aria-checked': sel, tabIndex: sel ? 0 : -1, disabled: o.disabled,
+      key: String(o.value), type: 'button', role: 'radio', 'aria-checked': sel, tabIndex: i === stop ? 0 : -1, disabled: o.disabled,
+      'data-state': sel ? 'on' : 'off',
       ref: (el: HTMLButtonElement | null): void => { btns.current[i] = el; },
       className: cx('ga-seg__opt', sel && 'is-selected'),
       onPointerDown: (e: React.PointerEvent) => { const l = localPoint(host.current!, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, sel ? 1.6 : 0.9); M.wake && M.wake(); },
       onClick: () => { choose(i, false); }
     }, o.label);
   }));
-}
+});

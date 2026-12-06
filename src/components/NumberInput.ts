@@ -1,0 +1,157 @@
+import * as React from 'react';
+import { h, useIdSafe, useForkRef } from '../renderer/hooks';
+import { cx, omit, chain } from '../renderer/util';
+import { useGallium } from '../provider';
+import type { NumberInputProps } from '../types';
+
+const R = React;
+
+// The locale's separators and digits, so typed text parses the way it was formatted ("1.234,5" in de-DE).
+interface Syntax { group: string; decimal: string; digits: Record<string, string> }
+const cache: Record<string, Syntax> = {};
+function syntax(locale: string | undefined): Syntax {
+  const key = locale || '';
+  if (cache[key]) return cache[key];
+  let group = ',', decimal = '.';
+  const digits: Record<string, string> = {};
+  try {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    parts.forEach((x) => { if (x.type === 'group') group = x.value; else if (x.type === 'decimal') decimal = x.value; });
+    const nf = new Intl.NumberFormat(locale, { useGrouping: false });
+    for (let d = 0; d <= 9; d++) digits[nf.format(d)] = String(d);
+  } catch (e) {}
+  return (cache[key] = { group, decimal, digits });
+}
+
+/** Reads a number out of typed text, ignoring units, currency signs and group separators. NaN when there is none. */
+export function parseNumber(text: string, locale?: string, format?: Intl.NumberFormatOptions): number {
+  const s = syntax(locale);
+  let out = '', neg = false;
+  for (const ch of text.trim()) {
+    if (s.digits[ch] !== undefined) out += s.digits[ch];
+    else if (ch >= '0' && ch <= '9') out += ch;
+    else if (ch === s.decimal) { if (out.indexOf('.') < 0) out += '.'; }
+    // Accept "." as a decimal point too, unless the locale groups with it.
+    else if (ch === '.' && s.group !== '.') { if (out.indexOf('.') < 0) out += '.'; }
+    else if ((ch === '-' || ch === '−') && !out) neg = true;
+    else if (ch === '(' && !out) neg = true; // accounting negatives: (1,234)
+  }
+  if (!out || out === '.') return NaN;
+  let n = parseFloat(out) * (neg ? -1 : 1);
+  if (format && format.style === 'percent') n = n / 100;
+  return n;
+}
+
+function decimals(n: number): number {
+  if (!isFinite(n)) return 0;
+  const s = String(n), e = s.indexOf('e-');
+  if (e >= 0) return parseInt(s.slice(e + 2), 10);
+  const d = s.indexOf('.');
+  return d < 0 ? 0 : s.length - d - 1;
+}
+
+/**
+ * A matte number field following the spinbutton pattern: arrow keys step, Page Up and Page Down take a large step,
+ * Home and End jump to min and max. Text is formatted with Intl.NumberFormat when it is committed (blur, Enter or a
+ * step), and typed text is parsed leniently. ref and other input attributes reach the <input>.
+ */
+export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(p, ref) {
+  const g = useGallium();
+  const auto = useIdSafe('ga-num');
+  const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const ctrl = p.value !== undefined;
+  const st = R.useState<number | null>(p.defaultValue == null ? null : p.defaultValue);
+  const value = ctrl ? (p.value == null ? null : p.value) : st[0];
+  const [draft, setDraft] = R.useState<string | null>(null);
+  const inp = R.useRef<HTMLInputElement>(null), fork = useForkRef(inp, ref);
+  const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
+  const min = p.min, max = p.max, locked = !!(p.disabled || p.readOnly);
+  const nf = R.useMemo(() => {
+    try { return new Intl.NumberFormat(p.locale, p.format); } catch (e) { return new Intl.NumberFormat(); }
+  }, [p.locale, p.format && JSON.stringify(p.format)]);
+  const fmt = (v: number | null) => v == null ? '' : nf.format(v);
+  const places = Math.max(decimals(step), decimals(min == null ? 0 : min));
+
+  function clamp(v: number) {
+    if (min != null && v < min) v = min;
+    if (max != null && v > max) v = max;
+    return v;
+  }
+  function round(v: number) { return parseFloat(v.toFixed(Math.min(20, places + 2))); }
+  /** The value the text would commit to: null for empty, the previous value for text with no number in it. */
+  function settle(text: string): number | null {
+    if (!text.trim()) return null;
+    const n = parseNumber(text, p.locale, p.format);
+    return isNaN(n) ? value : clamp(n);
+  }
+  function commit(v: number | null) {
+    setDraft(null);
+    if (v === value) return;
+    if (!ctrl) st[1](v);
+    p.onChange && p.onChange(v);
+  }
+  function current(): number | null { return draft === null ? value : settle(draft); }
+  function stepBy(d: number) {
+    if (locked) return;
+    const c = current();
+    commit(c == null ? clamp(0) : clamp(round(c + d)));
+  }
+  function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    let to: number | null | undefined;
+    const c = current();
+    switch (e.key) {
+      case 'ArrowUp': to = c == null ? clamp(0) : clamp(round(c + step)); break;
+      case 'ArrowDown': to = c == null ? clamp(0) : clamp(round(c - step)); break;
+      case 'PageUp': to = c == null ? clamp(0) : clamp(round(c + large)); break;
+      case 'PageDown': to = c == null ? clamp(0) : clamp(round(c - large)); break;
+      case 'Home': if (min == null) return; to = min; break;
+      case 'End': if (max == null) return; to = max; break;
+      case 'Enter': if (draft !== null) commit(settle(draft)); return;
+      default: return;
+    }
+    e.preventDefault();
+    if (!locked) commit(to);
+  }
+  function press(d: number) {
+    stepBy(d);
+    if (inp.current && document.activeElement !== inp.current) inp.current.focus();
+  }
+
+  const shown = draft !== null ? draft : fmt(value);
+  // The submitted number follows the text as it is typed, so pressing Enter in a form sends what is on screen.
+  const raw = current();
+  const atMin = value != null && min != null && value <= min, atMax = value != null && max != null && value >= max;
+  const rest = omit(p, ['label', 'hint', 'error', 'invalid', 'className', 'id', 'style', 'value', 'defaultValue', 'onChange', 'min', 'max',
+    'step', 'largeStep', 'format', 'locale', 'name', 'form', 'incrementLabel', 'decrementLabel', 'onKeyDown', 'onBlur']);
+  const own = p['aria-describedby'];
+  const stepper = (d: number, label: string, off: boolean, glyph: string, cls: string) => h('button', {
+    type: 'button', tabIndex: -1, 'aria-label': label, 'aria-controls': id, disabled: locked || off,
+    className: cx('ga-number__step', cls),
+    // Keep focus where it is (in the input, or wherever it was) while the pointer presses.
+    onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); },
+    onClick: () => { press(d); }
+  }, h('span', { 'aria-hidden': true }, glyph));
+  const input = h('input', Object.assign({ autoComplete: 'off' }, rest, {
+    ref: fork, id, form: p.form, type: 'text', inputMode: 'decimal', role: 'spinbutton', className: 'ga-field__input ga-number__input',
+    value: shown, spellCheck: false, autoCorrect: 'off',
+    'aria-valuenow': value == null ? undefined : value,
+    'aria-valuemin': min, 'aria-valuemax': max,
+    'aria-valuetext': value == null ? undefined : fmt(value),
+    'aria-invalid': bad || undefined,
+    'aria-describedby': cx(own, note && id + '-note') || undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => { if (!p.readOnly) setDraft(e.target.value); },
+    onKeyDown: chain(onKey, p.onKeyDown),
+    onBlur: chain(() => { if (draft !== null) commit(settle(draft)); }, p.onBlur)
+  }));
+  return h('div', {
+    className: cx('ga-field', 'ga-number', bad && 'is-error', p.disabled && 'is-disabled', p.className), style: p.style,
+    'data-invalid': bad ? '' : undefined, 'data-disabled': p.disabled ? '' : undefined
+  },
+    h('label', { htmlFor: id, className: 'ga-field__label' }, p.label, p.required ? h('span', { className: 'ga-field__req', 'aria-hidden': true }, ' *') : null),
+    h('div', { className: 'ga-field__box ga-number__box' },
+      stepper(-step, p.decrementLabel || g.strings.decrease, atMin, '−', 'ga-number__step--down'),
+      input,
+      stepper(step, p.incrementLabel || g.strings.increase, atMax, '+', 'ga-number__step--up')),
+    note ? h('p', { id: id + '-note', className: 'ga-field__note' }, note) : null,
+    p.name ? h('input', { type: 'hidden', name: p.name, form: p.form, value: raw == null ? '' : String(raw), disabled: p.disabled }) : null);
+});

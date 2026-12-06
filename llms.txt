@@ -1,0 +1,47 @@
+# Gallium
+
+> A React 18 component library where every control is a physically rendered reflective liquid metal, drawn by one shared WebGL2 renderer, with a flat CSS fallback where WebGL2 is missing. Package: `@sheikh566/gallium`. Peer dependency: react >= 18. Dependency: @floating-ui/dom.
+
+Setup: `import '@sheikh566/gallium/tokens.css'; import '@sheikh566/gallium/gallium.css';` (optionally `fonts.css`), then import components by name. The module is marked "use client" and is safe to import during server rendering. A browser script, `dist/gallium.js`, reads `window.React` and sets `window.Gallium`.
+
+Conventions shared by every component:
+- `ref` reaches the native control (input, button, textarea, dialog), otherwise the outer element.
+- Unknown attributes (`id`, `className`, `style`, `data-*`, `aria-*`, handlers) pass through; your handlers run alongside the component's.
+- State is exposed as `data-state` and `data-disabled`.
+- Value controls take `name`, `form`, `required`, `invalid` and submit with a native `<form>`.
+- Props, not compound parts: collections are data (`options`, `items`, `tabs`, `steps`).
+- Controlled (`value`/`onChange`, `open`/`onOpenChange`) or uncontrolled (`defaultValue`, `defaultOpen`, `trigger`).
+- `alloy`: "gallium" (default) or "gilt"; `size`: "sm" | "md" | "lg" where offered. `GalliumProvider` sets defaults and translatable strings.
+
+Design rules: metal only on controls a person touches and one hero surface; body copy is never on metal. Status uses oxides: patina (success), brass (warning), rust (error), always with a word. Labels are two or three words, verb first.
+
+## Components
+- [Button](docs/components/Button.md): liquid or quiet; loading, icons, href.
+- [Toggle](docs/components/Toggle.md): on/off switch.
+- [Segmented](docs/components/Segmented.md): one of a few options, a bead flows between them.
+- [ToggleGroup](docs/components/ToggleGroup.md): pressed-state buttons, single or multiple.
+- [Slider](docs/components/Slider.md): one value or a [low, high] range; marks.
+- [NumberInput](docs/components/NumberInput.md): spinbutton with Intl formatting.
+- [Checkbox](docs/components/Checkbox.md)
+- [RadioGroup](docs/components/RadioGroup.md)
+- [Select](docs/components/Select.md): select-only combobox with a listbox.
+- [TextField](docs/components/TextField.md): text input with label, hint, error, prefix, suffix.
+- [Textarea](docs/components/Textarea.md): auto-resize and character count.
+- [Field](docs/components/Field.md): label, hint and error around any one control.
+- [Menu](docs/components/Menu.md): menu button; actions, checkbox and radio items, groups.
+- [Popover](docs/components/Popover.md): non-modal anchored panel.
+- [Tooltip](docs/components/Tooltip.md): short description on hover and focus.
+- [Dialog](docs/components/Dialog.md): modal dialog or alertdialog.
+- [Drawer](docs/components/Drawer.md): modal panel from an edge.
+- [Toast](docs/components/Toast.md) and [Toaster](docs/components/Toaster.md): notices; `toast()`, `toast.success/warning/error/loading/promise/update/dismiss`.
+- [Alert](docs/components/Alert.md): inline status notice.
+- [Progress](docs/components/Progress.md), [Spinner](docs/components/Spinner.md), [Skeleton](docs/components/Skeleton.md)
+- [Badge](docs/components/Badge.md), [Avatar](docs/components/Avatar.md)
+- [Tabs](docs/components/Tabs.md), [Accordion](docs/components/Accordion.md), [Card](docs/components/Card.md)
+- [Breadcrumbs](docs/components/Breadcrumbs.md), [Pagination](docs/components/Pagination.md), [Stepper](docs/components/Stepper.md)
+- [Pool](docs/components/Pool.md): hero surface. [Glyph](docs/components/Glyph.md): twelve chrome shapes.
+- [GalliumProvider](docs/components/GalliumProvider.md): defaults and strings.
+
+## Optional
+- [Brand book](docs/brand-book.md): principles, colour, type, spacing, motion.
+- [Changelog](CHANGELOG.md)

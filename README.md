@@ -78,26 +78,82 @@ The three typefaces (Unbounded, Instrument Sans, Geist Mono) load from Google Fo
 
 ## Components
 
-| Component | What the liquid does |
+Thirty-three components. Metal where a person touches; matte for reading, typing and long content.
+
+**Inputs**
+
+| Component | What it does |
 | --- | --- |
-| `Button` | A puddle that spreads under the press and rebounds. `variant="quiet"` is matte; `shape="circle"` makes an icon button; `alloy="gilt"` is gold. |
+| `Button` | A puddle that spreads under the press and rebounds. `variant="quiet"` is matte; `shape="circle"` makes an icon button; `alloy="gilt"` is gold. `loading`, `iconStart`/`iconEnd`, and `href` to render a link. |
 | `Toggle` | A bead rolls along a groove, stretching as it goes; the groove lights gold when on. |
 | `Segmented` | One bead flows between options and thins as it stretches. |
-| `Slider` | A bead trailing a thread of gallium, joined by a neck. A native range input sits on top. |
+| `ToggleGroup` | Pressed options each hold a bead; `type="single"` or `"multiple"`. |
+| `Slider` | A bead trailing a thread of gallium. One thumb or a `[low, high]` range, with `marks`, `snapToMarks` and `onChangeEnd`. |
+| `NumberInput` | A matte spinbutton with stepper buttons, clamping, `Intl` formatting and Page Up/Down steps. |
 | `Checkbox` | The check mark pours along its stroke and drains back. |
 | `RadioGroup` | One bead rolls between round wells. |
-| `Progress` | A thread of liquid metal fills a groove behind a fat meniscus; indeterminate drops merge and split. |
+| `Select` | A field that opens a listbox; a bead marks the chosen option. Typeahead, and a hidden native `<select>` for forms. |
+| `TextField` | Matte on purpose: typing needs a calm surface. `prefix` and `suffix`. |
+| `Textarea` | Matte, with `autoResize` and a character count that announces near the limit. |
+| `Field` | Label, hint and error for any control, wired with `aria-describedby` and `aria-invalid`. |
+
+**Overlays and feedback**
+
+| Component | What it does |
+| --- | --- |
+| `Menu` | A matte panel with a gallium bead that follows the active item. Checkbox and radio items, group labels, typeahead, your own trigger. |
+| `Popover` | A matte panel anchored to a trigger, with a bead on the edge that faces it. |
+| `Tooltip` | A small puddle with a satellite bead. Flips and shifts to stay on screen. |
+| `Dialog` | A native `<dialog>` that pours open from a drop, or a matte panel for longer content. `role="alertdialog"`, sizes, and an uncontrolled `trigger`. |
+| `Drawer` | A matte panel that slides in from an edge; a thread of gallium pours along its inner edge. |
+| `Toast` and `Toaster` | A drop lands, splashes and spreads into a notice. `toast()` queues them, times them out, and morphs a loading toast into success or error with `toast.promise`. |
+| `Alert` | An inline matte notice on an oxide wash, with a title, an action and a close button. |
+| `Progress` | A thread of liquid metal fills a groove; indeterminate drops merge and split. |
 | `Spinner` | Three orbiting droplets merge and pull apart. |
-| `Toast` | A drop lands, splashes and spreads into a notice, then drains away. |
-| `Dialog` | A native `<dialog>` that pours open from a drop, or a matte panel for longer content. |
-| `Menu` | A matte panel with a gallium bead that follows the active item. |
-| `Tooltip` | A small puddle with a satellite bead. |
+| `Skeleton` | Matte placeholder lines, blocks or discs with a slow shimmer. |
+| `Badge` | A matte status chip with a gallium bead for its dot. |
+| `Avatar` | A picture, or initials when there is none, with an optional status bead. |
+
+**Layout and navigation**
+
+| Component | What it does |
+| --- | --- |
+| `Tabs` | A thread of gallium slides under the selected tab. Automatic or manual activation. |
+| `Accordion` | Each header has a bead that swells when its section opens. Single or multiple. |
+| `Card` | A matte container with title, media and actions; an optional link card and one gallium drop. |
+| `Breadcrumbs` | A trail of links that collapses its middle into an ellipsis button. |
+| `Pagination` | Page buttons or links with a bead on the current page. |
+| `Stepper` | A thread fills between step markers as a process moves on. |
 | `Pool` | A hero surface with a lumpy rim and droplets that lean toward the pointer. |
 | `Glyph` | Twelve inflated chrome shapes: sparkle, twinkle, star, burst, heart, petals, trefoil, chevron, blob, knot, ring, drop. |
-| `Badge` | A matte status chip with a gallium bead for its dot. |
-| `TextField` | Matte on purpose. Typing needs a calm surface. |
 
 Each component's props, usage and rules are in `docs/components/`. The full design guidance (principles, colour, type, spacing, motion, do and don't) is in `docs/brand-book.md`.
+
+## Conventions
+
+Every component follows the same rules, so what works on one works on the others:
+
+- **Refs.** `ref` reaches the focusable native element (the `<input>`, `<button>`, `<textarea>` or `<dialog>`), or the outer element when there is none.
+- **Attributes.** `id`, `className`, `style`, `data-*`, `aria-*` and event handlers pass through. Your handlers run alongside the component's own.
+- **State.** Components expose `data-state` (`open`/`closed`, `checked`/`unchecked`, `on`/`off`, `active`/`inactive`) and `data-disabled` for styling.
+- **Forms.** Controls that hold a value take `name`, `form`, `required` and `invalid`, and submit with a plain `<form>`: read them with `new FormData(form)`.
+- **Props, not parts.** Collections are passed as data (`options`, `items`, `tabs`, `steps`), not as compound child components.
+
+## App-wide defaults and words
+
+`GalliumProvider` sets the default `alloy` and `size` for everything inside it, and the built-in words screen readers hear ("Loading", "Close", "Page 3", "12 characters left"), for translation. Providers nest; an inner one overrides only what it sets.
+
+```jsx
+import { GalliumProvider, Toaster, toast } from '@sheikh566/gallium';
+
+<GalliumProvider size="sm" strings={{ close: 'Schließen', loading: 'Lädt' }}>
+  <App />
+  <Toaster />
+</GalliumProvider>
+
+toast.success('Batch sealed', { action: { label: 'Undo', onClick: unseal } });
+toast.promise(save(batch), { loading: 'Saving batch', success: 'Batch saved', error: (e) => e.message });
+```
 
 ## Theming
 
@@ -112,14 +168,14 @@ Change the room, not the metal. The renderer reads these tokens from CSS:
 
 ## Accessibility
 
-- Native elements do the work: real checkboxes, radios, range inputs and `<dialog>` sit under the metal, so forms, focus, keyboard and screen readers behave as usual. Segmented and Menu follow the ARIA radio-group and menu patterns.
+- Native elements do the work: real checkboxes, radios, range inputs, `<textarea>` and `<dialog>` sit under the metal, so forms, focus, keyboard and screen readers behave as usual. The custom widgets follow the WAI-ARIA Authoring Practices: Segmented (radio group), Menu (menu button), Select (select-only combobox), Tabs, Accordion, ToggleGroup, Tooltip, Popover and Drawer (modal dialog).
 - Focus rings are drawn in the DOM above the metal: solid 2px at a 3px offset.
 - Text on metal holds 7:1 or better in both themes, helped by a soft halo. Status colours are teal and orange, so success and error never rely on red against green, and always come with a word.
 - `prefers-reduced-motion` snaps springs, turns off ripples and holds the room still. The metal still renders.
 
 ## Browser support
 
-Any browser with WebGL2 (current Chrome, Edge, Firefox and Safari). Without it, every component falls back to a flat, legible fill, and `Gallium.supported()` returns false. The renderer recovers from a lost graphics context, redraws when the display's pixel density changes, skips anything off screen, and caps each surface at about 1.8 megapixels. On metal-heavy pages, `Gallium.setRoomTracking(false)` holds the reflected room still.
+Any browser with WebGL2 (current Chrome, Edge, Firefox and Safari). Floating panels (Tooltip, Popover, Menu, Select) are positioned with [Floating UI](https://floating-ui.com), the package's one dependency; the browser script bundles it. Without it, every component falls back to a flat, legible fill, and `Gallium.supported()` returns false. The renderer recovers from a lost graphics context, redraws when the display's pixel density changes, skips anything off screen, and caps each surface at about 1.8 megapixels. On metal-heavy pages, `Gallium.setRoomTracking(false)` holds the reflected room still.
 
 ## Project layout
 
@@ -152,7 +208,9 @@ npm run build
 
 ## Status
 
-Version 0.2.0: an npm package with an ES module build, generated types and a test suite, alongside the browser script. Rendering is unchanged from 0.1.2; the one behaviour change is that a Toast or Dialog closed off screen now finishes closing.
+Version 0.3.0: seventeen new components, `GalliumProvider` and `toast()`, collision-aware positioning for every floating panel, and the shared conventions above across all thirty-three components. See `CHANGELOG.md` for the few changes that can affect existing code.
+
+Not yet: Combobox (autocomplete), date picker, table, submenus, menus long enough to scroll, a vertical slider, and full right-to-left support (new components use logical CSS properties, but not every older one has been checked). A toast's buttons can't be pressed while a modal Dialog or Drawer is open: the toast shows above it, but the browser makes everything outside the modal inert.
 
 ## License
 

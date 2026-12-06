@@ -6,9 +6,10 @@ export let RM = false;
 type Listener = (reduced: boolean) => void;
 const listeners: Listener[] = [];
 
-/** Calls fn after every change of the preference (after RM is updated). */
-export function onMotionChange(fn: Listener): void {
+/** Calls fn after every change of the preference (after RM is updated). Returns the unsubscribe. */
+export function onMotionChange(fn: Listener): () => void {
   listeners.push(fn);
+  return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
 }
 
 if (typeof window !== 'undefined') {

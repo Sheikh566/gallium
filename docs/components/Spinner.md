@@ -4,7 +4,8 @@ It runs only while on screen. Under reduced motion it holds still as three merge
 
 ## Props
 - `size`: px, default 40.
-- `label`: the accessible name, default "Loading".
+- `label`: the accessible name, default "Loading" (or `strings.loading` from `GalliumProvider`).
+- `ref` and other attributes go on the outer element.
 - `alloy`: `"gallium"` or `"gilt"`.
 
 ## Use

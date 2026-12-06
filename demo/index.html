@@ -15,9 +15,9 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Gallium demo: the headline Liquid metal, rendered beside liquid-metal components">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../dist/fonts.css?v=0.2.0">
-<link rel="stylesheet" href="../dist/tokens.css?v=0.2.0">
-<link rel="stylesheet" href="../dist/gallium.css?v=0.2.0">
+<link rel="stylesheet" href="../dist/fonts.css?v=0.3.0">
+<link rel="stylesheet" href="../dist/tokens.css?v=0.3.0">
+<link rel="stylesheet" href="../dist/gallium.css?v=0.3.0">
 <style>
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --gutter: 24px; --rule: var(--hairline); }
@@ -62,19 +62,27 @@
   .steps p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
   .steps code, .notes code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; }
 
-  /* Fixed column counts so 15 cards + the wide Pool always fill whole rows: 3 columns (Pool spans), 2 columns (Pool is the 16th cell), 1 column. */
+  /* Three groups: 12 cards, 12 cards, then 6 cards and the full-width Pool. 12 and 6 split evenly into 3, 2 or 1 columns, so no row is left with an orphan. */
+  .group { display: flex; align-items: baseline; gap: 12px; font: 600 18px/24px var(--font-sans); margin: 56px 0 16px; }
+  .group:first-of-type { margin-top: 0; }
+  .group span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
-  .card h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
-  .card h3 span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; text-align: right; }
+  .card > .name { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
+  .card > .name span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; text-align: right; }
   /* Every stage is the same height and centers its specimen, so cards in a row read as a set. */
   .stage { min-height: 112px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px 16px; }
   .stage > .fill { width: 100%; }
   .stage > .stack { display: grid; justify-items: center; gap: 12px; }
   .stage > .stack.start { justify-items: start; }
   .tips { display: flex; gap: 16px; }
-  .card .ga-slider, .card .ga-progress, .card .ga-field { max-width: none; }
+  .card .ga-slider, .card .ga-progress, .card .ga-field, .card .ga-select, .card .ga-textarea, .card .ga-number { max-width: none; }
+  .stage > .fill.col { display: grid; gap: 14px; }
+  .stage > .fill.left { display: grid; gap: 14px; justify-items: start; }
+  .avatars { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .skel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; }
+  .pop-body { display: grid; gap: 10px; justify-items: start; }
   /* Four badges sit on one line, or two by two when the card is narrow; never three and an orphan. */
   .card { container-type: inline-size; }
   .stage.badges { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; align-content: center; justify-items: start; gap: 10px; }
@@ -100,7 +108,6 @@
 
   @media (max-width: 1040px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .card.wide { grid-column: auto; }
   }
   @media (max-width: 900px) {
     .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 48px; }
@@ -175,9 +182,14 @@
 
 <section id="components">
   <div class="wrap">
-    <h2>Sixteen components.</h2>
-    <p class="sub">Metal where a person touches, matte everywhere else. Every one works by keyboard, follows reduced-motion settings, and falls back to a flat, legible version where WebGL2 is missing.</p>
-    <div class="grid" id="gallery"></div>
+    <h2>Thirty-three components.</h2>
+    <p class="sub">Metal where a person touches, matte everywhere else. Every one works by keyboard, follows reduced-motion settings, submits with a native form where it holds a value, and falls back to a flat, legible version where WebGL2 is missing.</p>
+    <h3 class="group">Inputs <span>12</span></h3>
+    <div class="grid" id="g-inputs"></div>
+    <h3 class="group">Overlays and feedback <span>12</span></h3>
+    <div class="grid" id="g-feedback"></div>
+    <h3 class="group">Layout and navigation <span>7</span></h3>
+    <div class="grid" id="g-layout"></div>
   </div>
 </section>
 
@@ -227,11 +239,12 @@ import '@sheikh566/gallium/gallium.css';
   </div>
 </section>
 
+<div id="toaster"></div>
 <footer><div class="wrap"><span>Gallium. Liquid metal, rendered.</span><span>Inspired by the physics of Ga: liquid above 29.76 °C.</span></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="../dist/gallium.js?v=0.2.0"></script>
+<script src="../dist/gallium.js?v=0.3.0"></script>
 <script>
 (function () {
   var M = window.Gallium, h = React.createElement;
@@ -264,59 +277,140 @@ import '@sheikh566/gallium/gallium.css';
     h('div', { className: 'art-knot' }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
     h('div', { className: 'art-drop' }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
 
-  function Card(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h3', null, p.name, h('span', null, p.meta)), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
+  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h4', { className: 'name' }, p.name, h('span', null, p.meta)), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
+  var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
+  function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
-  function Gallery() {
-    var t = React.useState(true), g = React.useState(62), pv = React.useState(38), toast = React.useState(true), dlg = React.useState(false), last = React.useState(''), tip = React.useState('seal');
+  function Inputs() {
+    var t = React.useState(true), g = React.useState(62), busy = React.useState(false);
+    return h(React.Fragment, null,
+      h(Spec, { name: 'Button', meta: 'liquid · quiet · loading' },
+        h(M.Button, { iconStart: plus }, 'Add batch'),
+        h(M.Button, { variant: 'quiet' }, 'Cancel'),
+        h(M.Button, { alloy: 'gilt', loading: busy[0], loadingText: 'Sealing', onClick: function () { busy[1](true); wait(1800).then(function () { busy[1](false); }); } }, 'Seal'),
+        h(M.Button, { shape: 'circle', 'aria-label': 'Add batch' }, plus)),
+      h(Spec, { name: 'Toggle', meta: 'bead stretches as it rolls' },
+        h('div', { className: 'stack start' }, h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour'))),
+      h(Spec, { name: 'Segmented', meta: 'one bead, flowing' },
+        h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' })),
+      h(Spec, { name: 'ToggleGroup', meta: 'each option on its own' },
+        h(M.ToggleGroup, { 'aria-label': 'Treatments', options: ['Sealed', 'Vented', 'Chilled'], defaultValue: ['Sealed', 'Chilled'] })),
+      h(Spec, { name: 'Slider', meta: 'one thumb or a range' },
+        h('div', { className: 'fill col' },
+          h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }),
+          h(M.Slider, { label: 'Pour window', defaultValue: [30, 70], marks: [0, 25, 50, 75, 100], format: function (x) { return x + ' °C'; } }))),
+      h(Spec, { name: 'NumberInput', meta: 'steps, clamps, formats' },
+        h('div', { className: 'fill' }, h(M.NumberInput, { label: 'Mass', defaultValue: 2.4, step: 0.1, min: 0, max: 10, format: { style: 'unit', unit: 'kilogram' }, hint: 'Arrow keys step by 0.1' }))),
+      h(Spec, { name: 'Checkbox', meta: 'the tick pours' },
+        h(M.Checkbox, { defaultChecked: true }, 'Seal on pour'), h(M.Checkbox, null, 'Vent first')),
+      h(Spec, { name: 'RadioGroup', meta: 'one bead rolls between wells' },
+        h(M.RadioGroup, { 'aria-label': 'Alloy', direction: 'row', defaultValue: 'ga', options: [{ value: 'ga', label: 'Gallium' }, { value: 'au', label: 'Gilt' }, { value: 'gis', label: 'Galinstan' }] })),
+      h(Spec, { name: 'Select', meta: 'a bead marks the choice' },
+        h('div', { className: 'fill' }, h(M.Select, { label: 'Crucible', placeholder: 'Choose a crucible', options: [{ value: 'glass', label: 'Glass', hint: 'clear' }, { value: 'steel', label: 'Steel', hint: 'slow' }, { value: 'graphite', label: 'Graphite', hint: 'hot' }, { value: 'tin', label: 'Tin', disabled: true }] }))),
+      h(Spec, { name: 'TextField', meta: 'matte, on purpose' },
+        h('div', { className: 'fill' }, h(M.TextField, { label: 'Batch name', placeholder: '2026-11', prefix: 'Ga-', hint: 'Shown on the label.' }))),
+      h(Spec, { name: 'Textarea', meta: 'grows, counts' },
+        h('div', { className: 'fill' }, h(M.Textarea, { label: 'Pour notes', placeholder: 'Anything the next shift should know', showCount: true, maxLength: 120, autoResize: true, rows: 2, maxRows: 5 }))),
+      h(Spec, { name: 'Field', meta: 'label, hint, error' },
+        h('div', { className: 'fill left' },
+          h(M.Field, { label: 'Auto-vent', hint: 'Opens above 40 °C' }, h(M.Toggle, null)),
+          h(M.Field, { label: 'Seal', error: 'Seal before pouring', required: true }, h(M.Toggle, null)))));
+  }
+  mount('g-inputs', h(Inputs));
+
+  function Feedback() {
+    var pv = React.useState(38), toast = React.useState(true), tip = React.useState('seal'), last = React.useState(''), temps = React.useState(true);
     React.useEffect(function () {
       var id = setInterval(function () { pv[1](function (v) { return v >= 100 ? 8 : Math.min(100, v + 9); }); }, 1400);
       return function () { clearInterval(id); };
     }, []);
-    var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
     return h(React.Fragment, null,
-      h(Card, { name: 'Button', meta: 'gallium · quiet · circle' },
-        h(M.Button, null, 'Start pour'), h(M.Button, { variant: 'quiet' }, 'Cancel'), h(M.Button, { alloy: 'gilt' }, 'Seal'), h(M.Button, { shape: 'circle', 'aria-label': 'Add batch' }, plus)),
-      h(Card, { name: 'Toggle', meta: 'bead stretches as it rolls' },
-        h('div', { className: 'stack start' }, h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour'))),
-      h(Card, { name: 'Segmented', meta: 'one bead, flowing' },
-        h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' })),
-      h(Card, { name: 'Slider', meta: 'thread + bead, with a neck' },
-        h('div', { className: 'fill' }, h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }))),
-      h(Card, { name: 'Checkbox', meta: 'the tick pours' },
-        h(M.Checkbox, { defaultChecked: true }, 'Seal on pour'), h(M.Checkbox, null, 'Vent first')),
-      h(Card, { name: 'RadioGroup', meta: 'one bead rolls between wells' },
-        h(M.RadioGroup, { 'aria-label': 'Alloy', direction: 'row', defaultValue: 'ga', options: [{ value: 'ga', label: 'Gallium' }, { value: 'au', label: 'Gilt' }, { value: 'gis', label: 'Galinstan' }] })),
-      h(Card, { name: 'Progress', meta: 'determinate · indeterminate' },
-        h('div', { className: 'fill', style: { display: 'grid', gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
-      h(Card, { name: 'Spinner', meta: 'drops merge and split' },
-        h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
-      h(Card, { name: 'Toast', meta: 'lands, splashes, drains' },
+      h(Spec, { name: 'Menu', meta: 'the bead follows focus' },
         h('div', { className: 'stack' },
-          h(M.Toast, { open: toast[0], onDismiss: function () { toast[1](false); }, action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Undo') }, 'Batch sealed'),
-          h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Drain it' : 'Pour it again'))),
-      h(Card, { name: 'Menu', meta: 'the bead follows focus' },
-        h('div', { className: 'stack' }, h(M.Menu, { label: 'Batch actions', items: [{ label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } }, { label: 'Duplicate', hint: 'D', onSelect: function () { last[1]('Duplicated'); } }, { separator: true }, { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
-        h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then use the arrow keys.'))),
-      h(Card, { name: 'Dialog', meta: 'pours open from a drop' },
-        h(M.Button, { onClick: function () { dlg[1](true); } }, 'Discard batch'),
-        h(M.Dialog, { open: dlg[0], onClose: function () { dlg[1](false); }, title: 'Discard batch Ga-2026-11?', actions: [h(M.Button, { key: 'k', variant: 'quiet', onClick: function () { dlg[1](false); } }, 'Keep'), h(M.Button, { key: 'd', onClick: function () { dlg[1](false); } }, 'Discard')] }, h('p', null, '2.4 kg returns to the reservoir. This cannot be undone.'))),
-      h(Card, { name: 'Tooltip', meta: 'a puddle with a satellite bead', stage: { paddingTop: 48 } },
+          h(M.Menu, { label: 'Batch actions', items: [
+            { label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } },
+            { label: 'Duplicate', hint: 'D', onSelect: function () { last[1]('Duplicated'); } },
+            { separator: true },
+            { type: 'checkbox', label: 'Show temperatures', checked: temps[0], onCheckedChange: function (v) { temps[1](v); last[1](v ? 'Temperatures on' : 'Temperatures off'); } },
+            { separator: true },
+            { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
+          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then type a letter.'))),
+      h(Spec, { name: 'Popover', meta: 'a bead faces the trigger' },
+        h(M.Popover, { title: 'Filter batches', trigger: h(M.Button, { variant: 'quiet' }, 'Filter') },
+          h('div', { className: 'pop-body' }, h(M.Checkbox, { defaultChecked: true }, 'Sealed'), h(M.Checkbox, null, 'Still pouring'), h(M.Checkbox, null, 'Discarded')))),
+      h(Spec, { name: 'Tooltip', meta: 'flips to stay on screen', stage: { paddingTop: 48 } },
         h('div', { className: 'tips', onPointerLeave: function () { tip[1]('seal'); }, onBlur: function () { tip[1]('seal'); }, onKeyDown: function (e) { if (e.key === 'Escape') tip[1](''); } },
           [['add', 'Add a batch', 'Add', plus], ['seal', 'Seal the vessel', 'Seal', check], ['del', 'Discard the batch', 'Discard', cross]].map(function (b) {
             return h('span', { key: b[0], onPointerEnter: function () { tip[1](b[0]); }, onFocus: function () { tip[1](b[0]); } },
               h(M.Tooltip, { content: b[1], open: tip[0] === b[0] }, h(M.Button, { shape: 'circle', 'aria-label': b[2] }, b[3])));
           }))),
-      h(Card, { name: 'Badge', meta: 'oxide tones, gallium dot', stageClass: 'badges' },
+      h(Spec, { name: 'Dialog', meta: 'pours open from a drop' },
+        h(M.Dialog, { role: 'alertdialog', trigger: h(M.Button, null, 'Discard batch'), title: 'Discard batch Ga-2026-11?',
+          actions: function (close) { return [h(M.Button, { key: 'k', variant: 'quiet', onClick: close }, 'Keep'), h(M.Button, { key: 'd', onClick: function () { close(); M.toast('Batch discarded'); } }, 'Discard')]; } },
+          h('p', null, '2.4 kg returns to the reservoir. This cannot be undone.'))),
+      h(Spec, { name: 'Drawer', meta: 'a thread along its edge' },
+        h(M.Drawer, { title: 'Batch Ga-2026-11', description: 'Poured at 06:00, 2.4 kg of gallium.', trigger: h(M.Button, { variant: 'quiet' }, 'Batch details'),
+          actions: function (close) { return [h(M.Button, { key: 'c', variant: 'quiet', onClick: close }, 'Close'), h(M.Button, { key: 's', onClick: function () { close(); M.toast.success('Batch sealed'); } }, 'Seal batch')]; } },
+          h('div', { style: { display: 'grid', gap: 18 } },
+            h(M.Stepper, { 'aria-label': 'Batch progress', orientation: 'vertical', current: 2, steps: [{ label: 'Melt', description: '29.8 °C reached' }, { label: 'Pour', description: 'Into vessel 3' }, { label: 'Cool', description: 'About 12 minutes' }, { label: 'Seal' }] }),
+            h(M.Textarea, { label: 'Notes', rows: 3 })))),
+      h(Spec, { name: 'Toast', meta: 'toast() queues and morphs' },
+        h('div', { className: 'stack' },
+          h(M.Toast, { open: toast[0], onDismiss: function () { toast[1](false); }, action: h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](false); } }, 'Undo') }, 'Batch sealed'),
+          h('div', { className: 'ga-row' },
+            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Drain it' : 'Pour it again'),
+            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { M.toast.promise(wait(1800), { loading: 'Saving batch', success: 'Batch saved', error: 'Save failed' }); } }, 'Save with toast()')))),
+      h(Spec, { name: 'Alert', meta: 'oxide washes, words first' },
+        h('div', { className: 'fill col' },
+          h(M.Alert, { tone: 'warning', title: 'Cooling' }, 'Wait two minutes before sealing.'),
+          h(M.Alert, { tone: 'error', title: 'Pour failed', action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Retry') }, 'The crucible is cold.'))),
+      h(Spec, { name: 'Progress', meta: 'determinate · indeterminate' },
+        h('div', { className: 'fill col', style: { gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
+      h(Spec, { name: 'Spinner', meta: 'drops merge and split' },
+        h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
+      h(Spec, { name: 'Skeleton', meta: 'matte, a slow shimmer' },
+        h('div', { className: 'skel' }, h(M.Skeleton, { variant: 'circle', width: 48 }), h(M.Skeleton, { lines: 3 }))),
+      h(Spec, { name: 'Badge', meta: 'oxide tones, gallium dot', stageClass: 'badges' },
         h(M.Badge, null, 'Idle'), h(M.Badge, { tone: 'patina' }, 'Sealed'), h(M.Badge, { tone: 'brass' }, 'Settling'), h(M.Badge, { tone: 'rust' }, 'Leak')),
-      h(Card, { name: 'Glyph', meta: 'inflated chrome' },
-        h(M.Glyph, { shape: 'twinkle', size: 64 }), h(M.Glyph, { shape: 'heart', size: 60 }), h(M.Glyph, { shape: 'ring', size: 64, seed: 5 })),
-      h(Card, { name: 'TextField', meta: 'matte, on purpose' },
-        h(M.TextField, { label: 'Batch name', placeholder: 'Ga-2026-11', hint: 'Shown on the label.' })),
-      h(Card, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
+      h(Spec, { name: 'Avatar', meta: 'initials when there is no picture' },
+        h('div', { className: 'avatars' },
+          h(M.Avatar, { alt: 'Mira Okafor', status: 'online', size: 'lg' }), h(M.Avatar, { alt: 'Tomas Reyes', status: 'away', size: 'lg' }),
+          h(M.Avatar, { alt: 'Lena Park', status: 'busy', size: 'lg' }), h(M.Avatar, { alt: 'Ivo Brandt', status: 'offline', size: 'lg', shape: 'rounded' }))));
+  }
+  mount('g-feedback', h(Feedback));
+  mount('toaster', h(M.Toaster, null));
+
+  function Layout() {
+    var step = React.useState(1), crumb = React.useState('');
+    var go = function (l) { return function () { crumb[1](l); }; };
+    return h(React.Fragment, null,
+      h(Spec, { name: 'Tabs', meta: 'a thread slides under the tab', stage: { alignItems: 'flex-start' } },
+        h('div', { className: 'fill' }, h(M.Tabs, { 'aria-label': 'Batch stages', tabs: [
+          { value: 'melt', label: 'Melt', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'Gallium melts at 29.8 °C, so a warm hand will do.') },
+          { value: 'pour', label: 'Pour', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'Pour slowly into a dry vessel; it wets glass.') },
+          { value: 'cool', label: 'Cool', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'It expands about 3% as it freezes. Leave room.') }] }))),
+      h(Spec, { name: 'Accordion', meta: 'beads swell on open', stage: { alignItems: 'flex-start' } },
+        h('div', { className: 'fill' }, h(M.Accordion, { headingLevel: 5, defaultValue: ['store'], items: [
+          { value: 'store', title: 'Storage', content: 'Plastic, never aluminium.' },
+          { value: 'ship', title: 'Shipping', content: 'Double-sealed, upright.' },
+          { value: 'clean', title: 'Cleaning', content: 'Wipe with a dry cloth.' }] }))),
+      h(Spec, { name: 'Card', meta: 'matte, one optional drop' },
+        h('div', { className: 'fill' }, h(M.Card, { headingLevel: 5, accent: true, title: 'Batch Ga-2026-11', description: '2.4 kg · vessel 3', actions: h(M.Button, { size: 'sm', variant: 'quiet' }, 'Open') }, 'Sealed and cooling.'))),
+      h(Spec, { name: 'Breadcrumbs', meta: 'collapses the middle' },
+        h('div', { className: 'stack' },
+          h(M.Breadcrumbs, { maxItems: 3, items: [{ label: 'Foundry', onClick: go('Foundry') }, { label: 'Batches', onClick: go('Batches') }, { label: '2026', onClick: go('2026') }, { label: 'November', onClick: go('November') }, { label: 'Ga-11' }] }),
+          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, crumb[0] ? 'Went to ' + crumb[0] : 'Press the ellipsis to see more.'))),
+      h(Spec, { name: 'Pagination', meta: 'one bead on the page' },
+        h(M.Pagination, { count: 20, defaultPage: 8, siblings: 0, 'aria-label': 'Batches' })),
+      h(Spec, { name: 'Stepper', meta: 'a thread fills as you go' },
+        h('div', { className: 'fill col', style: { gap: 18 } },
+          h(M.Stepper, { 'aria-label': 'Pour', current: step[0], onStepClick: step[1], steps: [{ label: 'Melt' }, { label: 'Pour' }, { label: 'Cool' }, { label: 'Seal' }] }),
+          h(M.Button, { size: 'sm', variant: 'quiet', style: { justifySelf: 'center' }, onClick: function () { step[1](step[0] >= 4 ? 0 : step[0] + 1); } }, step[0] >= 4 ? 'Start over' : 'Next step'))),
+      h(Spec, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
         h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
-  mount('gallery', h(Gallery));
+  mount('g-layout', h(Layout));
 
   mount('glyph-row', h(React.Fragment, null, ['sparkle', 'twinkle', 'star', 'burst', 'heart', 'petals', 'trefoil', 'chevron', 'blob', 'knot', 'ring', 'drop'].map(function (s, i) {
     return h('figure', { key: s }, h(M.Glyph, { shape: s, size: 84, seed: i + 3, label: s }), h('figcaption', null, s));

@@ -9,6 +9,7 @@ With a `value`, the thread pours to that point and eases in. Without one, it is 
 - `format(value)`: replaces the percentage text.
 - `alloy`: `"gallium"` or `"gilt"`.
 - `aria-label` when there is no string `label`.
+- `ref` reaches the outer element; other attributes go on it. `data-state` is `loading`, `complete` or `indeterminate`.
 
 ## Use
 - Determinate for anything with a known end (uploads, fills, steps). Indeterminate only while the length is unknown; switch to a value as soon as you have one.

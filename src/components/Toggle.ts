@@ -1,14 +1,13 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
-import { cx, nextSeed } from '../renderer/util';
+import { cx, nextSeed, omit, chain } from '../renderer/util';
 import type { ToggleProps } from '../types';
 
 const R = React;
 
-/** A switch: a bead rolls along a groove, stretching as it goes. */
-export function Toggle(p: ToggleProps): ReactElement {
+/** A switch: a bead rolls along a groove, stretching as it goes. With name, it submits value (default "on") while on. */
+export const Toggle = R.forwardRef<HTMLButtonElement, ToggleProps>(function Toggle(p, ref) {
   const ctrl = p.checked !== undefined;
   const st = R.useState(!!p.defaultChecked);
   const on = ctrl ? !!p.checked : st[0];
@@ -42,22 +41,40 @@ export function Toggle(p: ToggleProps): ReactElement {
   if (M.on !== on) { M.on = on; M.aim(true); }
   const live = useMetal(host, cvs, M, [p.disabled]);
   function flip() {
-    if (p.disabled) return;
+    if (p.disabled || p.readOnly) return;
     const v = !on;
     if (!ctrl) st[1](v);
     p.onChange && p.onChange(v);
   }
-  function setPressed(v: boolean) { if (p.disabled) return; M.pressed = v; M.aim(false); }
-  return h('button', {
-    type: 'button', role: 'switch', 'aria-checked': on, disabled: p.disabled, id: p.id,
+  function setPressed(v: boolean) { if (p.disabled || p.readOnly) return; M.pressed = v; M.aim(false); }
+  const btn = R.useRef<HTMLButtonElement>(null), fork = useForkRef(btn, ref);
+  // A form reset unchecks the carrier: go back to defaultChecked (uncontrolled) and re-render so they agree again.
+  const carrier = R.useRef<HTMLInputElement>(null), bump = R.useState(0)[1];
+  useFormReset(carrier, () => { if (!ctrl) st[1](!!p.defaultChecked); bump((n) => n + 1); }, [p.form, p.name, p.required]);
+  const rest = omit(p, ['checked', 'defaultChecked', 'onChange', 'children', 'className', 'name', 'value', 'form', 'required', 'invalid', 'readOnly',
+    'onClick', 'onPointerDown', 'onPointerUp', 'onPointerLeave', 'onPointerCancel', 'onBlur']);
+  const button = h('button', Object.assign(rest, {
+    ref: fork, type: 'button', role: 'switch', 'aria-checked': on, disabled: p.disabled,
     'aria-label': p.children ? undefined : p['aria-label'],
-    className: cx('ga-toggle', on && 'is-on', p.className),
-    onClick: flip,
-    onPointerDown: () => { setPressed(true); addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2); },
-    onPointerUp: () => { setPressed(false); }, onPointerLeave: () => { setPressed(false); },
-    onPointerCancel: () => { setPressed(false); }, onBlur: () => { setPressed(false); }
-  },
+    'aria-required': p.required || undefined, 'aria-invalid': p.invalid || p['aria-invalid'] || undefined, 'aria-readonly': p.readOnly || undefined,
+    'data-state': on ? 'checked' : 'unchecked', 'data-disabled': p.disabled ? '' : undefined,
+    className: cx('ga-toggle', on && 'is-on', p.invalid && 'is-invalid', p.className),
+    onClick: chain(flip, p.onClick),
+    onPointerDown: chain(() => { setPressed(true); addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2); }, p.onPointerDown),
+    onPointerUp: chain(() => { setPressed(false); }, p.onPointerUp), onPointerLeave: chain(() => { setPressed(false); }, p.onPointerLeave),
+    onPointerCancel: chain(() => { setPressed(false); }, p.onPointerCancel), onBlur: chain(() => { setPressed(false); }, p.onBlur)
+  }),
     h('span', { ref: host, className: cx('ga-toggle__track', !live && 'ga-flat') }, metalCanvas(cvs)),
     p.children ? h('span', { className: 'ga-toggle__label' }, p.children) : null
   );
-}
+  // A switch is a button, which never submits a value: a visually hidden checkbox carries it (submitted only while on)
+  // and takes part in native validation, so a required switch blocks submission while off. When the browser focuses it
+  // to report that, focus moves on to the switch.
+  if (!p.name && !p.required) return button;
+  return h(R.Fragment, null, button,
+    h('input', {
+      ref: carrier, type: 'checkbox', className: 'ga-vh', tabIndex: -1, 'aria-hidden': true, name: p.name, value: p.value == null ? 'on' : p.value,
+      form: p.form, disabled: p.disabled, required: p.required, checked: on, onChange: () => {},
+      onFocus: () => { const b = btn.current; b && b.focus(); }
+    }));
+});

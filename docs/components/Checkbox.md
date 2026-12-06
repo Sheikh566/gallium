@@ -6,7 +6,8 @@ Checking pours the thread from the short arm into the long arm, and it lands wit
 - `checked` and `onChange(next)`, or `defaultChecked`.
 - `indeterminate`: shows the bar and sets the native `indeterminate` state.
 - `children`: the label. Without it, pass `aria-label`.
-- `disabled`, `name`, `value`, `id`.
+- `disabled`, `readOnly`, `required`, `invalid`, `name`, `value`, `form`, `id`.
+- `ref` reaches the native `<input>`; other attributes go on the outer `<label>`, which has `data-state` `checked`, `unchecked` or `indeterminate`.
 
 ## Use
 - For options that are saved later or that sit in a list. For a setting that applies at once, use Toggle.

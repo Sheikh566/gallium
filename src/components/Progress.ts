@@ -1,9 +1,9 @@
-import type { ReactElement } from 'react';
 import * as React from 'react';
 import { h, useConst, useLatest, useMetal, metalCanvas, useIdSafe } from '../renderer/hooks';
 import { Spring } from '../renderer/spring';
 import { RM } from '../renderer/motion';
-import { cx, nextSeed, smooth01 } from '../renderer/util';
+import { cx, nextSeed, smooth01, omit } from '../renderer/util';
+import { useGallium } from '../provider';
 import type { ProgressProps } from '../types';
 
 const R = React;
@@ -11,7 +11,8 @@ const R = React;
 // A thread of gallium pours along a groove with a fatter leading meniscus. Without a value, three drops travel,
 // merging and splitting as they pass each other.
 /** A progress bar; leave out value for indeterminate. */
-export function Progress(p: ProgressProps): ReactElement {
+export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Progress(p, ref) {
+  const g = useGallium();
   const max = p.max == null ? 100 : p.max;
   const indet = p.value == null;
   const frac = indet ? 0 : Math.max(0, Math.min(1, p.value! / max));
@@ -23,7 +24,7 @@ export function Progress(p: ProgressProps): ReactElement {
       floorEl: () => groove.current,
       step: (dt: number) => { const a = M.fill.step(dt); return a || (M.indet && !RM); },
       scene: (w: number, hh: number, B: number, now: number) => {
-        const y = B + hh / 2, base: any = { k: 7, seed: M.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy };
+        const y = B + hh / 2, base: any = { k: 7, seed: M.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy || M.alloy };
         if (M.indet) {
           const t = RM ? 0.35 : now / 1000, prims: number[][] = [];
           for (let i = 0; i < 3; i++) {
@@ -43,11 +44,13 @@ export function Progress(p: ProgressProps): ReactElement {
     return M;
   });
   if (M.frac !== frac || M.indet !== indet) { M.frac = frac; M.indet = indet; M.fill.t = frac; M.wake && M.wake(); }
-  const live = useMetal(host, cvs, M, [p.alloy]);
+  M.alloy = g.alloy;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
   const pct = Math.round(frac * 100);
   const labelId = useIdSafe('ga-pg') + '-l';
   const shown = indet ? null : (p.format ? p.format(p.value!) : pct + '%');
-  return h('div', { className: cx('ga-progress', p.className) },
+  const rest = omit(p, ['value', 'max', 'label', 'format', 'alloy', 'className', 'aria-label']);
+  return h('div', Object.assign(rest, { ref, className: cx('ga-progress', p.className), 'data-state': indet ? 'indeterminate' : frac >= 1 ? 'complete' : 'loading' }),
     p.label ? h('div', { className: 'ga-progress__head' },
       h('span', { id: labelId, className: 'ga-progress__label' }, p.label),
       indet ? null : h('span', { className: 'ga-progress__value', 'aria-hidden': true }, shown)) : null,
@@ -58,4 +61,4 @@ export function Progress(p: ProgressProps): ReactElement {
       'aria-valuetext': p.format && !indet ? shown! : undefined,
       style: { '--ga-p': frac } as React.CSSProperties
     }, h('div', { ref: groove, className: 'ga-progress__groove' }), metalCanvas(cvs)));
-}
+});

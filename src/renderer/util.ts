@@ -37,3 +37,8 @@ export function smooth01(a: number, b: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }
+
+/** Runs the component's own handler, then the user's, so both see the event. */
+export function chain<E>(own: (e: E) => void, theirs?: ((e: E) => void) | null): (e: E) => void {
+  return (e: E) => { own(e); if (theirs) theirs(e); };
+}

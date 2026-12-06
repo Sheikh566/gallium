@@ -3,6 +3,11 @@
 
 .ga-metal { position: absolute; pointer-events: none; z-index: 0; display: block; }
 .ga-stage { background: var(--ground); color: var(--ink); font-family: var(--font-sans); }
+/* Visually hidden, still read by assistive tech. */
+.ga-vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 .ga-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3, 12px) var(--space-6, 24px); }
 
 /* ---------- Button ---------- */
@@ -42,6 +47,8 @@
 .ga-toggle:focus-visible { outline: none; }
 .ga-toggle:focus-visible .ga-toggle__track { outline: 2px solid var(--focus); outline-offset: 3px; }
 .ga-toggle:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
+.ga-toggle[aria-readonly="true"] { cursor: default; }
+.ga-toggle.is-invalid .ga-toggle__track { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
 
 /* ---------- Segmented ---------- */
 .ga-seg {
@@ -58,6 +65,9 @@
 .ga-seg__opt.is-selected { color: var(--ink); text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
 .ga-seg__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ga-seg--sm .ga-seg__opt { height: 28px; padding: 0 14px; font-size: 13px; }
+.ga-seg[data-disabled] { opacity: var(--opacity-disabled, 0.45); }
+.ga-seg.is-invalid { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
+.ga-seg__opt:disabled { cursor: not-allowed; }
 
 /* ---------- Slider ---------- */
 .ga-slider { display: grid; gap: var(--space-2, 8px); width: 100%; max-width: 360px; font-family: var(--font-sans); color: var(--ink); }
@@ -116,6 +126,24 @@
 .ga-field__note { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 .ga-field.is-error .ga-field__input { border-color: var(--rust); }
 .ga-field.is-error .ga-field__note { color: var(--rust); }
+.ga-field__req { color: var(--rust); }
+.ga-field.is-disabled .ga-field__input { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-field__input[readonly] { background: transparent; box-shadow: none; }
+/* prefix / suffix: the box draws the border, the input inside goes borderless */
+.ga-field__box {
+  position: relative; display: flex; align-items: center; box-sizing: border-box; height: 44px; width: 100%;
+  border: 1px solid var(--edge); border-radius: var(--radius-md, 14px); background: var(--well); box-shadow: var(--shadow-well);
+  transition: border-color 160ms;
+}
+.ga-field__box:hover { border-color: var(--ink-muted); }
+.ga-field__box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-field__box .ga-field__input { height: 100%; border: 0; background: transparent; box-shadow: none; min-width: 0; flex: 1; }
+.ga-field__box .ga-field__input:focus-visible { outline: none; }
+.ga-field__affix { display: inline-flex; align-items: center; flex: none; color: var(--ink-muted); font: 500 14px/1 var(--font-sans); }
+.ga-field__affix--start { padding-inline-start: 14px; }
+.ga-field__affix--end { padding-inline-end: 8px; }
+.ga-field__affix--start + .ga-field__input { padding-inline-start: 8px; }
+.ga-field.is-error .ga-field__box { border-color: var(--rust); }
 
 /* ---------- fallback without WebGL2: flat, honest, legible ---------- */
 .ga-flat > .ga-metal { display: none; }
@@ -143,6 +171,7 @@
 .ga-check__input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .ga-check__box:has(.ga-check__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .ga-check.is-disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-check.is-invalid .ga-check__box { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
 .ga-check__box.ga-flat.is-on { background: var(--env-zenith); }
 
 /* ---------- RadioGroup ---------- */
@@ -158,6 +187,7 @@
 .ga-radio__well:has(.ga-radio__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .ga-radio__hint { grid-column: 2; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 .ga-radio.is-disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-radios.is-invalid .ga-radio__well { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
 .ga-radios.ga-flat .is-selected .ga-radio__well::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--ink); }
 
 /* ---------- Progress ---------- */
@@ -182,7 +212,7 @@
 /* ---------- Toast ---------- */
 .ga-toast {
   position: relative; isolation: isolate; display: inline-flex; align-items: center; box-sizing: border-box;
-  min-height: 52px; max-width: 100%; padding: 0 10px 0 24px; border-radius: var(--radius-pill, 999px); color: var(--ink);
+  min-height: 52px; max-width: 100%; padding-block: 0; padding-inline: 24px 10px; border-radius: var(--radius-pill, 999px); color: var(--ink);
 }
 .ga-toast__body {
   position: relative; z-index: 1; display: flex; align-items: center; gap: var(--space-3, 12px); min-width: 0;
@@ -191,7 +221,7 @@
 }
 .ga-toast.is-open .ga-toast__body { opacity: 1; transition: opacity 260ms 200ms; }
 .ga-toast.is-closed { visibility: hidden; }
-.ga-toast__msg { padding-right: 6px; }
+.ga-toast__msg { padding-inline-end: 6px; }
 .ga-toast__close {
   display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--ink); cursor: pointer; transition: background-color 160ms;
@@ -218,7 +248,7 @@
 .ga-dialog__surface--liquid { padding: 30px 30px 24px; }
 .ga-dialog__surface--liquid .ga-dialog__body { opacity: 0; transition: opacity 120ms; text-shadow: 0 0 8px var(--liquid-halo); }
 /* The surface itself never scrolls (that would clip the metal's bleed); long content scrolls inside it. */
-.ga-dialog__surface--liquid .ga-dialog__content { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); overflow: auto; overscroll-behavior: contain; }
+.ga-dialog__surface--liquid .ga-dialog__content { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px; }
 .ga-dialog.is-open .ga-dialog__surface--liquid .ga-dialog__body { opacity: 1; transition: opacity 280ms 220ms; }
 .ga-dialog__surface--matte {
   padding: 28px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
@@ -237,13 +267,12 @@
 /* ---------- Menu ---------- */
 .ga-menu { position: relative; display: inline-block; }
 .ga-menu__panel {
-  position: absolute; z-index: 20; top: calc(100% + 10px); left: 0; min-width: 220px; padding: 6px; box-sizing: border-box;
+  position: fixed; z-index: 20; top: 0; left: 0; min-width: 220px; padding: 6px; box-sizing: border-box;
   border-radius: 20px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
 }
-.ga-menu--end .ga-menu__panel { left: auto; right: 0; }
 .ga-menu__panel > .ga-metal { z-index: 0; }
 .ga-menu__item {
-  position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-start; gap: 10px;
   height: 38px; padding: 0 14px; border-radius: 14px; outline: none; cursor: pointer;
   font: 500 15px/22px var(--font-sans); color: var(--ink); white-space: nowrap;
 }
@@ -257,16 +286,30 @@
 .ga-menu__sep { height: 1px; margin: 6px 10px; background: var(--hairline); }
 .ga-menu__panel.ga-flat .is-active { background: var(--env-zenith); }
 
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-dialog__surface--matte, .ga-dialog__body, .ga-tip__text { transition: none !important; }
+}
+
 /* ---------- Tooltip ---------- */
+/* Placed by usePlacement (position: fixed, left/top written inline). The hover bridge follows data-side; sides are
+   physical (top/right/bottom/left), so the bridge uses physical properties. */
 .ga-tipwrap { position: relative; display: inline-flex; }
 .ga-tip {
-  position: absolute; z-index: 30; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 50; /* above Popover (40), Menu and Select (20): a tooltip on a control inside them shows on top */ left: 0; top: 0;
   display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px;
   white-space: nowrap; pointer-events: none;
 }
-/* Open tooltips take the pointer, and a bridge covers the gap to the anchor, so the pointer can move onto the text (WCAG 1.4.13). */
+/* Open tooltips take the pointer, and a bridge covers the 14px gap to the anchor on whichever side it opened, so the
+   pointer can move onto the text (WCAG 1.4.13). */
 .ga-tip.is-open { pointer-events: auto; }
-.ga-tip::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; }
+.ga-tip::after { content: ""; position: absolute; }
+.ga-tip[data-side="top"]::after { left: 0; right: 0; top: 100%; height: 16px; }
+.ga-tip[data-side="bottom"]::after { left: 0; right: 0; bottom: 100%; height: 16px; }
+.ga-tip[data-side="left"]::after { top: 0; bottom: 0; left: 100%; width: 16px; }
+.ga-tip[data-side="right"]::after { top: 0; bottom: 0; right: 100%; width: 16px; }
+/* A zero-size marker Floating UI measures to centre the tail bead on the anchor. */
+.ga-tip__arrow { position: absolute; width: 0; height: 0; pointer-events: none; }
 .ga-tip__text {
   position: relative; z-index: 1; font: 600 13px/16px var(--font-sans); color: var(--ink); letter-spacing: 0.01em;
   opacity: 0; visibility: hidden; transition: opacity 100ms, visibility 0s 100ms; text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo);
@@ -276,6 +319,609 @@
 .ga-tip.ga-flat.is-open { visibility: visible; }
 .ga-tip.ga-flat .ga-tip__text { opacity: 1; visibility: inherit; }
 
+/* ---------- Popover ---------- */
+/* The outer element is the dialog and the metal host (no overflow, so the bead's bleed is not clipped); the matte
+   surface inside it holds the content. The canvas sits above the surface so the bead's lens can cling to the rim;
+   content padding keeps text clear of it. */
+.ga-popover {
+  position: fixed; z-index: 40; left: 0; top: 0; box-sizing: border-box;
+  min-width: 220px; max-width: min(360px, calc(100vw - 16px));
+  border-radius: 20px; outline: none;
+}
+.ga-popover[hidden] { display: none; }
+.ga-popover:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-popover > .ga-metal { z-index: 2; }
+.ga-popover[data-state="closed"] { pointer-events: none; }
+.ga-popover__surface {
+  position: relative; z-index: 1; box-sizing: border-box; padding: 16px 20px;
+  border-radius: 20px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
+  color: var(--ink); font: 400 15px/22px var(--font-sans);
+  transition: opacity 180ms;
+}
+/* Scroll long content inside, never on the metal host. */
+/* Scroll long content inside, never on the metal host. Controls inside bleed their metal canvas past their box: the padding
+   holds most of that bleed so it never adds a scrollbar (the negative margin keeps the text where it was), and anything
+   wider is clipped rather than scrolled sideways. Drawer and Dialog content do the same. */
+.ga-popover__content { max-height: min(60vh, 480px); overflow: hidden auto; padding: 12px; margin: -12px; }
+.ga-popover__surface.has-close { padding-inline-end: 48px; }
+.ga-popover[data-state="closed"] .ga-popover__surface { opacity: 0; }
+.ga-popover__title { margin: 0 0 8px; font: 600 15px/22px var(--font-sans); color: var(--ink); }
+.ga-popover__close {
+  position: absolute; top: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-pill, 999px);
+  background: transparent; color: var(--ink); cursor: pointer; transition: background-color 160ms;
+}
+@media (hover: hover) { .ga-popover__close:hover { background: var(--wash); } }
+.ga-popover__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Zero-size marker on the edge that faces the trigger; JS sets its left (top/bottom) or top (left/right) to the arrow offset. */
+.ga-popover__arrow { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.ga-popover[data-side="bottom"] .ga-popover__arrow { top: 0; }
+.ga-popover[data-side="top"] .ga-popover__arrow { top: 100%; }
+.ga-popover[data-side="right"] .ga-popover__arrow { left: 0; }
+.ga-popover[data-side="left"] .ga-popover__arrow { left: 100%; }
+/* Flat fallback: the bead becomes a small zenith dot on the rim. */
+.ga-popover.ga-flat .ga-popover__arrow::before {
+  content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge);
+}
+.ga-popover.ga-flat[data-state="closed"] .ga-popover__arrow::before { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ga-dialog__surface--matte, .ga-dialog__body, .ga-tip__text { transition: none !important; }
+  .ga-tip__text, .ga-popover__surface, .ga-popover__close { transition: none !important; }
+}
+
+/* ---------- Menu (upgrade: placement, trigger, checkable items, groups, icons) ---------- */
+.ga-menu__label { flex: 1 1 auto; min-width: 0; }
+.ga-menu__hint { margin-inline-start: 14px; }
+.ga-menu__check { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; color: var(--ink); }
+.ga-menu__icon { display: inline-flex; align-items: center; flex: none; width: 20px; height: 20px; color: var(--ink); }
+.ga-menu__icon svg, .ga-menu__check svg { display: block; }
+.ga-menu__item--rust .ga-menu__icon { color: var(--rust); }
+.ga-menu__item--rust.is-active .ga-menu__icon { color: var(--ink); }
+.ga-menu__group {
+  padding: 8px 14px 4px; font: 600 12px/16px var(--font-sans); letter-spacing: 0.02em; color: var(--ink-muted);
+  white-space: nowrap; user-select: none;
+}
+
+/* ---------- Select (matte field + matte list, one bead under the active option) ---------- */
+.ga-select__anchor { position: relative; }
+.ga-select__trigger {
+  display: flex; align-items: center; gap: 8px; padding-inline: 16px 10px; margin: 0;
+  text-align: start; cursor: pointer; appearance: none; -webkit-appearance: none; -webkit-tap-highlight-color: transparent;
+}
+.ga-select__trigger:disabled { cursor: not-allowed; }
+.ga-select__value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-select__placeholder { color: var(--ink-muted); }
+.ga-select__chevron { display: inline-flex; flex: none; color: var(--ink-muted); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ga-select__chevron svg { display: block; }
+.ga-select.is-open .ga-select__chevron { transform: rotate(180deg); }
+.ga-select--sm .ga-select__trigger { height: 34px; padding-inline: 12px 6px; font-size: 13px; border-radius: 12px; }
+/* The hidden native <select> that carries the value for forms and validation: invisible, at the field's bottom
+   edge so the browser's "fill in this field" bubble points at the field. */
+.ga-select__native {
+  position: absolute; inset-inline-start: 16px; bottom: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
+  opacity: 0; pointer-events: none;
+}
+/* The panel is the metal host (no overflow); the list inside it scrolls. usePlacement sets left/top, min-width and max-height. */
+.ga-select__panel {
+  position: fixed; top: 0; left: 0; z-index: 20; display: flex; flex-direction: column; box-sizing: border-box;
+  min-width: 160px; padding: 6px; border-radius: 20px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
+}
+.ga-select__panel[hidden] { display: none; }
+.ga-select__panel > .ga-metal { z-index: 0; }
+.ga-select__list {
+  position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; max-height: 296px; overflow-y: auto; overscroll-behavior: contain;
+  outline: none; scrollbar-width: thin;
+}
+.ga-select__option {
+  position: relative; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px 0 14px; border-radius: 14px;
+  font: 500 15px/22px var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer; user-select: none;
+}
+.ga-select--sm .ga-select__option { height: 32px; font-size: 13px; }
+.ga-select__option.is-active { text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
+.ga-select__option[aria-disabled="true"] { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-select__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ga-select__hint { font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+.ga-select__option.is-active .ga-select__hint { color: var(--ink); }
+.ga-select__check { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--ink); }
+.ga-select__check svg { display: block; }
+/* Flat fallback: the active option gets a solid fill instead of the bead. */
+.ga-select__panel.ga-flat .ga-select__option.is-active { background: var(--env-zenith); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-select__chevron { transition: none; }
+}
+
+/* ---------- Toast (additions; the existing .ga-toast rules stay) ---------- */
+.ga-toast:has(.ga-toast__mark) { padding-inline-start: 18px; }
+
+/* Tone mark: a matte oxide dot in its wash, next to the message (the message carries the word). */
+.ga-toast__mark { flex: none; display: inline-grid; place-items: center; }
+.ga-toast__dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--ga-tone); box-shadow: 0 0 0 4px var(--ga-tone-wash);
+  margin-inline: 4px 2px;
+}
+.ga-toast--success { --ga-tone: var(--patina); --ga-tone-wash: var(--patina-wash); }
+.ga-toast--warning { --ga-tone: var(--brass); --ga-tone-wash: var(--brass-wash); }
+.ga-toast--error { --ga-tone: var(--rust); --ga-tone-wash: var(--rust-wash); }
+.ga-toast__spin { width: 22px; height: 22px; }
+/* The flat fallback: tint the fill with the tone's wash so the status still reads without metal. */
+.ga-toast.ga-flat.ga-toast--success,
+.ga-toast.ga-flat.ga-toast--warning,
+.ga-toast.ga-flat.ga-toast--error { background: var(--ga-tone-wash); box-shadow: inset 0 0 0 1px var(--ga-tone); }
+.ga-toast.ga-flat .ga-toast__dot { box-shadow: none; }
+/* A morph (loading to success) swaps the mark: let it pop in. */
+.ga-toast__mark { animation: ga-toast-mark 220ms ease-out; }
+@keyframes ga-toast-mark { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+
+/* ---------- Toaster ---------- */
+.ga-toaster {
+  position: fixed; z-index: 1000; pointer-events: none; box-sizing: border-box;
+  max-width: 100vw; padding: 26px; /* room for each toast's splash and shadow */
+}
+/* Shown as a manual popover (top layer) where supported: undo the browser's popover box. */
+.ga-toaster:where([popover]) { inset: auto; margin: 0; border: 0; background: transparent; color: inherit; overflow: visible; width: auto; height: auto; max-height: none; }
+.ga-toaster--bottom-end, .ga-toaster--bottom-center, .ga-toaster--bottom-start { inset-block-end: 0; }
+.ga-toaster--top-end, .ga-toaster--top-center, .ga-toaster--top-start { inset-block-start: 0; }
+.ga-toaster--bottom-end, .ga-toaster--top-end { inset-inline-end: 0; }
+.ga-toaster--bottom-start, .ga-toaster--top-start { inset-inline-start: 0; }
+.ga-toaster--bottom-center, .ga-toaster--top-center { inset-inline: 0; margin-inline: auto; width: fit-content; }
+.ga-toaster__list {
+  display: flex; flex-direction: column; gap: var(--ga-toaster-gap, 12px); margin: 0; padding: 0; list-style: none;
+  align-items: end;
+}
+/* Newest nearest the edge: DOM order is oldest first; top placements reverse it visually. */
+.ga-toaster[data-placement^="top"] .ga-toaster__list { flex-direction: column-reverse; }
+.ga-toaster[data-placement$="start"] .ga-toaster__list { align-items: start; }
+.ga-toaster[data-placement$="center"] .ga-toaster__list { align-items: center; }
+.ga-toaster__item { display: flex; max-width: min(480px, calc(100vw - 52px)); pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-toast__mark { animation: none; }
+}
+
+/* ---------- Tabs ---------- */
+.ga-tabs { display: grid; gap: var(--space-4, 16px); color: var(--ink); font-family: var(--font-sans); }
+/* The list is the metal host: the thread rests in its bottom padding, just above the hairline. No overflow here (it would clip the bleed). */
+.ga-tabs__list {
+  position: relative; display: flex; flex-wrap: wrap; gap: 10px 4px; padding-bottom: 10px;
+  box-shadow: inset 0 -1px 0 var(--hairline);
+}
+.ga-tabs__list > .ga-metal { z-index: 0; }
+.ga-tabs__tab {
+  position: relative; z-index: 1; height: 40px; padding: 0 14px; border: 0; margin: 0; background: none;
+  font: 600 14px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap;
+  border-radius: var(--radius-sm, 10px); cursor: pointer; transition: color 200ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.ga-tabs__tab.is-selected { color: var(--ink); }
+.ga-tabs__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-tabs__tab:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
+@media (hover: hover) {
+  .ga-tabs__tab:not(:disabled):not(.is-selected):hover { color: var(--ink); }
+}
+.ga-tabs--sm .ga-tabs__tab { height: 32px; padding: 0 12px; font-size: 13px; }
+.ga-tabs__panel { font: 400 15px/22px var(--font-sans); color: var(--ink); border-radius: var(--radius-sm, 10px); }
+.ga-tabs__panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* Flat: a solid ink underline under the selected tab instead of the thread. */
+.ga-tabs__list.ga-flat .ga-tabs__tab.is-selected::after {
+  content: ""; position: absolute; inset-inline: 14px; bottom: -7px; height: 4px; border-radius: 999px; background: var(--ink);
+}
+
+/* ---------- ToggleGroup ---------- */
+.ga-tgroup {
+  position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+  border-radius: 22px; background: var(--well); box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge);
+}
+.ga-tgroup__opt {
+  position: relative; z-index: 1; height: 36px; padding: 0 18px; border: 0; margin: 0; background: none;
+  font: 600 14px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap;
+  border-radius: var(--radius-pill, 999px); cursor: pointer; transition: color 200ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.ga-tgroup__opt.is-pressed { color: var(--ink); text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
+.ga-tgroup__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-tgroup__opt:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
+@media (hover: hover) {
+  .ga-tgroup__opt:not(:disabled):not(.is-pressed):hover { color: var(--ink); }
+}
+.ga-tgroup--sm { border-radius: 18px; }
+.ga-tgroup--sm .ga-tgroup__opt { height: 28px; padding: 0 14px; font-size: 13px; }
+.ga-tgroup[data-disabled] { opacity: var(--opacity-disabled, 0.45); }
+.ga-tgroup[data-disabled] .ga-tgroup__opt:disabled { opacity: 1; }
+/* Pressed options past the eighth have no puddle (the renderer's primitive limit): a matte fill marks them, as does the flat fallback. */
+.ga-tgroup__opt.is-matte, .ga-tgroup.ga-flat .ga-tgroup__opt.is-pressed {
+  background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* ---------- Accordion ---------- */
+.ga-acc { display: grid; color: var(--ink); font-family: var(--font-sans); border-block: 1px solid var(--hairline); }
+.ga-acc__item + .ga-acc__item { border-top: 1px solid var(--hairline); }
+.ga-acc__heading { margin: 0; font: inherit; }
+.ga-acc__trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4, 16px);
+  box-sizing: border-box; width: 100%; min-height: 52px; padding: 12px 8px; border: 0; margin: 0; background: none;
+  font: 600 15px/22px var(--font-sans); color: var(--ink); text-align: start; cursor: pointer;
+  border-radius: var(--radius-sm, 10px); -webkit-tap-highlight-color: transparent;
+}
+.ga-acc__trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-acc__trigger:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
+.ga-acc__trigger[aria-disabled="true"] { cursor: default; }
+.ga-acc__title { min-width: 0; }
+/* The bead's metal host: its drip runs below the box into the canvas bleed. */
+.ga-acc__bead { position: relative; flex: none; width: 20px; height: 20px; }
+.ga-acc__panel { padding: 0 8px 18px; font: 400 15px/22px var(--font-sans); color: var(--ink); }
+.ga-acc__panel:not([hidden]) { animation: ga-acc-open 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes ga-acc-open { from { opacity: 0; transform: translateY(-4px); } }
+/* Flat: a matte bead that lengthens into a drip when open. */
+.ga-acc__bead.ga-flat::before {
+  content: ""; position: absolute; inset-inline-start: 5px; top: 5px; width: 10px; height: 10px; border-radius: 999px;
+  background: var(--ink-muted);
+}
+.ga-acc__trigger[aria-expanded="true"] .ga-acc__bead.ga-flat::before { top: 2px; height: 18px; background: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-tabs__tab, .ga-tgroup__opt { transition: none; }
+  .ga-acc__panel:not([hidden]) { animation: none; }
+}
+
+/* ---------- Dialog: description and sizes ---------- */
+.ga-dialog__desc { margin: calc(-1 * var(--space-2, 8px)) 0 0; font: 400 15px/22px var(--font-sans); color: var(--ink); }
+/* Only on matte: ink-muted never sits on metal. */
+.ga-dialog__surface--matte .ga-dialog__desc { color: var(--ink-muted); }
+.ga-dialog--sm .ga-dialog__surface { width: 360px; }
+.ga-dialog--lg { max-width: min(592px, 100vw); }
+.ga-dialog--lg .ga-dialog__surface { width: 560px; }
+.ga-dialog--full {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100vh; max-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.ga-dialog--full .ga-dialog__surface { width: 100%; height: 100%; max-height: none; }
+.ga-dialog--full .ga-dialog__body { display: flex; flex-direction: column; height: 100%; }
+/* The surface never scrolls (that would clip the metal's bleed); the content does. */
+.ga-dialog--full .ga-dialog__content { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
+
+/* ---------- Drawer ---------- */
+/* The <dialog> covers the viewport and is transparent, so a press outside the panel lands on it (the backdrop). */
+.ga-drawer {
+  position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden;
+}
+.ga-drawer::backdrop { background: rgba(8, 9, 11, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* The frame never moves; only the matte panel inside it slides. The metal edge lives in the frame, not the panel. */
+.ga-drawer__frame { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; pointer-events: none; }
+.ga-drawer--end .ga-drawer__frame, .ga-drawer--start .ga-drawer__frame { inset-block: 0; width: 400px; max-width: calc(100% - 48px); }
+.ga-drawer--end .ga-drawer__frame { inset-inline-end: 0; }
+.ga-drawer--start .ga-drawer__frame { inset-inline-start: 0; }
+.ga-drawer--bottom .ga-drawer__frame, .ga-drawer--top .ga-drawer__frame { inset-inline: 0; max-height: calc(100% - 48px); }
+.ga-drawer--bottom .ga-drawer__frame { bottom: 0; }
+.ga-drawer--top .ga-drawer__frame { top: 0; }
+.ga-drawer__panel {
+  position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-4, 16px);
+  box-sizing: border-box; padding: 24px; background: var(--ground-raised); box-shadow: var(--shadow-panel); pointer-events: auto;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ga-drawer--end .ga-drawer__panel { border-start-start-radius: var(--radius-lg, 28px); border-end-start-radius: var(--radius-lg, 28px); transform: translateX(calc(100% + 32px)); }
+.ga-drawer--start .ga-drawer__panel { border-start-end-radius: var(--radius-lg, 28px); border-end-end-radius: var(--radius-lg, 28px); transform: translateX(calc(-100% - 32px)); }
+.ga-drawer--end:dir(rtl) .ga-drawer__panel { transform: translateX(calc(-100% - 32px)); }
+.ga-drawer--start:dir(rtl) .ga-drawer__panel { transform: translateX(calc(100% + 32px)); }
+.ga-drawer--bottom .ga-drawer__panel { padding-top: 36px; border-start-start-radius: var(--radius-lg, 28px); border-start-end-radius: var(--radius-lg, 28px); transform: translateY(calc(100% + 32px)); }
+.ga-drawer--top .ga-drawer__panel { padding-bottom: 36px; border-end-start-radius: var(--radius-lg, 28px); border-end-end-radius: var(--radius-lg, 28px); transform: translateY(calc(-100% - 32px)); }
+.ga-drawer.is-open .ga-drawer__panel { transform: none; }
+.ga-drawer__head { display: flex; align-items: flex-start; gap: var(--space-3, 12px); }
+.ga-drawer__title { flex: 1 1 auto; margin: 0; font: 500 24px/30px var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.ga-drawer__close {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin-block: -1px; margin-inline: auto -6px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
+}
+.ga-drawer__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-drawer__desc { margin: calc(-1 * var(--space-2, 8px)) 0 0; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.ga-drawer__content { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px; /* room for controls' metal bleed, as in Popover */ font: 400 15px/22px var(--font-sans); }
+.ga-drawer__content > :first-child { margin-top: 0; }
+.ga-drawer__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3, 12px); padding-top: var(--space-2, 8px); }
+/* The gallium thread on the inner edge (side drawers) or the grab handle (top and bottom). Never transformed. */
+.ga-drawer__edge { position: absolute; z-index: 1; pointer-events: none; }
+.ga-drawer--end .ga-drawer__edge { inset-inline-start: -5px; inset-block: 40px; width: 10px; }
+.ga-drawer--start .ga-drawer__edge { inset-inline-end: -5px; inset-block: 40px; width: 10px; }
+.ga-drawer--bottom .ga-drawer__edge { top: 14px; inset-inline-start: calc(50% - 32px); width: 64px; height: 8px; }
+.ga-drawer--top .ga-drawer__edge { bottom: 14px; inset-inline-start: calc(50% - 32px); width: 64px; height: 8px; }
+.ga-drawer__edge.ga-flat { border-radius: var(--radius-pill, 999px); background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge); opacity: 0; transition: opacity 120ms; }
+.ga-drawer.is-open .ga-drawer__edge.ga-flat { opacity: 1; transition: opacity 200ms 200ms; }
+@media (hover: hover) {
+  .ga-drawer__close:hover { background: var(--wash); }
+}
+
+/* ---------- Alert ---------- */
+.ga-alert {
+  display: flex; align-items: flex-start; gap: var(--space-3, 12px); box-sizing: border-box; width: 100%;
+  padding-block: 14px; padding-inline: 16px 12px; border-radius: var(--radius-md, 14px);
+  background: var(--ground-raised); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--ink);
+  font: 400 14px/20px var(--font-sans);
+}
+.ga-alert__bead { position: relative; flex: none; width: 10px; height: 10px; margin-top: 5px; }
+.ga-alert__body { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ga-alert__title { font: 600 14px/20px var(--font-sans); }
+.ga-alert__desc > p { margin: 0; }
+.ga-alert__action { flex: none; align-self: center; }
+.ga-alert__close {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -4px; margin-inline: 0 -4px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
+}
+.ga-alert__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .ga-alert__close:hover { background: var(--wash); }
+}
+.ga-alert--success { background: var(--patina-wash); box-shadow: none; }
+.ga-alert--warning { background: var(--brass-wash); box-shadow: none; }
+.ga-alert--error { background: var(--rust-wash); box-shadow: none; }
+.ga-alert--success .ga-alert__title { color: var(--patina); }
+.ga-alert--warning .ga-alert__title { color: var(--brass); }
+.ga-alert--error .ga-alert__title { color: var(--rust); }
+.ga-alert__bead.ga-flat { background: var(--env-zenith); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--edge); }
+
+/* ---------- Card (matte) ---------- */
+.ga-card {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0;
+  border: 1px solid var(--hairline); border-radius: var(--radius-lg, 28px); background: var(--ground-raised); color: var(--ink);
+  font: 400 15px/22px var(--font-sans);
+}
+.ga-card__media { overflow: hidden; border-start-start-radius: calc(var(--radius-lg, 28px) - 1px); border-start-end-radius: calc(var(--radius-lg, 28px) - 1px); }
+.ga-card__media > img, .ga-card__media > video, .ga-card__media > svg { display: block; width: 100%; height: auto; }
+.ga-card__body { display: grid; gap: 6px; padding: 22px 24px; }
+.ga-card__title { margin: 0; font: 600 17px/24px var(--font-sans); text-wrap: balance; }
+.ga-card__desc { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+.ga-card__content { margin-top: 6px; }
+.ga-card__content > :first-child { margin-top: 0; }
+.ga-card__content > :last-child { margin-bottom: 0; }
+.ga-card__actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3, 12px); margin-top: auto; padding: 0 24px 22px; }
+/* The title link's hit area stretches over the card; actions and links in the content sit above it. */
+.ga-card__link { color: inherit; text-decoration: none; outline: none; }
+.ga-card__link::after { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: var(--radius-lg, 28px); }
+.ga-card__link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* Interactive things inside a link card sit above its stretched link. Gallium's absolutely positioned native inputs keep
+   their position and only gain a z-index; no wrapper is lifted, so a Select's fixed panel is not trapped beneath. */
+.ga-card--link .ga-card__content :is(a, button, input, select, textarea, [tabindex]):not(.ga-check__input, .ga-radio__input, .ga-slider__input, .ga-select__native, .ga-vh) { position: relative; z-index: 2; }
+.ga-card--link .ga-card__content :is(.ga-check__input, .ga-radio__input, .ga-slider__input) { z-index: 2; }
+/* Checkbox and radio labels are clickable too; they hold no floating panel, so lifting them traps nothing. */
+.ga-card--link .ga-card__content :is(.ga-check, .ga-radio) { position: relative; z-index: 2; }
+.ga-card--interactive { transition: border-color 160ms, box-shadow 160ms; }
+.ga-card--link { cursor: pointer; }
+@media (hover: hover) {
+  .ga-card--interactive:hover { border-color: var(--edge); box-shadow: var(--shadow-panel); }
+  .ga-card--link:hover .ga-card__link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
+.ga-card__accent { position: absolute; z-index: 3; top: 16px; inset-inline-end: 18px; width: 16px; height: 18px; pointer-events: none; }
+.ga-card__accent.ga-flat { background: var(--env-zenith); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset 0 0 0 1px var(--edge); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-drawer__panel, .ga-drawer__edge.ga-flat, .ga-card--interactive { transition: none !important; }
+}
+
+/* ---------- controls: Button, Slider, Textarea, Field ---------- */
+
+
+/* ---------- Button: links, icons, loading ---------- */
+a.ga-btn { box-sizing: border-box; text-decoration: none; }
+a.ga-btn:hover { color: var(--ink); }
+.ga-btn__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
+.ga-btn__icon svg { width: 20px; height: 20px; }
+.ga-btn--sm .ga-btn__icon svg { width: 16px; height: 16px; }
+/* Icons are not metal and take no halo. */
+.ga-btn--liquid .ga-btn__icon { text-shadow: none; }
+.ga-btn__spinner .ga-spinner { display: block; }
+.ga-btn[data-loading] { cursor: progress; }
+/* A disabled link has no :disabled state: data-disabled dims it the same way. */
+.ga-btn[data-disabled] { cursor: not-allowed; }
+.ga-btn[data-disabled] .ga-btn__label { opacity: var(--opacity-disabled, 0.45); }
+.ga-btn--quiet[data-disabled]:hover, .ga-btn--quiet[data-loading]:hover { background: transparent; }
+/* Hover tints only where there is a real hover (not on touch, where it sticks after a tap). */
+@media (hover: none) {
+  .ga-btn--quiet:hover { background: transparent; }
+}
+
+/* ---------- Slider: marks, range, invalid ---------- */
+/* The metal is drawn left to right; keep the native inputs (and their keyboard) in step under dir="rtl". */
+.ga-slider__rail { direction: ltr; }
+.ga-slider__marks { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.ga-slider__tick {
+  position: absolute; top: 11px; width: 2px; height: 6px; margin-left: -1px; border-radius: 1px;
+  left: calc(11px + (100% - 22px) * var(--ga-m, 0));
+  background: var(--ink-muted); opacity: 0.55;
+}
+.ga-slider__scale { position: relative; height: 16px; margin-top: -4px; font: 500 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ga-slider__mark-label { position: absolute; top: 0; left: calc(11px + (100% - 22px) * var(--ga-m, 0)); transform: translateX(-50%); white-space: nowrap; }
+.ga-slider[data-disabled] .ga-slider__marks, .ga-slider[data-disabled] .ga-slider__scale { opacity: var(--opacity-disabled, 0.45); }
+.ga-slider.is-invalid .ga-slider__groove { box-shadow: var(--shadow-well), inset 0 0 0 1px var(--rust); }
+
+/* Range: two overlapping inputs. Only their thumbs take the pointer, so each thumb can be grabbed. */
+.ga-slider--range .ga-slider__input { pointer-events: none; }
+.ga-slider--range .ga-slider__input::-webkit-slider-thumb { pointer-events: auto; }
+.ga-slider--range .ga-slider__input::-moz-range-thumb { pointer-events: auto; }
+.ga-slider--range .ga-slider__input:disabled::-webkit-slider-thumb { pointer-events: none; }
+.ga-slider--range .ga-slider__input:disabled::-moz-range-thumb { pointer-events: none; }
+/* Each input rings only the thumb that follows it. */
+.ga-slider--range .ga-slider__input:focus-visible ~ .ga-slider__ring { outline: none; }
+.ga-slider--range .ga-slider__input:focus-visible + .ga-slider__ring { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* ---------- Textarea ---------- */
+.ga-field__input--multi { display: block; height: auto; min-height: 44px; padding: 10px 16px; resize: vertical; }
+.ga-field__input--grow { resize: none; overflow-y: hidden; }
+.ga-field__foot { display: flex; align-items: baseline; gap: var(--space-3, 12px); }
+.ga-field__count { margin-inline-start: auto; font: 500 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ga-field__count.is-near { color: var(--brass); }
+.ga-field__count.is-full { color: var(--rust); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-field__input, .ga-field__box, .ga-btn--quiet { transition: none; }
+}
+
+/* ---------- extras: NumberInput, Skeleton, Avatar, Breadcrumbs, Pagination, Stepper ---------- */
+
+/* Visually hidden text for assistive technology (Avatar status, Stepper "completed"). */
+.ga-avatar__sr, .ga-stepper__sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---------- NumberInput (matte; builds on .ga-field) ---------- */
+.ga-number__box { padding-inline: 4px; }
+.ga-number__box .ga-field__input.ga-number__input {
+  padding-inline: 8px; text-align: center;
+  font: 500 15px/22px var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.ga-number__step {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; margin: 0; border: 0;
+  border-radius: var(--radius-sm, 10px); background: transparent; color: var(--ink);
+  font: 500 18px/1 var(--font-sans); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms;
+}
+@media (hover: hover) {
+  .ga-number__step:not(:disabled):hover { background: var(--wash); }
+}
+.ga-number__step:active:not(:disabled) { background: var(--wash); }
+.ga-number__step:disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-number.is-disabled .ga-field__box { opacity: var(--opacity-disabled, 0.45); }
+.ga-number.is-disabled .ga-field__box .ga-field__input { opacity: 1; }
+.ga-number .ga-field__input[readonly] { background: transparent; }
+
+/* ---------- Skeleton (matte only) ---------- */
+.ga-skeleton { display: block; box-sizing: border-box; }
+.ga-skeleton--text { width: 100%; }
+.ga-skeleton--rect { width: 100%; height: 96px; border-radius: var(--radius-md, 14px); }
+.ga-skeleton--circle { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.ga-skeleton__line { display: block; height: var(--ga-sk-line, 0.8em); margin-block: 0.4em; border-radius: var(--radius-pill, 999px); }
+.ga-skeleton__line:last-child:not(:first-child) { width: 62%; }
+.ga-skeleton--rect, .ga-skeleton--circle, .ga-skeleton__line { background-color: var(--hairline); }
+.ga-skeleton[data-animate].ga-skeleton--rect,
+.ga-skeleton[data-animate].ga-skeleton--circle,
+.ga-skeleton[data-animate] .ga-skeleton__line {
+  background-image: linear-gradient(90deg, transparent 0, rgba(128, 128, 128, 0.12) 50%, transparent 100%);
+  background-image: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--ink) 7%, transparent) 50%, transparent 100%);
+  background-size: 300% 100%; background-repeat: no-repeat; background-position: 150% 0;
+  animation: ga-sk-shimmer 2.2s ease-in-out infinite;
+}
+.ga-skeleton[data-animate]:dir(rtl) .ga-skeleton__line, .ga-skeleton[data-animate].ga-skeleton--rect:dir(rtl) { animation-direction: reverse; }
+@keyframes ga-sk-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* ---------- Avatar (matte; the status dot is a gallium bead) ---------- */
+.ga-avatar { position: relative; display: inline-flex; flex: none; box-sizing: border-box; vertical-align: middle; }
+.ga-avatar__img, .ga-avatar__initials { box-sizing: border-box; width: 100%; height: 100%; border-radius: 50%; }
+.ga-avatar--rounded .ga-avatar__img, .ga-avatar--rounded .ga-avatar__initials { border-radius: 26%; }
+.ga-avatar__img { display: block; object-fit: cover; background: var(--well); }
+.ga-avatar__initials {
+  display: inline-grid; place-items: center; background: var(--ground-raised); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--hairline); font-family: var(--font-sans); font-weight: 600; line-height: 1;
+  letter-spacing: 0.02em; user-select: none;
+}
+/* The status well sits on the corner; its oxide wash tints the bead's rim. */
+.ga-avatar__status {
+  position: absolute; inset-inline-end: -2px; bottom: -2px; display: grid; place-items: center; box-sizing: border-box;
+  width: clamp(12px, 38%, 20px); height: clamp(12px, 38%, 20px); border-radius: 50%;
+  background: var(--well); box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 1px var(--edge);
+}
+.ga-avatar__status[data-status="online"] { background: var(--patina-wash); box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 1.5px var(--patina); }
+.ga-avatar__status[data-status="away"] { background: var(--brass-wash); box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 1.5px var(--brass); }
+.ga-avatar__status[data-status="busy"] { background: var(--rust-wash); box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 1.5px var(--rust); }
+.ga-avatar__bead { position: relative; width: 54%; height: 54%; }
+.ga-avatar__bead.ga-flat { background: var(--env-zenith); border-radius: 50%; }
+.ga-avatar__status[data-status="offline"] .ga-avatar__bead.ga-flat { opacity: 0.55; }
+
+/* ---------- Breadcrumbs (matte) ---------- */
+.ga-crumbs { font: 500 14px/20px var(--font-sans); color: var(--ink-muted); }
+.ga-crumbs__list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
+.ga-crumbs__item { display: inline-flex; align-items: center; min-width: 0; }
+/* The separator is drawn, not text, so screen readers do not read it. It leans the other way in right-to-left text. */
+.ga-crumbs__item + .ga-crumbs__item::before {
+  content: ""; flex: none; display: inline-block; width: 1px; height: 14px; margin-inline: 10px;
+  background: var(--edge); transform: rotate(18deg);
+}
+.ga-crumbs__item + .ga-crumbs__item:dir(rtl)::before { transform: rotate(-18deg); }
+.ga-crumbs__link {
+  color: var(--ink-muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+  border-radius: 4px; transition: color 160ms, text-decoration-color 160ms;
+}
+.ga-crumbs__link--button { padding: 0; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+@media (hover: hover) {
+  .ga-crumbs__link:hover { color: var(--ink); text-decoration-color: currentColor; }
+  .ga-crumbs__more:hover { background: var(--wash); color: var(--ink); }
+}
+.ga-crumbs__current { color: var(--ink); font-weight: 600; }
+.ga-crumbs__more {
+  display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 4px; margin: 0; border: 0;
+  border-radius: 8px; background: transparent; color: var(--ink-muted); font: 600 14px/1 var(--font-sans); cursor: pointer;
+  transition: background-color 160ms;
+}
+.ga-crumbs__link:focus-visible, .ga-crumbs__more:focus-visible, .ga-crumbs__text:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-crumbs__text:focus:not(:focus-visible) { outline: none; }
+
+/* ---------- Pagination (one gallium bead under the current page) ---------- */
+.ga-pagination { position: relative; isolation: isolate; display: inline-block; color: var(--ink); }
+.ga-pagination__list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ga-pagination__item { display: flex; }
+.ga-pagination__btn {
+  position: relative; z-index: 1; display: inline-grid; place-items: center; box-sizing: border-box;
+  min-width: 36px; height: 36px; padding: 0 10px; margin: 0; border: 0; border-radius: var(--radius-pill, 999px);
+  background: transparent; color: var(--ink-muted); font: 500 14px/1 var(--font-mono); font-variant-numeric: tabular-nums;
+  text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: color 240ms, background-color 160ms;
+}
+.ga-pagination__btn--prev, .ga-pagination__btn--next { width: 36px; padding: 0; color: var(--ink); }
+.ga-pagination__btn.is-current { color: var(--ink); font-weight: 600; cursor: default; text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
+@media (hover: hover) {
+  .ga-pagination__btn:not(.is-current):not(:disabled):not([aria-disabled="true"]):hover { background: var(--wash); color: var(--ink); }
+}
+.ga-pagination__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-pagination__btn:disabled, .ga-pagination__btn[aria-disabled="true"] { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ga-pagination__chevron { display: block; }
+.ga-pagination__chevron:dir(rtl) { transform: scaleX(-1); }
+.ga-pagination__gap { display: inline-grid; place-items: center; min-width: 28px; height: 36px; color: var(--ink-muted); font: 500 14px/1 var(--font-mono); }
+.ga-pagination.ga-flat .is-current { background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge); }
+
+/* ---------- Stepper (a gallium thread to the current step, a bead on it) ---------- */
+.ga-stepper { position: relative; isolation: isolate; color: var(--ink); font-family: var(--font-sans); }
+.ga-stepper__list { display: flex; margin: 0; padding: 0; list-style: none; }
+.ga-stepper__step { position: relative; flex: 1 1 0; min-width: 0; }
+.ga-stepper__hit {
+  position: relative; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 100%; padding: 0 8px; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center;
+}
+button.ga-stepper__hit { cursor: pointer; border-radius: var(--radius-md, 14px); -webkit-tap-highlight-color: transparent; }
+button.ga-stepper__hit:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+@media (hover: hover) {
+  button.ga-stepper__hit:hover .ga-stepper__label { text-decoration: underline; text-underline-offset: 3px; }
+}
+.ga-stepper__marker {
+  position: relative; flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: 32px; height: 32px; border-radius: 50%; font: 600 13px/1 var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.ga-stepper__check { display: block; }
+.is-upcoming .ga-stepper__marker { background: var(--ground); color: var(--ink-muted); box-shadow: inset 0 0 0 1.5px var(--edge); }
+/* Completed markers are matte discs resting on the thread. */
+.is-complete .ga-stepper__marker { background: var(--ground-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline), 0 1px 2px #0a0c1026; }
+/* The current marker is the bead itself: its number sits on the metal. */
+.is-current .ga-stepper__marker { color: var(--ink); text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
+.ga-stepper__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ga-stepper__label { font: 600 14px/20px var(--font-sans); }
+.is-upcoming .ga-stepper__label { color: var(--ink-muted); }
+.ga-stepper__desc { font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+/* Connectors: matte grooves under the canvas (z-index -1 inside the isolated stepper); the thread pours along them. */
+.ga-stepper__step:not(:last-child)::after {
+  content: ""; position: absolute; z-index: -1; box-sizing: border-box; border-radius: var(--radius-pill, 999px);
+  background: var(--well); box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge);
+}
+.ga-stepper--horizontal .ga-stepper__step:not(:last-child)::after {
+  top: 12px; height: 8px; inset-inline-start: calc(50% + 20px); inset-inline-end: calc(-50% + 20px);
+}
+.ga-stepper--vertical .ga-stepper__list { flex-direction: column; }
+.ga-stepper--vertical .ga-stepper__hit { flex-direction: row; align-items: flex-start; gap: 12px; padding: 0 0 24px; text-align: start; }
+.ga-stepper--vertical .ga-stepper__text { padding-top: 6px; }
+.ga-stepper--vertical .ga-stepper__step:not(:last-child)::after { top: 36px; bottom: 4px; inset-inline-start: 12px; width: 8px; }
+.ga-stepper.ga-flat .is-current .ga-stepper__marker { background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge); }
+.ga-stepper.ga-flat .is-complete:not(:last-child)::after { background: var(--env-zenith); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-skeleton[data-animate].ga-skeleton--rect,
+  .ga-skeleton[data-animate].ga-skeleton--circle,
+  .ga-skeleton[data-animate] .ga-skeleton__line { animation: none; background-image: none; }
+  .ga-number__step, .ga-crumbs__link, .ga-crumbs__more, .ga-pagination__btn { transition: none; }
 }

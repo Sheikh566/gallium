@@ -13,7 +13,9 @@ const globalReact: Plugin = {
   }
 };
 
-const components = ['Button', 'Toggle', 'Segmented', 'Slider', 'Pool', 'Glyph', 'Badge', 'TextField', 'Checkbox', 'RadioGroup', 'Progress', 'Spinner', 'Toast', 'Dialog', 'Menu', 'Tooltip'];
+const components = ['Button', 'Toggle', 'Segmented', 'Slider', 'Pool', 'Glyph', 'Badge', 'TextField', 'Checkbox', 'RadioGroup', 'Progress', 'Spinner', 'Toast', 'Dialog', 'Menu', 'Tooltip',
+  'Popover', 'Select', 'Toaster', 'Tabs', 'ToggleGroup', 'Accordion', 'Drawer', 'Alert', 'Card', 'Textarea', 'Field', 'NumberInput',
+  'Skeleton', 'Avatar', 'Breadcrumbs', 'Pagination', 'Stepper', 'GalliumProvider'];
 // Bundle metadata for design tools, kept from the hand-written script.
 const dsBundle = '/* @ds-bundle: ' + JSON.stringify({ format: 4, namespace: 'Gallium', components: components.map((name) => ({ name })) }) + ' */';
 const about = `/*

@@ -5,6 +5,7 @@ The bead reflects the chip's own wash, so a rust badge has a rust-tinted rim. To
 ## Props
 - `tone`: `"neutral"` (default), `"patina"`, `"brass"`, `"rust"`.
 - `children`: one or two words. The word carries the meaning, so colour is never the only signal.
+- `ref` and other attributes go on the chip. `data-tone` repeats the tone.
 
 ## Use
 - Status in lists, tables and headers. Not a button and not a count.

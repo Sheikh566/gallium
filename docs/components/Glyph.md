@@ -15,6 +15,7 @@ Inflated means height grows with the square root of the distance from the edge. 
 - `alloy`: `"gallium"` or `"gilt"`.
 - `seed`: fixes the form of `blob`, `knot` and `ring`.
 - `label`: an accessible name. Without one the glyph is decorative and hidden from assistive tech.
+- `ref` and other attributes go on the outer element. Hover swells it only for a mouse or pen, not on touch.
 
 ## Use
 - Brand moments, empty states and confirmations. Not functional icons.

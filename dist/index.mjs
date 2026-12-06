@@ -1,7 +1,7 @@
 "use client";
 
 // src/components/Button.ts
-import * as React2 from "react";
+import * as React4 from "react";
 
 // src/renderer/hooks.ts
 import * as React from "react";
@@ -11,6 +11,10 @@ var RM = false;
 var listeners = [];
 function onMotionChange(fn) {
   listeners.push(fn);
+  return () => {
+    const i = listeners.indexOf(fn);
+    if (i >= 0) listeners.splice(i, 1);
+  };
 }
 if (typeof window !== "undefined") {
   try {
@@ -66,14 +70,14 @@ var Spring = class {
 var LEAD = [420, 0.52];
 var TRAIL = [150, 0.42];
 var PRESS = [300, 0.36];
-function addRipple(list, x, y, amp) {
+function addRipple(list2, x, y, amp) {
   if (RM) return;
-  list.push({ x, y, born: performance.now(), amp });
-  if (list.length > 6) list.shift();
+  list2.push({ x, y, born: performance.now(), amp });
+  if (list2.length > 6) list2.shift();
 }
-function ripplesAlive(list, now) {
-  for (let i = list.length - 1; i >= 0; i--) if (now - list[i].born > 1700) list.splice(i, 1);
-  return list.length > 0;
+function ripplesAlive(list2, now) {
+  for (let i = list2.length - 1; i >= 0; i--) if (now - list2[i].born > 1700) list2.splice(i, 1);
+  return list2.length > 0;
 }
 
 // src/renderer/shaders.ts
@@ -300,6 +304,16 @@ function build(gl) {
   gl.clearColor(0, 0, 0, 0);
   return true;
 }
+var statusFns = /* @__PURE__ */ new Set();
+function onStatus(fn) {
+  statusFns.add(fn);
+  return () => {
+    statusFns.delete(fn);
+  };
+}
+function status() {
+  statusFns.forEach((fn) => fn());
+}
 function init() {
   if (E.ok !== null) return !!E.ok;
   E.ok = false;
@@ -312,6 +326,7 @@ function init() {
       e.preventDefault();
       E.ok = false;
       E.lost = true;
+      status();
     });
     cv.addEventListener("webglcontextrestored", () => {
       if (build(E.gl)) {
@@ -321,6 +336,7 @@ function init() {
           it.dirty = true;
         });
         wake();
+        status();
       }
     });
     E.gl = gl;
@@ -562,10 +578,11 @@ function useIdSafe(fallback) {
 function useMetal(hostRef, canvasRef, model, deps, refloor) {
   const [live, setLive] = R.useState(true);
   R.useEffect(() => {
-    if (!init()) {
+    if (!init() && !E.lost) {
       setLive(false);
       return;
     }
+    if (!E.ok) setLive(false);
     const it = { host: hostRef.current, canvas: canvasRef.current, model };
     model.wake = (rf) => {
       if (rf) it.floor = null;
@@ -573,8 +590,12 @@ function useMetal(hostRef, canvasRef, model, deps, refloor) {
       wake();
     };
     add(it);
+    const off = onStatus(() => {
+      setLive(!!E.ok);
+    });
     return () => {
       remove(it);
+      off();
       model.wake = null;
     };
   }, []);
@@ -588,11 +609,50 @@ function useMetal(hostRef, canvasRef, model, deps, refloor) {
   }, deps || []);
   return live;
 }
+function useReducedMotion() {
+  const [rm, setRm] = R.useState(false);
+  R.useEffect(() => {
+    setRm(RM);
+    return onMotionChange((v) => {
+      setRm(v);
+    });
+  }, []);
+  return rm;
+}
+function useFormReset(el, fn, deps) {
+  const cb = useLatest(fn);
+  R.useEffect(() => {
+    const f = el.current && el.current.form;
+    if (!f) return;
+    let t;
+    function onReset(e) {
+      t = setTimeout(() => {
+        if (!e.defaultPrevented) cb.current();
+      }, 0);
+    }
+    f.addEventListener("reset", onReset);
+    return () => {
+      f.removeEventListener("reset", onReset);
+      if (t) clearTimeout(t);
+    };
+  }, deps);
+}
 function animating(live) {
   return live && !!E.ok;
 }
 function metalCanvas(ref) {
   return h("canvas", { ref, className: "ga-metal", "aria-hidden": true });
+}
+function useForkRef(...refs) {
+  return R.useCallback((el) => {
+    for (const r of refs) {
+      if (typeof r === "function") r(el);
+      else if (r) r.current = el;
+    }
+  }, refs);
+}
+function hoverPointer(e) {
+  return e.pointerType !== "touch";
 }
 
 // src/renderer/util.ts
@@ -627,17 +687,146 @@ function smooth01(a, b, x) {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }
+function chain(own, theirs) {
+  return (e) => {
+    own(e);
+    if (theirs) theirs(e);
+  };
+}
+
+// src/provider.ts
+import * as React2 from "react";
+var R2 = React2;
+function fill(s, n) {
+  return s.replace(/\{n\}/g, String(n));
+}
+var STRINGS = {
+  loading: "Loading",
+  dismiss: "Dismiss",
+  close: "Close",
+  notifications: "Notifications",
+  increase: "Increase",
+  decrease: "Decrease",
+  minimum: "Minimum",
+  maximum: "Maximum",
+  charactersLeft: "{n} characters left",
+  pagination: "Pagination",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  page: "Page {n}",
+  breadcrumb: "Breadcrumb",
+  showMore: "Show {n} more levels",
+  completed: "completed",
+  online: "Online",
+  away: "Away",
+  busy: "Busy",
+  offline: "Offline"
+};
+var Ctx = R2.createContext({ strings: STRINGS });
+function GalliumProvider(p) {
+  const parent = R2.useContext(Ctx);
+  const s = p.strings;
+  const value = R2.useMemo(() => ({
+    alloy: p.alloy || parent.alloy,
+    size: p.size || parent.size,
+    strings: s ? Object.assign({}, parent.strings, s) : parent.strings
+  }), [parent, p.alloy, p.size, s && JSON.stringify(s)]);
+  return R2.createElement(Ctx.Provider, { value }, p.children);
+}
+function useGallium() {
+  return R2.useContext(Ctx);
+}
+
+// src/components/Spinner.ts
+import * as React3 from "react";
+var R3 = React3;
+var Spinner = R3.forwardRef(function Spinner2(p, ref) {
+  const g = useGallium();
+  const size2 = p.size || 40;
+  const host = R3.useRef(null), cvs = R3.useRef(null), pr = useLatest(p);
+  const M = useConst(() => ({
+    bleed: 10,
+    seed: nextSeed() * 9.1 % 53,
+    step: () => !RM,
+    scene: (w, hh, B, now) => {
+      const t = RM ? 0.8 : now / 1e3, s = w / 40, c = B + w / 2, d = B + hh / 2, prims = [];
+      for (let i = 0; i < 3; i++) {
+        const a = t * 2.3 + i * 2.094 + 0.7 * Math.sin(t * 1.3 + i * 1.7);
+        const orb = s * (8.5 + 4 * Math.sin(t * 1.9 + i * 2.3)), r = s * (6.6 + 1.4 * Math.sin(t * 2.7 + i));
+        const x = c + Math.cos(a) * orb, y = d + Math.sin(a) * orb;
+        prims.push([1, x, y, x, y, r, 1, r, 0, 0, 0, 0]);
+      }
+      return { prims, k: 5.5 * s, seed: 0, center: [c, d], shadow: 0.6, alloy: pr.current.alloy || M.alloy, small: true };
+    }
+  }));
+  M.alloy = g.alloy;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const fork = useForkRef(host, ref);
+  return h("span", Object.assign(omit(p, ["size", "label", "alloy", "className", "style"]), {
+    ref: fork,
+    role: "status",
+    "aria-label": p.label || g.strings.loading,
+    className: cx("ga-spinner", !live && "ga-flat", p.className),
+    style: Object.assign({ width: size2, height: size2 }, p.style)
+  }), metalCanvas(cvs));
+});
 
 // src/components/Button.ts
-var R2 = React2;
-function QuietButton(p) {
-  return h("button", Object.assign(omit(p, ["variant", "size", "alloy", "shape", "className", "children"]), {
-    type: p.type || "button",
-    className: cx("ga-btn", "ga-btn--quiet", "ga-btn--" + (p.size || "md"), p.className)
-  }), h("span", { className: "ga-btn__label" }, p.children));
+var R4 = React4;
+var OWN = ["variant", "size", "alloy", "shape", "className", "children", "loading", "loadingText", "iconStart", "iconEnd", "disabled", "type", "href", "onClick"];
+var HANDLED = ["onPointerDown", "onPointerUp", "onPointerLeave", "onPointerEnter", "onPointerCancel", "onKeyDown", "onKeyUp", "onBlur"];
+function useShell(p, liquidPulse) {
+  const g = useGallium();
+  const link = p.href != null;
+  const busy = !!p.loading;
+  const off = !!p.disabled;
+  const inert = off || busy;
+  function onClick(e) {
+    if (inert) {
+      e.preventDefault();
+      return;
+    }
+    p.onClick && p.onClick(e);
+  }
+  const attrs = {
+    "aria-busy": busy || void 0,
+    "data-loading": busy ? "" : void 0,
+    "data-disabled": off ? "" : void 0,
+    onClick
+  };
+  if (link) {
+    attrs.href = off ? void 0 : p.href;
+    attrs.role = off ? "link" : void 0;
+    attrs["aria-disabled"] = inert || void 0;
+  } else {
+    attrs.type = p.type || "button";
+    attrs.disabled = off;
+    attrs["aria-disabled"] = busy && !off ? true : void 0;
+  }
+  const spin = busy && !liquidPulse ? h("span", { className: "ga-btn__icon ga-btn__spinner", "aria-hidden": true }, h(Spinner, { size: 18, alloy: p.alloy })) : null;
+  const icon = (n, end) => n == null || n === false ? null : h("span", { className: cx("ga-btn__icon", end && "ga-btn__icon--end"), "aria-hidden": true }, n);
+  const label = h(
+    "span",
+    { className: "ga-btn__label" },
+    spin || icon(p.iconStart),
+    p.children,
+    icon(p.iconEnd, true),
+    busy ? h("span", { className: "ga-vh" }, ", " + (p.loadingText || g.strings.loading)) : null
+  );
+  const tag = link ? "a" : "button";
+  const size2 = p.size || g.size || "md";
+  return { g, link, busy, off, inert, attrs, label, tag, size: size2, alloy: p.alloy || g.alloy };
 }
-function MetalButton(p) {
-  const host = R2.useRef(null), cvs = R2.useRef(null), pr = useLatest(p);
+function QuietButton({ p, fref }) {
+  const s = useShell(p, false);
+  return h(s.tag, Object.assign(omit(p, OWN), s.attrs, {
+    ref: fref,
+    className: cx("ga-btn", "ga-btn--quiet", "ga-btn--" + s.size, p.shape === "circle" && "ga-btn--circle", p.className)
+  }), s.label);
+}
+function MetalButton({ p, fref }) {
+  const host = R4.useRef(null), cvs = R4.useRef(null), pr = useLatest(p);
+  const g = useGallium();
   const M = useConst(() => {
     const M2 = {
       bleed: 22,
@@ -645,28 +834,59 @@ function MetalButton(p) {
       swell: new Spring(1, 220, 0.5),
       rip: [],
       seed: nextSeed() * 13.7 % 97,
+      busy: false,
+      nextPulse: 0,
+      alloy: void 0,
+      // While loading, the puddle breathes and sends a slow ripple out from its centre.
       step: (dt, now) => {
-        const a = M2.spread.step(dt), b = M2.swell.step(dt), c = ripplesAlive(M2.rip, now);
-        return a || b || c;
+        const a = M2.spread.step(dt), b = M2.swell.step(dt);
+        let d = false;
+        if (M2.busy && !RM) {
+          d = true;
+          if (now >= M2.nextPulse) {
+            const el = host.current;
+            if (el) addRipple(M2.rip, M2.bleed + el.offsetWidth / 2, M2.bleed + el.offsetHeight / 2, 1.4);
+            M2.nextPulse = now + 900;
+          }
+        }
+        const c = ripplesAlive(M2.rip, now);
+        return a || b || c || d;
       },
-      scene: (w, hh, B) => {
-        const q = pr.current, s = M2.spread.x, x = B + w / 2, y = B + hh / 2, r = q.shape === "rect" ? 14 : hh / 2;
+      scene: (w, hh, B, now) => {
+        const q = pr.current, s2 = M2.spread.x, x = B + w / 2, y = B + hh / 2, r = q.shape === "rect" ? 14 : hh / 2;
+        const breathe = M2.busy && !RM ? 1 + 0.07 * Math.sin(now / 1e3 * 5.2) : 1;
+        const dim = q.disabled ? 0.45 : M2.busy ? 0.8 : 1;
         return {
-          prims: [[0, x, y, w / 2 + s, hh / 2 + s * 0.5, r + s * 0.5, 0.95 * M2.swell.x, 12, 0, 0.18, 0, 0]],
+          prims: [[0, x, y, w / 2 + s2, hh / 2 + s2 * 0.5, r + s2 * 0.5, 0.95 * M2.swell.x * breathe, 12, 0, 0.18, 0, 0]],
           k: 8,
           ripples: M2.rip,
           wobble: 0.9,
           seed: M2.seed,
           sag: 22e-5,
           center: [x, y],
-          alpha: q.disabled ? 0.45 : 1,
-          alloy: q.alloy
+          alpha: dim,
+          alloy: q.alloy || M2.alloy
         };
       }
     };
     return M2;
   });
-  const live = useMetal(host, cvs, M, [p.disabled, p.alloy, p.shape]);
+  M.alloy = g.alloy;
+  const busy = !!p.loading;
+  if (M.busy !== busy) {
+    M.busy = busy;
+    M.nextPulse = 0;
+    if (busy) {
+      M.spread.t = 0;
+      M.swell.t = 1;
+    }
+    M.wake && M.wake();
+  }
+  const live = useMetal(host, cvs, M, [p.disabled, p.alloy || g.alloy, p.shape, busy]);
+  const rm = useReducedMotion();
+  const s = useShell(p, live && !rm);
+  const fork = useForkRef(host, fref);
+  const quietPress = s.inert;
   function local(e) {
     const l = localPoint(host.current, e);
     return [l[0] + M.bleed, l[1] + M.bleed];
@@ -680,69 +900,61 @@ function MetalButton(p) {
     M.spread.t = 0;
     M.wake && M.wake();
   }
-  const rest = omit(p, ["variant", "size", "alloy", "shape", "className", "children", "onPointerDown", "onPointerUp", "onPointerLeave", "onPointerEnter", "onPointerCancel", "onKeyDown", "onKeyUp", "onBlur"]);
-  return h("button", Object.assign(rest, {
-    ref: host,
-    type: p.type || "button",
-    className: cx("ga-btn", "ga-btn--liquid", "ga-btn--" + (p.size || "md"), p.shape === "rect" && "ga-btn--rect", p.shape === "circle" && "ga-btn--circle", !live && "ga-flat", p.className),
-    onPointerDown: (e) => {
-      if (!p.disabled) {
+  const activates = (k) => k === "Enter" || !s.link && k === " ";
+  return h(s.tag, Object.assign(omit(p, OWN.concat(HANDLED)), s.attrs, {
+    ref: fork,
+    className: cx("ga-btn", "ga-btn--liquid", "ga-btn--" + s.size, p.shape === "rect" && "ga-btn--rect", p.shape === "circle" && "ga-btn--circle", !live && "ga-flat", p.className),
+    onPointerDown: chain((e) => {
+      if (!quietPress) {
         const l = local(e);
         press(l[0], l[1]);
       }
-      p.onPointerDown && p.onPointerDown(e);
-    },
-    onPointerUp: (e) => {
+    }, p.onPointerDown),
+    onPointerUp: chain(() => {
       release();
-      p.onPointerUp && p.onPointerUp(e);
-    },
-    onPointerCancel: (e) => {
+    }, p.onPointerUp),
+    onPointerCancel: chain(() => {
       release();
       M.swell.t = 1;
-      p.onPointerCancel && p.onPointerCancel(e);
-    },
-    onPointerLeave: (e) => {
+    }, p.onPointerCancel),
+    onPointerLeave: chain(() => {
       release();
       M.swell.t = 1;
       M.wake && M.wake();
-      p.onPointerLeave && p.onPointerLeave(e);
-    },
-    onBlur: (e) => {
+    }, p.onPointerLeave),
+    onBlur: chain(() => {
       release();
-      p.onBlur && p.onBlur(e);
-    },
-    onPointerEnter: (e) => {
-      if (!p.disabled) {
+    }, p.onBlur),
+    // Hover swell only for a mouse or pen: on touch it would flash on every tap.
+    onPointerEnter: chain((e) => {
+      if (!quietPress && hoverPointer(e)) {
         M.swell.t = 1.14;
         M.wake && M.wake();
       }
-      p.onPointerEnter && p.onPointerEnter(e);
-    },
-    onKeyDown: (e) => {
-      if (!p.disabled && !e.repeat && (e.key === "Enter" || e.key === " ")) {
+    }, p.onPointerEnter),
+    onKeyDown: chain((e) => {
+      if (!quietPress && !e.repeat && activates(e.key)) {
         const el = host.current;
         press(M.bleed + el.offsetWidth / 2, M.bleed + el.offsetHeight / 2);
       }
-      p.onKeyDown && p.onKeyDown(e);
-    },
-    onKeyUp: (e) => {
+    }, p.onKeyDown),
+    onKeyUp: chain(() => {
       release();
-      p.onKeyUp && p.onKeyUp(e);
-    }
-  }), metalCanvas(cvs), h("span", { className: "ga-btn__label" }, p.children));
+    }, p.onKeyUp)
+  }), metalCanvas(cvs), s.label);
 }
-function Button(p) {
-  return p.variant === "quiet" ? h(QuietButton, p) : h(MetalButton, p);
-}
+var Button = R4.forwardRef(function Button2(p, ref) {
+  return p.variant === "quiet" ? h(QuietButton, { p, fref: ref }) : h(MetalButton, { key: p.href != null ? "a" : "button", p, fref: ref });
+});
 
 // src/components/Toggle.ts
-import * as React3 from "react";
-var R3 = React3;
-function Toggle(p) {
+import * as React5 from "react";
+var R5 = React5;
+var Toggle = R5.forwardRef(function Toggle2(p, ref) {
   const ctrl = p.checked !== void 0;
-  const st = R3.useState(!!p.defaultChecked);
+  const st = R5.useState(!!p.defaultChecked);
   const on = ctrl ? !!p.checked : st[0];
-  const host = R3.useRef(null), cvs = R3.useRef(null), pr = useLatest(p);
+  const host = R5.useRef(null), cvs = R5.useRef(null), pr = useLatest(p);
   const M = useConst(() => {
     const x0 = 16, x1 = 40;
     const M2 = {
@@ -782,8 +994,8 @@ function Toggle(p) {
         return a || b || c;
       },
       scene: (w, hh, B) => {
-        const l = Math.min(M2.L.x, M2.Rr.x), r = Math.max(M2.L.x, M2.Rr.x), len = r - l, y = B + hh / 2;
-        const thin = 1 / (1 + len / 24 * 0.55);
+        const l = Math.min(M2.L.x, M2.Rr.x), r = Math.max(M2.L.x, M2.Rr.x), len2 = r - l, y = B + hh / 2;
+        const thin = 1 / (1 + len2 / 24 * 0.55);
         return {
           prims: [[1, B + l, y, B + r, y, 12, 1 * thin, 12, 0, 0, 0, 0]],
           k: 6,
@@ -803,60 +1015,118 @@ function Toggle(p) {
     M.aim(true);
   }
   const live = useMetal(host, cvs, M, [p.disabled]);
-  function flip() {
-    if (p.disabled) return;
+  function flip2() {
+    if (p.disabled || p.readOnly) return;
     const v = !on;
     if (!ctrl) st[1](v);
     p.onChange && p.onChange(v);
   }
   function setPressed(v) {
-    if (p.disabled) return;
+    if (p.disabled || p.readOnly) return;
     M.pressed = v;
     M.aim(false);
   }
-  return h(
+  const btn = R5.useRef(null), fork = useForkRef(btn, ref);
+  const carrier = R5.useRef(null), bump = R5.useState(0)[1];
+  useFormReset(carrier, () => {
+    if (!ctrl) st[1](!!p.defaultChecked);
+    bump((n) => n + 1);
+  }, [p.form, p.name, p.required]);
+  const rest = omit(p, [
+    "checked",
+    "defaultChecked",
+    "onChange",
+    "children",
+    "className",
+    "name",
+    "value",
+    "form",
+    "required",
+    "invalid",
+    "readOnly",
+    "onClick",
+    "onPointerDown",
+    "onPointerUp",
+    "onPointerLeave",
+    "onPointerCancel",
+    "onBlur"
+  ]);
+  const button = h(
     "button",
-    {
+    Object.assign(rest, {
+      ref: fork,
       type: "button",
       role: "switch",
       "aria-checked": on,
       disabled: p.disabled,
-      id: p.id,
       "aria-label": p.children ? void 0 : p["aria-label"],
-      className: cx("ga-toggle", on && "is-on", p.className),
-      onClick: flip,
-      onPointerDown: () => {
+      "aria-required": p.required || void 0,
+      "aria-invalid": p.invalid || p["aria-invalid"] || void 0,
+      "aria-readonly": p.readOnly || void 0,
+      "data-state": on ? "checked" : "unchecked",
+      "data-disabled": p.disabled ? "" : void 0,
+      className: cx("ga-toggle", on && "is-on", p.invalid && "is-invalid", p.className),
+      onClick: chain(flip2, p.onClick),
+      onPointerDown: chain(() => {
         setPressed(true);
         addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2);
-      },
-      onPointerUp: () => {
+      }, p.onPointerDown),
+      onPointerUp: chain(() => {
         setPressed(false);
-      },
-      onPointerLeave: () => {
+      }, p.onPointerUp),
+      onPointerLeave: chain(() => {
         setPressed(false);
-      },
-      onPointerCancel: () => {
+      }, p.onPointerLeave),
+      onPointerCancel: chain(() => {
         setPressed(false);
-      },
-      onBlur: () => {
+      }, p.onPointerCancel),
+      onBlur: chain(() => {
         setPressed(false);
-      }
-    },
+      }, p.onBlur)
+    }),
     h("span", { ref: host, className: cx("ga-toggle__track", !live && "ga-flat") }, metalCanvas(cvs)),
     p.children ? h("span", { className: "ga-toggle__label" }, p.children) : null
   );
-}
+  if (!p.name && !p.required) return button;
+  return h(
+    R5.Fragment,
+    null,
+    button,
+    h("input", {
+      ref: carrier,
+      type: "checkbox",
+      className: "ga-vh",
+      tabIndex: -1,
+      "aria-hidden": true,
+      name: p.name,
+      value: p.value == null ? "on" : p.value,
+      form: p.form,
+      disabled: p.disabled,
+      required: p.required,
+      checked: on,
+      onChange: () => {
+      },
+      onFocus: () => {
+        const b = btn.current;
+        b && b.focus();
+      }
+    })
+  );
+});
 
 // src/components/Segmented.ts
-import * as React4 from "react";
-var R4 = React4;
-function Segmented(p) {
-  const opts = normOpts(p.options);
+import * as React6 from "react";
+var R6 = React6;
+var Segmented = R6.forwardRef(function Segmented2(p, ref) {
+  const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
+  const firstOn = opts.find((o) => !o.disabled);
   const ctrl = p.value !== void 0;
-  const st = R4.useState(p.defaultValue !== void 0 ? p.defaultValue : opts[0] && opts[0].value);
+  const st = R6.useState(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value);
   const val = ctrl ? p.value : st[0];
-  const idx = Math.max(0, opts.findIndex((o) => o.value === val));
-  const host = R4.useRef(null), cvs = R4.useRef(null), btns = R4.useRef([]);
+  const found = opts.findIndex((o) => o.value === val);
+  const idx = found >= 0 ? found : Math.max(0, opts.indexOf(firstOn));
+  const stop = opts[idx] && !opts[idx].disabled ? idx : opts.indexOf(firstOn);
+  const host = R6.useRef(null), cvs = R6.useRef(null), btns = R6.useRef([]);
   const M = useConst(() => {
     const M2 = {
       bleed: 18,
@@ -899,8 +1169,8 @@ function Segmented(p) {
         return a || b || c;
       },
       scene: (w, hh, B) => {
-        const l = M2.L.x, r = Math.max(M2.Rr.x, l), len = r - l + 2 * M2.r, rest = M2.rest + 2 * M2.r;
-        const thin = Math.sqrt(Math.min(1, rest / Math.max(len, 1)));
+        const l = M2.L.x, r = Math.max(M2.Rr.x, l), len2 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
+        const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len2, 1)));
         return {
           prims: [[1, B + l, B + M2.cy, B + r, B + M2.cy, M2.r, 0.9 * Math.max(0.55, thin), 12, 0, 0.1, 0, 0]],
           k: 6,
@@ -943,26 +1213,49 @@ function Segmented(p) {
     let to = -1;
     if (e.key === "Home") to = next(-1, 1);
     else if (e.key === "End") to = next(opts.length, -1);
-    else if (d) to = next(idx, d);
+    else if (d) to = next(stop >= 0 ? stop : idx, d);
     else return;
     e.preventDefault();
     if (to >= 0) choose(to, true);
   }
-  return h("div", {
-    ref: host,
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ["options", "value", "defaultValue", "onChange", "size", "className", "name", "form", "required", "invalid", "disabled", "onKeyDown"]);
+  return h("div", Object.assign(rest, {
+    ref: fork,
     role: "radiogroup",
-    "aria-label": p["aria-label"],
-    onKeyDown: onKey,
-    className: cx("ga-seg", !live && "ga-flat", p.size === "sm" && "ga-seg--sm", p.className)
-  }, metalCanvas(cvs), opts.map((o, i) => {
-    const sel = i === idx;
+    onKeyDown: chain(onKey, p.onKeyDown),
+    "aria-disabled": p.disabled || void 0,
+    "aria-required": p.required || void 0,
+    "aria-invalid": p.invalid || p["aria-invalid"] || void 0,
+    "data-disabled": p.disabled ? "" : void 0,
+    className: cx("ga-seg", !live && "ga-flat", p.size === "sm" && "ga-seg--sm", p.invalid && "is-invalid", p.className)
+  }), metalCanvas(cvs), p.name || p.required ? h("input", {
+    // A visually hidden text input, not type="hidden", so required takes part in native validation. Never focused by Tab;
+    // when the browser focuses it to report a missing value, focus goes on to the option a person would choose from.
+    className: "ga-vh",
+    tabIndex: -1,
+    "aria-hidden": true,
+    name: p.name,
+    form: p.form,
+    required: p.required,
+    disabled: p.disabled,
+    value: found >= 0 && val != null ? String(val) : "",
+    onChange: () => {
+    },
+    onFocus: () => {
+      const b = btns.current[stop >= 0 ? stop : 0];
+      b && b.focus();
+    }
+  }) : null, opts.map((o, i) => {
+    const sel = i === idx && found >= 0;
     return h("button", {
       key: String(o.value),
       type: "button",
       role: "radio",
       "aria-checked": sel,
-      tabIndex: sel ? 0 : -1,
+      tabIndex: i === stop ? 0 : -1,
       disabled: o.disabled,
+      "data-state": sel ? "on" : "off",
       ref: (el) => {
         btns.current[i] = el;
       },
@@ -977,42 +1270,82 @@ function Segmented(p) {
       }
     }, o.label);
   }));
-}
+});
 
 // src/components/Slider.ts
-import * as React5 from "react";
-var R5 = React5;
-function Slider(p) {
+import * as React7 from "react";
+var R7 = React7;
+var OWN2 = [
+  "value",
+  "defaultValue",
+  "onChange",
+  "onChangeEnd",
+  "min",
+  "max",
+  "step",
+  "label",
+  "format",
+  "disabled",
+  "marks",
+  "snapToMarks",
+  "thumbLabels",
+  "name",
+  "form",
+  "required",
+  "invalid",
+  "className",
+  "id",
+  "aria-label",
+  "aria-labelledby",
+  "aria-describedby",
+  "aria-invalid"
+];
+function same(a, b) {
+  return Array.isArray(a) && Array.isArray(b) ? a[0] === b[0] && a[1] === b[1] : a === b;
+}
+function bead() {
+  return { lead: new Spring(0, 560, 0.55), trail: new Spring(0, 170, 0.44) };
+}
+function SliderImpl(p, ref) {
+  const g = useGallium();
   const min = p.min == null ? 0 : p.min, max = p.max == null ? 100 : p.max, step = p.step == null ? 1 : p.step;
+  const range2 = Array.isArray(p.value !== void 0 ? p.value : p.defaultValue);
   const ctrl = p.value !== void 0;
-  const st = R5.useState(p.defaultValue == null ? min : p.defaultValue);
-  const v = ctrl ? p.value : st[0];
-  const frac = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
-  const id = useIdSafe("ga-sl");
-  const host = R5.useRef(null), cvs = R5.useRef(null), pr = useLatest(p);
+  const st = R7.useState(() => p.defaultValue != null ? p.defaultValue : min);
+  const cur = ctrl ? p.value : st[0];
+  const vals = range2 ? Array.isArray(cur) ? [cur[0], cur[1]] : [cur, cur] : [Array.isArray(cur) ? cur[0] : cur];
+  const fracOf = (v) => max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
+  const fracs = vals.map(fracOf);
+  const auto = useIdSafe("ga-sl");
+  const id = p.id || auto, ids = range2 ? [id, id + "-2"] : [id], labelId = id + "-label";
+  const marks = (p.marks || []).map((m) => typeof m === "number" ? { value: m } : m).filter((m) => m.value >= min && m.value <= max);
+  const host = R7.useRef(null), cvs = R7.useRef(null), pr = useLatest(p);
+  const inputs = R7.useRef([]);
   const M = useConst(() => {
     const M2 = {
       bleed: 18,
       rip: [],
       seed: nextSeed() * 3.9 % 83,
       r: 11,
-      frac,
+      fracs,
+      n: fracs.length,
       first: true,
-      lead: new Spring(0, 560, 0.55),
-      trail: new Spring(0, 170, 0.44),
-      target: (w) => M2.r + (w - 2 * M2.r) * M2.frac,
+      beads: [bead(), bead()],
+      target: (w, f) => M2.r + (w - 2 * M2.r) * f,
       aim: () => {
         const el = host.current;
         if (!el) return;
-        const x = M2.target(el.offsetWidth);
-        if (M2.first) {
-          M2.lead.snap(x);
-          M2.trail.snap(x);
-          M2.first = false;
-        } else {
-          M2.lead.t = x;
-          M2.trail.t = x;
+        for (let i = 0; i < M2.n; i++) {
+          const x = M2.target(el.offsetWidth, M2.fracs[i]), b = M2.beads[i];
+          if (M2.first) {
+            b.lead.snap(x);
+            b.trail.snap(x);
+          } else {
+            b.lead.t = x;
+            b.trail.t = x;
+          }
         }
+        M2.first = false;
         M2.wake && M2.wake();
       },
       onResize: () => {
@@ -1020,75 +1353,186 @@ function Slider(p) {
         M2.aim();
       },
       step: (dt, now) => {
-        const a = M2.lead.step(dt), b = M2.trail.step(dt), c = ripplesAlive(M2.rip, now);
-        return a || b || c;
+        let moving = ripplesAlive(M2.rip, now);
+        for (let i = 0; i < M2.n; i++) {
+          const b = M2.beads[i], a = b.lead.step(dt), c = b.trail.step(dt);
+          moving = moving || a || c;
+        }
+        return moving;
       },
       scene: (w, hh, B) => {
-        const y = B + hh / 2, a = Math.min(M2.lead.x, M2.trail.x), b = Math.max(M2.lead.x, M2.trail.x);
-        const thin = 1 / (1 + (b - a) / 22 * 0.5);
-        const prims = [[1, B + a, y, B + b, y, M2.r, 1 * thin, M2.r, 0, 0, 0, 0]];
-        if (a > M2.r + 1) prims.push([1, B + M2.r * 0.6, y, B + a, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
-        return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (a + b) / 2, y], shadow: 0.9, alpha: pr.current.disabled ? 0.45 : 1 };
+        const y = B + hh / 2, prims = [], ends = [];
+        for (let i = 0; i < M2.n; i++) {
+          const b = M2.beads[i], a = Math.min(b.lead.x, b.trail.x), c = Math.max(b.lead.x, b.trail.x);
+          const thin = 1 / (1 + (c - a) / 22 * 0.5);
+          prims.push([1, B + a, y, B + c, y, M2.r, 1 * thin, M2.r, 0, 0, 0, 0]);
+          ends.push([a, c]);
+        }
+        if (M2.n === 1) {
+          const a = ends[0][0];
+          if (a > M2.r + 1) prims.push([1, B + M2.r * 0.6, y, B + a, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
+        } else {
+          const a = Math.min(ends[0][1], ends[1][0]), c = Math.max(ends[0][1], ends[1][0]);
+          if (c - a > 1) prims.push([1, B + a, y, B + c, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
+        }
+        const lo = ends[0][0], hi = ends[M2.n - 1][1];
+        return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled ? 0.45 : 1 };
       }
     };
     return M2;
   });
+  const fkey = fracs.join(",");
   useIsoLayoutEffect(() => {
-    if (M.first || M.frac !== frac) {
-      M.frac = frac;
+    if (M.n !== fracs.length) {
+      M.n = fracs.length;
+      M.first = true;
+    }
+    if (M.first || M.fracs.join(",") !== fkey) {
+      M.fracs = fracs;
       M.aim();
     }
-  }, [frac]);
+  }, [fkey]);
   const live = useMetal(host, cvs, M, [p.disabled]);
-  function onChange(e) {
-    const nv = parseFloat(e.target.value);
-    if (!ctrl) st[1](nv);
-    p.onChange && p.onChange(nv);
+  const latest = R7.useRef(cur), committed = R7.useRef(cur), kbd = R7.useRef(false), timer = R7.useRef(0);
+  latest.current = cur;
+  const emitted = R7.useRef(cur);
+  if (!same(cur, emitted.current)) {
+    if (same(emitted.current, committed.current)) committed.current = cur;
+    emitted.current = cur;
   }
-  const shown = p.format ? p.format(v) : String(v);
+  function commit() {
+    const v = latest.current, q = pr.current;
+    if (same(v, committed.current)) return;
+    committed.current = v;
+    q.onChangeEnd && q.onChangeEnd(v);
+  }
+  R7.useEffect(() => {
+    const els = inputs.current.slice(0, range2 ? 2 : 1);
+    const on = () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(commit, 0);
+    };
+    els.forEach((el) => el && el.addEventListener("change", on));
+    return () => {
+      els.forEach((el) => el && el.removeEventListener("change", on));
+    };
+  }, [range2]);
+  R7.useEffect(() => () => {
+    clearTimeout(timer.current);
+  }, []);
+  function snap(nv, from) {
+    if (!p.snapToMarks || !marks.length) return nv;
+    let pool = marks.map((m) => m.value);
+    if (kbd.current && nv !== from) pool = pool.filter((v) => nv > from ? v > from : v < from);
+    if (!pool.length) return from;
+    return pool.reduce((best, v) => Math.abs(v - nv) < Math.abs(best - nv) ? v : best, pool[0]);
+  }
+  function onChange(i, e) {
+    const nv = snap(parseFloat(e.target.value), vals[i]);
+    let next;
+    if (!range2) next = nv;
+    else next = i === 0 ? [Math.min(nv, vals[1]), vals[1]] : [vals[0], Math.max(nv, vals[0])];
+    if (same(next, cur)) return;
+    latest.current = next;
+    emitted.current = next;
+    if (!ctrl) st[1](next);
+    p.onChange && p.onChange(next);
+  }
+  function ripple(e) {
+    const el = host.current, l = localPoint(el, e);
+    addRipple(M.rip, M.bleed + Math.max(M.r, Math.min(el.offsetWidth - M.r, l[0])), M.bleed + el.offsetHeight / 2, 1.3);
+    M.wake && M.wake();
+  }
+  const valueText = (v) => {
+    if (p.format) return p.format(v);
+    const m = marks.find((k) => k.value === v && typeof k.label === "string");
+    return m ? m.label : void 0;
+  };
+  const fmt = (v) => p.format ? p.format(v) : String(v);
+  const shown = range2 ? fmt(vals[0]) + " \u2013 " + fmt(vals[1]) : fmt(vals[0]);
+  const thumbs = p.thumbLabels || [g.strings.minimum, g.strings.maximum];
+  const ai = p["aria-invalid"], bad = !!p.invalid || ai === true || ai === "true";
+  const setFirst = R7.useCallback((el) => {
+    inputs.current[0] = el;
+  }, []);
+  const fork = useForkRef(setFirst, ref);
+  const loOnTop = range2 && fracs[0] > 0.5;
+  const input = (i) => h("input", {
+    key: i,
+    ref: i === 0 ? fork : (el) => {
+      inputs.current[1] = el;
+    },
+    id: ids[i],
+    type: "range",
+    min,
+    max,
+    step,
+    value: vals[i],
+    disabled: p.disabled,
+    name: p.name,
+    form: p.form,
+    required: p.required,
+    "aria-invalid": bad || void 0,
+    "aria-label": range2 ? thumbs[i] : p.label ? void 0 : p["aria-label"],
+    "aria-labelledby": range2 ? void 0 : p["aria-labelledby"],
+    "aria-describedby": p["aria-describedby"],
+    "aria-valuetext": valueText(vals[i]),
+    className: "ga-slider__input",
+    style: range2 ? { zIndex: i === 0 === loOnTop ? 3 : 2 } : void 0,
+    onChange: (e) => onChange(i, e),
+    onPointerDown: (e) => {
+      kbd.current = false;
+      ripple(e);
+    },
+    onPointerUp: commit,
+    onKeyDown: () => {
+      kbd.current = true;
+    },
+    onKeyUp: commit
+  });
+  const ring = (i) => h("span", { key: "r" + i, className: "ga-slider__ring", "aria-hidden": true, style: range2 ? { "--ga-p": fracs[i] } : void 0 });
+  const rest = omit(p, OWN2);
+  const groupLabel = range2 ? p.label ? { "aria-labelledby": cx(labelId, p["aria-labelledby"]) } : { "aria-label": p["aria-label"], "aria-labelledby": p["aria-labelledby"] } : {};
   return h(
     "div",
-    { className: cx("ga-slider", p.className) },
+    Object.assign(rest, range2 ? { role: "group" } : {}, groupLabel, {
+      className: cx("ga-slider", range2 && "ga-slider--range", marks.some((m) => m.label != null) && "ga-slider--scaled", bad && "is-invalid", p.className),
+      "data-disabled": p.disabled ? "" : void 0
+    }),
     p.label ? h(
       "div",
       { className: "ga-slider__head" },
-      h("label", { htmlFor: id, className: "ga-slider__label" }, p.label),
-      h("output", { htmlFor: id, className: "ga-slider__value" }, shown)
+      range2 ? h("span", { id: labelId, className: "ga-slider__label" }, p.label) : h("label", { htmlFor: id, className: "ga-slider__label" }, p.label),
+      h("output", { htmlFor: ids.join(" "), className: "ga-slider__value" }, shown)
     ) : null,
     h(
       "div",
-      { ref: host, className: cx("ga-slider__rail", !live && "ga-flat"), style: { "--ga-p": frac } },
+      { ref: host, className: cx("ga-slider__rail", !live && "ga-flat"), style: { "--ga-p": fracs[fracs.length - 1] } },
       h("div", { className: "ga-slider__groove" }),
+      marks.length ? h(
+        "div",
+        { className: "ga-slider__marks", "aria-hidden": true },
+        marks.map((m) => h("span", { key: m.value, className: "ga-slider__tick", style: { "--ga-m": fracOf(m.value) } }))
+      ) : null,
       metalCanvas(cvs),
-      h("input", {
-        id,
-        type: "range",
-        min,
-        max,
-        step,
-        value: v,
-        disabled: p.disabled,
-        "aria-label": p.label ? void 0 : p["aria-label"],
-        "aria-valuetext": p.format ? shown : void 0,
-        className: "ga-slider__input",
-        onChange,
-        onPointerDown: (e) => {
-          const el = host.current, l = localPoint(el, e);
-          addRipple(M.rip, M.bleed + Math.max(M.r, Math.min(el.offsetWidth - M.r, l[0])), M.bleed + el.offsetHeight / 2, 1.3);
-          M.wake && M.wake();
-        }
-      }),
-      h("span", { className: "ga-slider__ring", "aria-hidden": true })
-    )
+      range2 ? [input(0), ring(0), input(1), ring(1)] : [input(0), ring(0)]
+    ),
+    marks.some((m) => m.label != null) ? h(
+      "div",
+      { className: "ga-slider__scale", "aria-hidden": true },
+      marks.map((m) => m.label == null ? null : h("span", { key: m.value, className: "ga-slider__mark-label", style: { "--ga-m": fracOf(m.value) } }, m.label))
+    ) : null
   );
 }
+var Slider = R7.forwardRef(SliderImpl);
 
 // src/components/Pool.ts
-import * as React6 from "react";
-var R6 = React6;
+import * as React8 from "react";
+var R8 = React8;
 var PULL = 9;
-function Pool(p) {
-  const host = R6.useRef(null), cvs = R6.useRef(null), pr = useLatest(p);
+var PoolSurface = R8.forwardRef(function Pool(p, ref) {
+  const g = useGallium();
+  const host = R8.useRef(null), cvs = R8.useRef(null), pr = useLatest(p);
   const M = useConst(() => {
     const auto = nextSeed() * 101 + 7;
     const M2 = {
@@ -1166,20 +1610,22 @@ function Pool(p) {
           const x = B + d.x + d.dx.x, y = B + d.y + d.dy.x;
           prims.push([1, x, y, x, y, d.r, 1, d.r, 0, 0, 0, 0]);
         });
-        return { prims, k: 10, ripples: M2.rip, wobble: 1.5, seed: M2.seed, sag: 6e-5, center: [B + w / 2, B + hh / 2], alloy: q.alloy };
+        return { prims, k: 10, ripples: M2.rip, wobble: 1.5, seed: M2.seed, sag: 6e-5, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M2.alloy };
       }
     };
     M2.fit();
     return M2;
   });
-  R6.useEffect(() => {
+  R8.useEffect(() => {
     M.drops = null;
     M.fit();
   }, [p.seed, p.droplets]);
-  const live = useMetal(host, cvs, M, [p.alloy, p.seed, p.droplets]);
+  M.alloy = g.alloy;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.seed, p.droplets]);
+  const fork = useForkRef(host, ref);
   const rest = omit(p, ["children", "className", "droplets", "alloy", "seed", "as", "onPointerDown"]);
   return h(p.as || "div", Object.assign(rest, {
-    ref: host,
+    ref: fork,
     className: cx("ga-pool", !live && "ga-flat", p.className),
     onPointerDown: (e) => {
       const l = localPoint(host.current, e);
@@ -1188,10 +1634,13 @@ function Pool(p) {
       p.onPointerDown && p.onPointerDown(e);
     }
   }), metalCanvas(cvs), h("div", { className: "ga-pool__content" }, p.children));
-}
+});
+var Pool2 = R8.forwardRef(function Pool3(p, ref) {
+  return h(PoolSurface, Object.assign({}, p, { ref, key: typeof p.as === "string" ? p.as : p.as ? "custom" : "div" }));
+});
 
 // src/components/Glyph.ts
-import * as React7 from "react";
+import * as React9 from "react";
 
 // src/components/glyphShapes.ts
 function dirOf(a) {
@@ -1253,10 +1702,11 @@ var SHAPES = {
 };
 
 // src/components/Glyph.ts
-var R7 = React7;
-function Glyph(p) {
-  const host = R7.useRef(null), cvs = R7.useRef(null), pr = useLatest(p);
-  const size = p.size || 64;
+var R9 = React9;
+var Glyph = R9.forwardRef(function Glyph2(p, ref) {
+  const gal = useGallium();
+  const host = R9.useRef(null), cvs = R9.useRef(null), pr = useLatest(p);
+  const size2 = p.size || 64;
   const M = useConst(() => {
     const M2 = {
       bleed: 16,
@@ -1276,42 +1726,47 @@ function Glyph(p) {
           c[2] += cy0;
           return c;
         });
-        return { prims, k: g.k, ripples: M2.rip, wobble: 0, seed: q.seed != null ? q.seed : M2.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
+        return { prims, k: g.k, ripples: M2.rip, wobble: 0, seed: q.seed != null ? q.seed : M2.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M2.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
       }
     };
     return M2;
   });
-  const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, p.alloy, p.seed]);
+  M.alloy = gal.alloy;
+  const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, p.alloy || gal.alloy, p.seed]);
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ["shape", "size", "points", "rotate", "alloy", "seed", "label", "className", "style", "onPointerEnter", "onPointerLeave", "onPointerDown"]);
   const label = p.label;
-  return h("span", {
-    ref: host,
+  return h("span", Object.assign(rest, {
+    ref: fork,
     className: cx("ga-glyph", !live && "ga-flat", p.className),
     role: label ? "img" : void 0,
     "aria-label": label || void 0,
     "aria-hidden": label ? void 0 : true,
-    style: Object.assign({ width: size, height: size }, p.style),
-    onPointerEnter: () => {
-      M.squash.t = 1.06;
-      M.wake && M.wake();
-    },
-    onPointerLeave: () => {
+    style: Object.assign({ width: size2, height: size2 }, p.style),
+    onPointerEnter: chain((e) => {
+      if (hoverPointer(e)) {
+        M.squash.t = 1.06;
+        M.wake && M.wake();
+      }
+    }, p.onPointerEnter),
+    onPointerLeave: chain(() => {
       M.squash.t = 1;
       M.wake && M.wake();
-    },
-    onPointerDown: (e) => {
+    }, p.onPointerLeave),
+    onPointerDown: chain((e) => {
       const l = localPoint(host.current, e);
       addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.2);
       M.squash.v -= 1.2;
       M.wake && M.wake();
-    }
-  }, metalCanvas(cvs));
-}
+    }, p.onPointerDown)
+  }), metalCanvas(cvs));
+});
 
 // src/components/Badge.ts
-import * as React8 from "react";
-var R8 = React8;
-function Badge(p) {
-  const host = R8.useRef(null), cvs = R8.useRef(null);
+import * as React10 from "react";
+var R10 = React10;
+var Badge = R10.forwardRef(function Badge2(p, ref) {
+  const host = R10.useRef(null), cvs = R10.useRef(null);
   const M = useConst(() => ({
     bleed: 8,
     seed: nextSeed() * 2.7 % 71,
@@ -1321,44 +1776,55 @@ function Badge(p) {
       return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true, tint: 0.6 };
     }
   }));
-  const tone = p.tone || "neutral";
-  const live = useMetal(host, cvs, M, [tone], true);
+  const tone2 = p.tone || "neutral";
+  const live = useMetal(host, cvs, M, [tone2], true);
   return h(
     "span",
-    { className: cx("ga-badge", "ga-badge--" + tone, p.className) },
+    Object.assign(omit(p, ["tone", "children", "className"]), { ref, className: cx("ga-badge", "ga-badge--" + tone2, p.className), "data-tone": tone2 }),
     h("span", { ref: host, className: cx("ga-badge__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
     p.children
   );
-}
+});
 
 // src/components/TextField.ts
-function TextField(p) {
+import * as React11 from "react";
+var R11 = React11;
+var TextField = R11.forwardRef(function TextField2(p, ref) {
   const auto = useIdSafe("ga-tf");
-  const id = p.id || auto, note = p.error || p.hint;
-  const rest = omit(p, ["label", "hint", "error", "className", "id"]);
+  const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const rest = omit(p, ["label", "hint", "error", "invalid", "prefix", "suffix", "className", "id", "style"]);
+  const own = p["aria-describedby"];
+  const input = h("input", Object.assign({ type: "text" }, rest, {
+    ref,
+    id,
+    className: "ga-field__input",
+    "aria-invalid": bad || void 0,
+    "aria-describedby": cx(own, note && id + "-note") || void 0
+  }));
   return h(
     "div",
-    { className: cx("ga-field", p.error && "is-error", p.className) },
-    h("label", { htmlFor: id, className: "ga-field__label" }, p.label),
-    h("input", Object.assign({ type: "text" }, rest, {
-      id,
-      className: "ga-field__input",
-      "aria-invalid": p.error ? true : void 0,
-      "aria-describedby": note ? id + "-note" : void 0
-    })),
+    { className: cx("ga-field", bad && "is-error", p.disabled && "is-disabled", p.className), style: p.style, "data-invalid": bad ? "" : void 0 },
+    h("label", { htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+    p.prefix || p.suffix ? h(
+      "div",
+      { className: "ga-field__box" },
+      p.prefix ? h("span", { className: "ga-field__affix ga-field__affix--start" }, p.prefix) : null,
+      input,
+      p.suffix ? h("span", { className: "ga-field__affix ga-field__affix--end" }, p.suffix) : null
+    ) : input,
     note ? h("p", { id: id + "-note", className: "ga-field__note" }, note) : null
   );
-}
+});
 
 // src/components/Checkbox.ts
-import * as React9 from "react";
-var R9 = React9;
-function Checkbox(p) {
+import * as React12 from "react";
+var R12 = React12;
+var Checkbox = R12.forwardRef(function Checkbox2(p, ref) {
   const ctrl = p.checked !== void 0;
-  const st = R9.useState(!!p.defaultChecked);
+  const st = R12.useState(!!p.defaultChecked);
   const on = ctrl ? !!p.checked : st[0];
   const ind = !!p.indeterminate;
-  const host = R9.useRef(null), cvs = R9.useRef(null), inp = R9.useRef(null), pr = useLatest(p);
+  const host = R12.useRef(null), cvs = R12.useRef(null), inp = R12.useRef(null), pr = useLatest(p);
   const M = useConst(() => {
     const M2 = {
       bleed: 10,
@@ -1386,11 +1852,11 @@ function Checkbox(p) {
           return base;
         }
         const A = [6.4 * s, 12.6 * s], P = [10.2 * s, 16.4 * s], C = [17.8 * s, 8 * s];
-        const L1 = Math.hypot(P[0] - A[0], P[1] - A[1]), L2 = Math.hypot(C[0] - P[0], C[1] - P[1]), len = k * (L1 + L2);
-        const f1 = Math.min(1, len / L1);
+        const L1 = Math.hypot(P[0] - A[0], P[1] - A[1]), L2 = Math.hypot(C[0] - P[0], C[1] - P[1]), len2 = k * (L1 + L2);
+        const f1 = Math.min(1, len2 / L1);
         const prims = [[1, B + A[0], B + A[1], B + A[0] + (P[0] - A[0]) * f1, B + A[1] + (P[1] - A[1]) * f1, r, ht, r, 0, 0, 0, 0]];
-        if (len > L1) {
-          const f2 = (len - L1) / L2;
+        if (len2 > L1) {
+          const f2 = (len2 - L1) / L2;
           prims.push([1, B + P[0], B + P[1], B + P[0] + (C[0] - P[0]) * f2, B + P[1] + (C[1] - P[1]) * f2, r, ht, r, 0, 0, 0, 0]);
         }
         base.prims = prims;
@@ -1407,19 +1873,42 @@ function Checkbox(p) {
     if (filled) M.swell.v += 1.6;
     M.wake && M.wake();
   }
-  R9.useEffect(() => {
+  R12.useEffect(() => {
     if (inp.current) inp.current.indeterminate = ind;
   }, [ind]);
   const live = useMetal(host, cvs, M, [p.disabled]);
+  const fork = useForkRef(inp, ref);
+  const rest = omit(p, [
+    "checked",
+    "defaultChecked",
+    "onChange",
+    "indeterminate",
+    "children",
+    "disabled",
+    "readOnly",
+    "name",
+    "value",
+    "id",
+    "form",
+    "required",
+    "invalid",
+    "className",
+    "aria-label",
+    "aria-describedby"
+  ]);
   return h(
     "label",
-    { className: cx("ga-check", p.disabled && "is-disabled", p.className) },
+    Object.assign(rest, {
+      className: cx("ga-check", p.disabled && "is-disabled", p.invalid && "is-invalid", p.className),
+      "data-state": ind ? "indeterminate" : on ? "checked" : "unchecked",
+      "data-disabled": p.disabled ? "" : void 0
+    }),
     h(
       "span",
       { ref: host, className: cx("ga-check__box", (on || ind) && "is-on", !live && "ga-flat") },
       metalCanvas(cvs),
       h("input", {
-        ref: inp,
+        ref: fork,
         type: "checkbox",
         className: "ga-check__input",
         checked: on,
@@ -1427,8 +1916,18 @@ function Checkbox(p) {
         name: p.name,
         value: p.value,
         id: p.id,
+        form: p.form,
+        required: p.required,
+        "aria-invalid": p.invalid || void 0,
+        "aria-readonly": p.readOnly || void 0,
         "aria-label": p.children ? void 0 : p["aria-label"],
+        "aria-describedby": p["aria-describedby"],
         onChange: (e) => {
+          if (p.readOnly) {
+            e.target.checked = on;
+            e.target.indeterminate = !!ind;
+            return;
+          }
           const v = e.target.checked;
           if (!ctrl) st[1](v);
           p.onChange && p.onChange(v);
@@ -1441,20 +1940,21 @@ function Checkbox(p) {
     ),
     p.children ? h("span", { className: "ga-check__label" }, p.children) : null
   );
-}
+});
+Checkbox.ownLabel = true;
 
 // src/components/RadioGroup.ts
-import * as React10 from "react";
-var R10 = React10;
-function RadioGroup(p) {
-  const opts = normOpts(p.options);
+import * as React13 from "react";
+var R13 = React13;
+var RadioGroup = R13.forwardRef(function RadioGroup2(p, ref) {
+  const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
   const ctrl = p.value !== void 0;
-  const st = R10.useState(p.defaultValue);
+  const st = R13.useState(p.defaultValue);
   const val = ctrl ? p.value : st[0];
   const idx = opts.findIndex((o) => o.value === val);
   const autoName = useIdSafe("ga-rg");
   const name = p.name || autoName;
-  const host = R10.useRef(null), cvs = R10.useRef(null), wells = R10.useRef([]);
+  const host = R13.useRef(null), cvs = R13.useRef(null), wells = R13.useRef([]);
   const M = useConst(() => {
     const M2 = {
       bleed: 14,
@@ -1506,7 +2006,7 @@ function RadioGroup(p) {
           base.prims = [];
           return base;
         }
-        const len = Math.hypot(M2.lx.x - M2.tx.x, M2.ly.x - M2.ty.x), r = M2.r * Math.min(g, 1.15), thin = 1 / (1 + len / (2 * M2.r) * 0.5);
+        const len2 = Math.hypot(M2.lx.x - M2.tx.x, M2.ly.x - M2.ty.x), r = M2.r * Math.min(g, 1.15), thin = 1 / (1 + len2 / (2 * M2.r) * 0.5);
         base.prims = [[1, B + M2.tx.x, B + M2.ty.x, B + M2.lx.x, B + M2.ly.x, r, thin, r, 0, 0, 0, 0]];
         return base;
       }
@@ -1529,16 +2029,21 @@ function RadioGroup(p) {
     if (!ctrl) st[1](o.value);
     p.onChange && p.onChange(o.value);
   }
-  return h("div", {
-    ref: host,
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ["options", "value", "defaultValue", "onChange", "direction", "name", "form", "required", "invalid", "disabled", "className"]);
+  return h("div", Object.assign(rest, {
+    ref: fork,
     role: "radiogroup",
-    "aria-label": p["aria-label"],
-    className: cx("ga-radios", p.direction === "row" && "ga-radios--row", !live && "ga-flat", p.className)
-  }, metalCanvas(cvs), opts.map((o, i) => {
+    "aria-required": p.required || void 0,
+    "aria-invalid": p.invalid || void 0,
+    "aria-disabled": p.disabled || void 0,
+    "data-disabled": p.disabled ? "" : void 0,
+    className: cx("ga-radios", p.direction === "row" && "ga-radios--row", p.invalid && "is-invalid", !live && "ga-flat", p.className)
+  }), metalCanvas(cvs), opts.map((o, i) => {
     const sel = i === idx;
     return h(
       "label",
-      { key: String(o.value), className: cx("ga-radio", sel && "is-selected", o.disabled && "is-disabled") },
+      { key: String(o.value), className: cx("ga-radio", sel && "is-selected", o.disabled && "is-disabled"), "data-state": sel ? "checked" : "unchecked" },
       h(
         "span",
         { className: "ga-radio__well", ref: (el) => {
@@ -1551,6 +2056,8 @@ function RadioGroup(p) {
           checked: sel,
           disabled: o.disabled,
           className: "ga-radio__input",
+          form: p.form,
+          required: p.required,
           onChange: () => {
             choose(i);
           }
@@ -1560,16 +2067,17 @@ function RadioGroup(p) {
       o.hint ? h("span", { className: "ga-radio__hint" }, o.hint) : null
     );
   }));
-}
+});
 
 // src/components/Progress.ts
-import * as React11 from "react";
-var R11 = React11;
-function Progress(p) {
+import * as React14 from "react";
+var R14 = React14;
+var Progress = R14.forwardRef(function Progress2(p, ref) {
+  const g = useGallium();
   const max = p.max == null ? 100 : p.max;
   const indet = p.value == null;
   const frac = indet ? 0 : Math.max(0, Math.min(1, p.value / max));
-  const host = R11.useRef(null), cvs = R11.useRef(null), groove = R11.useRef(null), pr = useLatest(p);
+  const host = R14.useRef(null), cvs = R14.useRef(null), groove = R14.useRef(null), pr = useLatest(p);
   const M = useConst(() => {
     const M2 = {
       bleed: 14,
@@ -1583,7 +2091,7 @@ function Progress(p) {
         return a || M2.indet && !RM;
       },
       scene: (w, hh, B, now) => {
-        const y = B + hh / 2, base = { k: 7, seed: M2.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy };
+        const y = B + hh / 2, base = { k: 7, seed: M2.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy || M2.alloy };
         if (M2.indet) {
           const t = RM ? 0.35 : now / 1e3, prims = [];
           for (let i = 0; i < 3; i++) {
@@ -1611,13 +2119,15 @@ function Progress(p) {
     M.fill.t = frac;
     M.wake && M.wake();
   }
-  const live = useMetal(host, cvs, M, [p.alloy]);
+  M.alloy = g.alloy;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
   const pct = Math.round(frac * 100);
   const labelId = useIdSafe("ga-pg") + "-l";
   const shown = indet ? null : p.format ? p.format(p.value) : pct + "%";
+  const rest = omit(p, ["value", "max", "label", "format", "alloy", "className", "aria-label"]);
   return h(
     "div",
-    { className: cx("ga-progress", p.className) },
+    Object.assign(rest, { ref, className: cx("ga-progress", p.className), "data-state": indet ? "indeterminate" : frac >= 1 ? "complete" : "loading" }),
     p.label ? h(
       "div",
       { className: "ga-progress__head" },
@@ -1637,46 +2147,82 @@ function Progress(p) {
       style: { "--ga-p": frac }
     }, h("div", { ref: groove, className: "ga-progress__groove" }), metalCanvas(cvs))
   );
-}
-
-// src/components/Spinner.ts
-import * as React12 from "react";
-var R12 = React12;
-function Spinner(p) {
-  const size = p.size || 40;
-  const host = R12.useRef(null), cvs = R12.useRef(null), pr = useLatest(p);
-  const M = useConst(() => ({
-    bleed: 10,
-    seed: nextSeed() * 9.1 % 53,
-    step: () => !RM,
-    scene: (w, hh, B, now) => {
-      const t = RM ? 0.8 : now / 1e3, s = w / 40, c = B + w / 2, d = B + hh / 2, prims = [];
-      for (let i = 0; i < 3; i++) {
-        const a = t * 2.3 + i * 2.094 + 0.7 * Math.sin(t * 1.3 + i * 1.7);
-        const orb = s * (8.5 + 4 * Math.sin(t * 1.9 + i * 2.3)), r = s * (6.6 + 1.4 * Math.sin(t * 2.7 + i));
-        const x = c + Math.cos(a) * orb, y = d + Math.sin(a) * orb;
-        prims.push([1, x, y, x, y, r, 1, r, 0, 0, 0, 0]);
-      }
-      return { prims, k: 5.5 * s, seed: 0, center: [c, d], shadow: 0.6, alloy: pr.current.alloy, small: true };
-    }
-  }));
-  const live = useMetal(host, cvs, M, [p.alloy]);
-  return h("span", {
-    ref: host,
-    role: "status",
-    "aria-label": p.label || "Loading",
-    className: cx("ga-spinner", !live && "ga-flat", p.className),
-    style: Object.assign({ width: size, height: size }, p.style)
-  }, metalCanvas(cvs));
-}
+});
 
 // src/components/Toast.ts
-import * as React13 from "react";
-var R13 = React13;
-function Toast(p) {
+import * as React15 from "react";
+var R15 = React15;
+function useCountdown(open, duration, tone2, fire) {
+  const T = useConst(() => ({ left: 0, at: 0, id: null, hover: false, focus: false, hidden: false, on: false }));
+  const fr = useLatest(fire);
+  const stop = () => {
+    if (T.id) {
+      clearTimeout(T.id);
+      T.id = null;
+      T.left -= Date.now() - T.at;
+    }
+  };
+  const sync = () => {
+    if (!T.on || T.hover || T.focus || T.hidden) {
+      stop();
+      return;
+    }
+    if (T.id) return;
+    T.at = Date.now();
+    T.id = setTimeout(() => {
+      T.id = null;
+      T.on = false;
+      fr.current();
+    }, Math.max(0, T.left));
+  };
+  R15.useEffect(() => {
+    if (T.id) {
+      clearTimeout(T.id);
+      T.id = null;
+    }
+    T.on = open && typeof duration === "number" && duration > 0 && isFinite(duration);
+    T.left = duration || 0;
+    sync();
+    return () => {
+      if (T.id) {
+        clearTimeout(T.id);
+        T.id = null;
+      }
+    };
+  }, [open, duration, tone2]);
+  R15.useEffect(() => {
+    const doc = document;
+    const vis = () => {
+      T.hidden = doc.visibilityState === "hidden";
+      sync();
+    };
+    vis();
+    doc.addEventListener("visibilitychange", vis);
+    return () => doc.removeEventListener("visibilitychange", vis);
+  }, []);
+  return {
+    hover: (v) => {
+      T.hover = v;
+      sync();
+    },
+    focus: (v) => {
+      T.focus = v;
+      sync();
+    }
+  };
+}
+var closeIcon = () => h(
+  "svg",
+  { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
+  h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
+);
+var Toast = R15.forwardRef(function Toast2(p, ref) {
+  const g = useGallium();
   const open = p.open !== false;
-  const [shown, setShown] = R13.useState(open);
-  const host = R13.useRef(null), cvs = R13.useRef(null), pr = useLatest(p);
+  const tone2 = p.tone || "neutral";
+  const [shown, setShown] = R15.useState(open);
+  const host = R15.useRef(null), cvs = R15.useRef(null), pr = useLatest(p);
+  const fork = useForkRef(host, ref);
   const M = useConst(() => {
     const M2 = {
       bleed: 26,
@@ -1684,6 +2230,7 @@ function Toast(p) {
       rip: [],
       seed: nextSeed() * 3.3 % 47,
       fired: !open,
+      tone: tone2,
       spread: new Spring(0, 150, 0.5),
       pending: () => !M2.open && !M2.fired,
       land: () => {
@@ -1695,6 +2242,10 @@ function Toast(p) {
         if (!M2.open && !a && !M2.fired && M2.spread.x <= 1e-3) {
           M2.fired = true;
           setTimeout(() => {
+            if (M2.open) {
+              M2.fired = false;
+              return;
+            }
             setShown(false);
             pr.current.onClosed && pr.current.onClosed();
           }, 0);
@@ -1714,12 +2265,13 @@ function Toast(p) {
           seed: M2.seed,
           sag: 2e-4,
           center: [B + w / 2, y],
-          alloy: pr.current.alloy
+          alloy: pr.current.alloy || M2.alloy
         };
       }
     };
     return M2;
   });
+  M.alloy = g.alloy;
   if (M.open !== open) {
     M.open = open;
     if (open) {
@@ -1730,15 +2282,23 @@ function Toast(p) {
     M.spread.t = open ? 1 : 0;
     M.wake && M.wake();
   }
-  R13.useEffect(() => {
+  R15.useEffect(() => {
     if (open) {
       M.spread.t = 1;
       M.land();
       M.wake && M.wake();
     }
   }, []);
-  const live = useMetal(host, cvs, M, [p.alloy]);
-  R13.useEffect(() => {
+  R15.useEffect(() => {
+    if (M.tone === tone2) return;
+    M.tone = tone2;
+    if (M.open) {
+      M.land();
+      M.wake && M.wake();
+    }
+  }, [tone2]);
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  R15.useEffect(() => {
     if (!open && !M.fired && !animating(live)) {
       M.fired = true;
       M.spread.snap(0);
@@ -1746,107 +2306,238 @@ function Toast(p) {
       pr.current.onClosed && pr.current.onClosed();
     }
   }, [open, live]);
+  const timer = useCountdown(open, p.duration, tone2, () => {
+    pr.current.onDismiss && pr.current.onDismiss();
+  });
+  const rest = omit(p, [
+    "children",
+    "open",
+    "onDismiss",
+    "onClosed",
+    "action",
+    "duration",
+    "tone",
+    "dismissible",
+    "alloy",
+    "className",
+    "onPointerEnter",
+    "onPointerLeave",
+    "onFocus",
+    "onBlur"
+  ]);
+  const err = tone2 === "error";
+  const mark = tone2 === "loading" ? h("span", { className: "ga-toast__mark ga-toast__spin", "aria-hidden": true }, h(Spinner, { size: 22, alloy: p.alloy })) : tone2 !== "neutral" ? h("span", { className: "ga-toast__mark ga-toast__dot", "aria-hidden": true }) : null;
   return h(
     "div",
-    {
-      ref: host,
-      role: "status",
-      "aria-live": "polite",
-      className: cx("ga-toast", open && "is-open", !open && !shown && "is-closed", !live && "ga-flat", p.className),
-      style: p.style
-    },
+    Object.assign(rest, {
+      ref: fork,
+      role: err ? "alert" : "status",
+      "aria-live": err ? "assertive" : "polite",
+      "aria-atomic": true,
+      "data-state": open ? "open" : "closed",
+      "data-tone": tone2,
+      className: cx("ga-toast", "ga-toast--" + tone2, open && "is-open", !open && !shown && "is-closed", !live && "ga-flat", p.className),
+      onPointerEnter: chain(() => timer.hover(true), p.onPointerEnter),
+      onPointerLeave: chain(() => timer.hover(false), p.onPointerLeave),
+      onFocus: chain(() => timer.focus(true), p.onFocus),
+      onBlur: chain((e) => {
+        const to = e.relatedTarget;
+        if (!to || !e.currentTarget.contains(to)) timer.focus(false);
+      }, p.onBlur)
+    }),
     metalCanvas(cvs),
     h(
       "div",
       { className: "ga-toast__body" },
+      mark,
       h("span", { className: "ga-toast__msg" }, p.children),
       p.action || null,
-      p.onDismiss ? h(
-        "button",
-        { type: "button", className: "ga-toast__close", "aria-label": "Dismiss", onClick: p.onDismiss },
-        h(
-          "svg",
-          { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
-          h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
-        )
-      ) : null
+      p.onDismiss && p.dismissible !== false ? h("button", { type: "button", className: "ga-toast__close", "aria-label": g.strings.dismiss, onClick: p.onDismiss }, closeIcon()) : null
     )
   );
-}
+});
 
 // src/components/Dialog.ts
-import * as React14 from "react";
-var R14 = React14;
-function useDialogShell(p, onDrained) {
-  const ref = R14.useRef(null), pr = useLatest(p), downOnBackdrop = R14.useRef(false);
-  const open = !!p.open;
-  const [mounted, setMounted] = R14.useState(open);
-  R14.useEffect(() => {
+import * as React17 from "react";
+
+// src/components/modal.ts
+import * as React16 from "react";
+var R16 = React16;
+var MODAL_OPEN = "ga-modal-open";
+var OWN3 = [
+  "open",
+  "defaultOpen",
+  "onOpenChange",
+  "trigger",
+  "onClose",
+  "onClosed",
+  "title",
+  "description",
+  "children",
+  "actions",
+  "dismissible",
+  "alloy",
+  "className",
+  "role",
+  "size",
+  "surface",
+  "width",
+  "side",
+  "id",
+  "onPointerDown",
+  "onClick",
+  "aria-label",
+  "aria-labelledby",
+  "aria-describedby",
+  "fref"
+];
+function join(...ids) {
+  const s = ids.filter(Boolean).join(" ");
+  return s || void 0;
+}
+function useModalShell(p, fref, dismissDefault) {
+  const ref = R16.useRef(null), pr = useLatest(p), down = R16.useRef(false), selfClose = R16.useRef(false), returnTo = R16.useRef(null);
+  const ctrl = p.open !== void 0;
+  const st = R16.useState(!!p.defaultOpen), setSt = st[1];
+  const open = ctrl ? !!p.open : st[0];
+  const openRef = useLatest(open);
+  const [mounted, setMounted] = R16.useState(open);
+  const base = useIdSafe("ga-dlg");
+  const id = p.id || base + "-d";
+  const ids = { title: base + "-t", desc: base + "-x", content: base + "-c" };
+  const close = R16.useCallback(() => {
+    const q = pr.current;
+    if (!(q.open !== void 0 ? q.open : openRef.current)) return;
+    if (q.open === void 0) setSt(false);
+    q.onOpenChange && q.onOpenChange(false);
+    q.onClose && q.onClose();
+  }, []);
+  function openFrom(el) {
+    const q = pr.current;
+    if (openRef.current) return;
+    returnTo.current = el;
+    if (q.open === void 0) setSt(true);
+    q.onOpenChange && q.onOpenChange(true);
+  }
+  R16.useEffect(() => {
     const d = ref.current;
-    if (!d) return;
-    if (open) {
-      setMounted(true);
-      if (!d.open) {
-        try {
-          d.showModal();
-        } catch (e) {
-          d.setAttribute("open", "");
-        }
+    if (!d || !open) return;
+    if (!returnTo.current) {
+      const a = document.activeElement;
+      returnTo.current = a instanceof HTMLElement && a !== document.body && !d.contains(a) ? a : null;
+    }
+    setMounted(true);
+    if (!d.open) {
+      try {
+        d.showModal();
+      } catch (e) {
+        d.setAttribute("open", "");
       }
     }
+    document.dispatchEvent(new Event(MODAL_OPEN));
   }, [open]);
-  R14.useEffect(() => {
+  R16.useEffect(() => {
     const d = ref.current;
     if (!d) return;
     function onCancel(e) {
       e.preventDefault();
-      pr.current.onClose && pr.current.onClose();
+      close();
+    }
+    function onNativeClose() {
+      if (selfClose.current) {
+        selfClose.current = false;
+        return;
+      }
+      if (openRef.current) close();
     }
     d.addEventListener("cancel", onCancel);
+    d.addEventListener("close", onNativeClose);
     return () => {
       d.removeEventListener("cancel", onCancel);
+      d.removeEventListener("close", onNativeClose);
     };
   }, []);
   function finish() {
+    if (openRef.current) return;
     const d = ref.current;
-    if (d && d.open) d.close();
-    setMounted(false);
-    onDrained && onDrained();
-    p.onClosed && p.onClosed();
-  }
-  return { ref, open, mounted, finish, downOnBackdrop };
-}
-function dialogFrame(p, shell, surface) {
-  return h("dialog", {
-    ref: shell.ref,
-    className: cx("ga-dialog", shell.open && "is-open", p.className),
-    "aria-labelledby": p.title ? shell.titleId : void 0,
-    "aria-label": p.title ? void 0 : p["aria-label"],
-    // Only a press that starts and ends on the backdrop closes it, so dragging a text selection out does not.
-    onPointerDown: (e) => {
-      shell.downOnBackdrop.current = e.target === shell.ref.current;
-    },
-    onClick: (e) => {
-      const hit = e.target === shell.ref.current && shell.downOnBackdrop.current;
-      shell.downOnBackdrop.current = false;
-      if (hit && p.dismissible !== false) p.onClose && p.onClose();
+    if (d && d.open) {
+      selfClose.current = true;
+      d.close();
     }
-  }, surface);
+    setMounted(false);
+    const r = returnTo.current;
+    returnTo.current = null;
+    const a = document.activeElement;
+    if (r && r.isConnected && (!a || a === document.body || d && d.contains(a))) r.focus();
+    pr.current.onClosed && pr.current.onClosed();
+  }
+  const t = p.trigger;
+  const trigger = t && R16.isValidElement(t) ? R16.cloneElement(t, {
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": open ? id : void 0,
+    onClick: chain((e) => {
+      openFrom(e.currentTarget);
+    }, t.props.onClick)
+  }) : null;
+  const fork = useForkRef(ref, fref);
+  const alert = p.role === "alertdialog";
+  const dismissible = p.dismissible !== void 0 ? p.dismissible : dismissDefault && !alert;
+  function attrs(own) {
+    const hasKids = p.children != null && p.children !== false;
+    return Object.assign(omit(p, OWN3), {
+      ref: fork,
+      id,
+      role: alert ? "alertdialog" : void 0,
+      "aria-labelledby": p.title ? ids.title : p["aria-labelledby"],
+      "aria-label": p.title ? void 0 : p["aria-label"],
+      "aria-describedby": join(p["aria-describedby"], p.description ? ids.desc : null, alert && hasKids && ids.content),
+      "data-state": open ? "open" : "closed",
+      // Only a press that starts and ends on the backdrop closes it, so dragging a text selection out does not.
+      onPointerDown: chain((e) => {
+        down.current = e.target === ref.current;
+      }, p.onPointerDown),
+      onClick: chain((e) => {
+        const hit = e.target === ref.current && down.current;
+        down.current = false;
+        if (hit && dismissible) close();
+      }, p.onClick)
+    }, own);
+  }
+  const slot = (s) => typeof s === "function" ? s(close) : s;
+  return { ref, open, mounted, close, finish, ids, trigger, slot, attrs };
 }
-function dialogBody(p, titleId) {
+function withTrigger(shell, dialog) {
+  return shell.trigger ? h(R16.Fragment, null, shell.trigger, dialog) : dialog;
+}
+
+// src/components/Dialog.ts
+var R17 = React17;
+function dialogFrame(p, shell, surface) {
+  const size2 = p.size || "md";
+  return withTrigger(shell, h("dialog", shell.attrs({
+    className: cx("ga-dialog", "ga-dialog--" + size2, shell.open && "is-open", p.className),
+    "data-size": size2
+  }), surface));
+}
+function surfaceStyle(p) {
+  return p.width != null ? { width: p.width } : void 0;
+}
+function dialogBody(p, shell) {
+  const ids = shell.ids;
   return h(
     "div",
     { className: "ga-dialog__body" },
-    p.title ? h("h2", { id: titleId, className: "ga-dialog__title" }, p.title) : null,
-    p.children ? h("div", { className: "ga-dialog__content" }, p.children) : null,
-    p.actions ? h("div", { className: "ga-dialog__actions" }, p.actions) : null
+    p.title ? h("h2", { id: ids.title, className: "ga-dialog__title" }, p.title) : null,
+    p.description ? h("p", { id: ids.desc, className: "ga-dialog__desc" }, p.description) : null,
+    p.children != null && p.children !== false ? h("div", { id: ids.content, className: "ga-dialog__content" }, shell.slot(p.children)) : null,
+    p.actions ? h("div", { className: "ga-dialog__actions" }, shell.slot(p.actions)) : null
   );
 }
 function LiquidDialog(p) {
-  const titleId = useIdSafe("ga-dlg") + "-t";
-  const host = R14.useRef(null), cvs = R14.useRef(null), pr = useLatest(p);
-  const shell = useDialogShell(p);
-  shell.titleId = titleId;
+  const g = useGallium();
+  const host = R17.useRef(null), cvs = R17.useRef(null), pr = useLatest(p);
+  const shell = useModalShell(p, p.fref, true);
   const fin = useLatest(shell.finish);
   const M = useConst(() => {
     const M2 = {
@@ -1879,12 +2570,13 @@ function LiquidDialog(p) {
           seed: M2.seed,
           sag: 5e-5,
           center: [cx0, cy0],
-          alloy: pr.current.alloy
+          alloy: pr.current.alloy || M2.alloy
         };
       }
     };
     return M2;
   });
+  M.alloy = g.alloy;
   if (M.open !== shell.open) {
     M.open = shell.open;
     M.closing = !shell.open && shell.mounted;
@@ -1892,15 +2584,15 @@ function LiquidDialog(p) {
     if (!shell.open && !shell.mounted) M.spread.snap(0);
     M.wake && M.wake();
   }
-  R14.useEffect(() => {
+  R17.useEffect(() => {
     if (shell.open && host.current && M.spread.x < 0.01) {
       addRipple(M.rip, M.bleed + host.current.offsetWidth / 2, M.bleed + host.current.offsetHeight / 2, 2.6);
       M.spread.t = 1;
       M.wake && M.wake();
     }
   }, [shell.open]);
-  const live = useMetal(host, cvs, M, [p.alloy]);
-  R14.useEffect(() => {
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.size, p.width]);
+  R17.useEffect(() => {
     if (!shell.open && shell.mounted && !animating(live)) {
       M.closing = false;
       M.spread.snap(0);
@@ -1909,17 +2601,15 @@ function LiquidDialog(p) {
   }, [shell.open, shell.mounted, live]);
   return dialogFrame(p, shell, h(
     "div",
-    { ref: host, className: cx("ga-dialog__surface", "ga-dialog__surface--liquid", !live && "ga-flat"), style: p.width ? { width: p.width } : void 0 },
+    { ref: host, className: cx("ga-dialog__surface", "ga-dialog__surface--liquid", !live && "ga-flat"), style: surfaceStyle(p) },
     metalCanvas(cvs),
-    dialogBody(p, titleId)
+    dialogBody(p, shell)
   ));
 }
 function MatteDialog(p) {
-  const titleId = useIdSafe("ga-dlg") + "-t";
-  const shell = useDialogShell(p);
-  shell.titleId = titleId;
+  const shell = useModalShell(p, p.fref, true);
   const fin = useLatest(shell.finish);
-  R14.useEffect(() => {
+  R17.useEffect(() => {
     if (!shell.open && shell.mounted) {
       const t = setTimeout(() => {
         fin.current();
@@ -1929,22 +2619,117 @@ function MatteDialog(p) {
       };
     }
   }, [shell.open]);
-  return dialogFrame(p, shell, h("div", { className: "ga-dialog__surface ga-dialog__surface--matte", style: p.width ? { width: p.width } : void 0 }, dialogBody(p, titleId)));
+  return dialogFrame(p, shell, h("div", { className: "ga-dialog__surface ga-dialog__surface--matte", style: surfaceStyle(p) }, dialogBody(p, shell)));
 }
-function Dialog(p) {
-  return p.surface === "matte" ? h(MatteDialog, p) : h(LiquidDialog, p);
+var Dialog = R17.forwardRef(function Dialog2(p, ref) {
+  const inner = Object.assign({}, p, { fref: ref });
+  return p.surface === "matte" ? h(MatteDialog, inner) : h(LiquidDialog, inner);
+});
+
+// src/components/Menu.ts
+import * as React19 from "react";
+
+// src/renderer/place.ts
+import * as React18 from "react";
+import { computePosition, autoUpdate, flip, shift, offset, arrow, size } from "@floating-ui/dom";
+var R18 = React18;
+function placementOf(side, align) {
+  return align === "center" ? side : side + "-" + align;
+}
+function usePlacement(open, anchor, floating, o) {
+  const want = { side: o.side || "bottom", align: o.align || "center" };
+  const [placed, setPlaced] = R18.useState(want);
+  const opts = useLatest(o);
+  useIsoLayoutEffect(() => {
+    const a = anchor.current, f = floating.current;
+    if (!open || !a || !f) return;
+    let alive = true;
+    f.style.position = "fixed";
+    const update2 = () => {
+      const q = opts.current, pad = q.padding == null ? 8 : q.padding;
+      const mw = [offset(q.gap == null ? 8 : q.gap), flip({ padding: pad }), shift({ padding: pad })];
+      if (q.matchWidth || q.fitHeight) {
+        mw.push(size({
+          padding: pad,
+          apply({ rects, availableHeight }) {
+            if (q.matchWidth) f.style.minWidth = rects.reference.width + "px";
+            if (q.fitHeight) f.style.maxHeight = Math.max(120, Math.floor(availableHeight)) + "px";
+          }
+        }));
+      }
+      const ar = q.arrow && q.arrow.current;
+      if (ar) mw.push(arrow({ element: ar, padding: 14 }));
+      computePosition(a, f, { strategy: "fixed", placement: placementOf(q.side || "bottom", q.align || "center"), middleware: mw }).then((r) => {
+        if (!alive) return;
+        f.style.left = Math.round(r.x) + "px";
+        f.style.top = Math.round(r.y) + "px";
+        const parts = r.placement.split("-"), side = parts[0], align = parts[1] || "center";
+        const ad = r.middlewareData.arrow, av = ad ? side === "top" || side === "bottom" ? ad.x : ad.y : void 0;
+        const arrowPx = av == null ? void 0 : Math.round(av);
+        setPlaced((prev) => prev.side === side && prev.align === align && prev.arrow === arrowPx ? prev : { side, align, arrow: arrowPx });
+      });
+    };
+    const stop = autoUpdate(a, f, update2);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [open, o.side, o.align, o.gap, o.padding, o.matchWidth, o.fitHeight]);
+  return placed;
 }
 
 // src/components/Menu.ts
-import * as React15 from "react";
-var R15 = React15;
-function Menu(p) {
+var R19 = React19;
+function useTypeahead() {
+  const buf = R19.useRef(""), timer = R19.useRef(0);
+  R19.useEffect(() => () => {
+    clearTimeout(timer.current);
+  }, []);
+  return useConst(() => ({
+    typing: () => buf.current !== "",
+    match: (ch, texts, from, ok) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        buf.current = "";
+      }, 500);
+      const s = buf.current += ch.toLowerCase();
+      const same2 = s.split("").every((c) => c === s[0]), q = same2 ? s[0] : s, n = texts.length;
+      const start = same2 || from < 0 ? from + 1 : from;
+      for (let k = 0; k < n; k++) {
+        const i = ((start + k) % n + n) % n;
+        if (ok(i) && (texts[i] || "").trim().toLowerCase().indexOf(q) === 0) return i;
+      }
+      return -1;
+    }
+  }));
+}
+function printable(e) {
+  return e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+}
+var CHECK = h(
+  "svg",
+  { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
+  h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
+);
+var DOT = h(
+  "svg",
+  { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true, focusable: "false" },
+  h("circle", { cx: 8, cy: 8, r: 3.5, fill: "currentColor" })
+);
+function isRow(it) {
+  return !!it && !("separator" in it) && !("group" in it);
+}
+var Menu = R19.forwardRef(function Menu2(p, ref) {
+  const g = useGallium();
   const items = p.items || [];
-  const [open, setOpen] = R15.useState(false);
-  const [active, setActive] = R15.useState(-1);
+  const ctrl = p.open !== void 0;
+  const st = R19.useState(!!p.defaultOpen);
+  const open = ctrl ? !!p.open : st[0];
+  const [active, setActive] = R19.useState(-1);
   const baseId = useIdSafe("ga-menu");
-  const wrap = R15.useRef(null), trig = R15.useRef(null), host = R15.useRef(null), cvs = R15.useRef(null);
-  const rows = R15.useRef([]), picking = R15.useRef(0);
+  const wrap = R19.useRef(null), trig = R19.useRef(null), host = R19.useRef(null), cvs = R19.useRef(null);
+  const rows = R19.useRef([]), picking = R19.useRef(0), pending = R19.useRef(null);
+  const ta = useTypeahead();
   const M = useConst(() => {
     const M2 = {
       bleed: 12,
@@ -1984,24 +2769,30 @@ function Menu(p) {
         M2.grow.t = 1;
         M2.wake && M2.wake();
       },
+      onResize: () => {
+        if (M2.idx >= 0) M2.aim(M2.idx, true);
+      },
       step: (dt, now) => {
         const a = M2.top.step(dt), b = M2.bot.step(dt), c = M2.grow.step(dt), d = ripplesAlive(M2.rip, now);
         return a || b || c || d;
       },
       scene: (w, hh, B) => {
-        const g = Math.max(0, M2.grow.x);
-        if (g < 0.02) return { prims: [] };
-        const t = Math.min(M2.top.x, M2.bot.x), b = Math.max(M2.top.x, M2.bot.x), cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(g, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * g);
-        const rest = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
-        return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7 };
+        const gr = Math.max(0, M2.grow.x);
+        if (gr < 0.02) return { prims: [] };
+        const t = Math.min(M2.top.x, M2.bot.x), b = Math.max(M2.top.x, M2.bot.x), cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
+        const rest2 = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest2 / Math.max(hy, 1)));
+        return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M2.alloy };
       }
     };
     return M2;
   });
+  M.alloy = p.alloy || g.alloy;
+  const placed = usePlacement(open, trig, host, { side: p.side || "bottom", align: p.align === "end" ? "end" : "start", gap: 10 });
   useIsoLayoutEffect(() => {
     if (!open) {
       M.idx = -1;
       M.grow.snap(0);
+      if (active !== -1) setActive(-1);
       return;
     }
     if (M.idx !== active) {
@@ -2010,26 +2801,49 @@ function Menu(p) {
       M.aim(active, first);
     }
   });
-  R15.useEffect(() => {
+  function setOpen(v) {
+    if (v === open) return;
+    if (!ctrl) st[1](v);
+    p.onOpenChange && p.onOpenChange(v);
+  }
+  R19.useEffect(() => {
     if (!open) return;
     function onDoc(e) {
-      if (wrap.current && !wrap.current.contains(e.target)) setOpen(false);
+      if (!wrap.current || wrap.current.contains(e.target)) return;
+      if (picking.current) {
+        clearTimeout(picking.current);
+        picking.current = 0;
+        const f = pending.current;
+        pending.current = null;
+        close(false);
+        if (f) f();
+        return;
+      }
+      close(false);
     }
     document.addEventListener("pointerdown", onDoc);
     return () => {
       document.removeEventListener("pointerdown", onDoc);
     };
-  }, [open]);
-  R15.useEffect(() => {
+  });
+  R19.useEffect(() => {
     if (open && active >= 0 && rows.current[active]) rows.current[active].focus();
   }, [open, active]);
-  R15.useEffect(() => () => {
+  R19.useEffect(() => () => {
     clearTimeout(picking.current);
   }, []);
-  const live = useMetal(host, cvs, M);
+  R19.useEffect(() => {
+    if (open || !picking.current) return;
+    clearTimeout(picking.current);
+    picking.current = 0;
+    const f = pending.current;
+    pending.current = null;
+    if (f) f();
+  }, [open]);
+  const live = useMetal(host, cvs, M, [M.alloy]);
   function enabled(i) {
     const it = items[i];
-    return !!it && !it.separator && !it.disabled;
+    return isRow(it) && !it.disabled;
   }
   function move(from, d) {
     const n = items.length;
@@ -2039,6 +2853,9 @@ function Menu(p) {
     }
     return enabled(from) ? from : -1;
   }
+  function trigEl() {
+    return trig.current && trig.current.querySelector("[aria-haspopup]");
+  }
   function openWith(i) {
     setOpen(true);
     setActive(i);
@@ -2046,22 +2863,43 @@ function Menu(p) {
   function close(refocus) {
     setOpen(false);
     setActive(-1);
-    const b = refocus && trig.current && trig.current.querySelector("button");
+    const b = refocus && trigEl();
     if (b) b.focus();
   }
   function pick(i) {
     if (!enabled(i) || picking.current) return;
+    const it = items[i];
     const el = rows.current[i];
     if (el) {
       addRipple(M.rip, M.bleed + el.offsetLeft + el.offsetWidth / 2, M.bleed + el.offsetTop + el.offsetHeight / 2, 1.6);
       M.wake && M.wake();
     }
-    const it = items[i];
+    const checkable = it.type === "checkbox" || it.type === "radio";
+    const fire = () => {
+      if (it.type === "checkbox") it.onCheckedChange && it.onCheckedChange(!it.checked);
+      else if (it.type === "radio" && !it.checked) it.onCheckedChange && it.onCheckedChange(true);
+      it.onSelect && it.onSelect();
+    };
+    if (!(it.closeOnSelect != null ? it.closeOnSelect : !checkable)) {
+      fire();
+      return;
+    }
+    pending.current = fire;
     picking.current = setTimeout(() => {
       picking.current = 0;
+      pending.current = null;
       close(true);
-      it.onSelect && it.onSelect();
+      fire();
     }, RM ? 0 : 140);
+  }
+  function texts() {
+    return items.map((it, i) => {
+      if (!isRow(it)) return "";
+      if (it.textValue != null) return it.textValue;
+      if (typeof it.label === "string" || typeof it.label === "number") return String(it.label);
+      const el = rows.current[i], lab = el && el.querySelector(".ga-menu__label");
+      return lab && lab.textContent || "";
+    });
   }
   function onTrigKey(e) {
     if (e.key === "Escape" && open) {
@@ -2074,6 +2912,10 @@ function Menu(p) {
       e.preventDefault();
       openWith(move(0, -1));
     }
+  }
+  function onTrigClick() {
+    if (open) close(false);
+    else openWith(-1);
   }
   function onMenuKey(e) {
     if (e.key === "ArrowDown") {
@@ -2093,42 +2935,35 @@ function Menu(p) {
       close(true);
     } else if (e.key === "Tab") {
       close(false);
-    } else if (e.key === "Enter" || e.key === " ") {
+    } else if (e.key === "Enter" || e.key === " " && !ta.typing()) {
       e.preventDefault();
       pick(active);
+    } else if (printable(e)) {
+      e.preventDefault();
+      const i = ta.match(e.key, texts(), active, enabled);
+      if (i >= 0) setActive(i);
     }
   }
-  const trigger = h(Button, {
-    variant: p.variant || "liquid",
-    size: p.size,
-    "aria-haspopup": "menu",
-    "aria-expanded": open,
-    "aria-controls": baseId,
-    onClick: () => {
-      if (open) close(false);
-      else openWith(-1);
-    },
-    onKeyDown: onTrigKey
-  }, p.label);
-  return h(
-    "div",
-    { ref: wrap, className: cx("ga-menu", p.align === "end" && "ga-menu--end", p.className) },
-    h("span", { ref: trig, className: "ga-menu__trigger" }, trigger),
-    h("div", {
-      ref: host,
-      id: baseId,
-      role: "menu",
-      "aria-label": typeof p.label === "string" ? p.label : p["aria-label"],
-      hidden: !open,
-      className: cx("ga-menu__panel", !live && "ga-flat"),
-      onKeyDown: onMenuKey
-    }, metalCanvas(cvs), items.map((it, i) => {
-      if (it.separator) return h("div", { key: "sep" + i, role: "separator", className: "ga-menu__sep" });
-      return h("div", {
+  const own = p.trigger;
+  const trigId = own && own.props && own.props.id || baseId + "-trigger";
+  const aria = { id: trigId, "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": baseId };
+  const trigger = own ? R19.cloneElement(own, Object.assign({}, aria, { onClick: chain(onTrigClick, own.props.onClick), onKeyDown: chain(onTrigKey, own.props.onKeyDown) })) : h(Button, Object.assign({ variant: p.variant || "liquid", size: p.size || g.size, onClick: onTrigClick, onKeyDown: onTrigKey }, aria), p.label);
+  const named = p["aria-label"] || (typeof p.label === "string" ? p.label : void 0);
+  const checks = items.some((it) => isRow(it) && (it.type === "checkbox" || it.type === "radio"));
+  function row(it, i) {
+    const role = it.type === "checkbox" ? "menuitemcheckbox" : it.type === "radio" ? "menuitemradio" : "menuitem";
+    const checkable = role !== "menuitem";
+    return h(
+      "div",
+      {
         key: i,
-        role: "menuitem",
+        id: baseId + "-i" + i,
+        role,
         tabIndex: -1,
         "aria-disabled": it.disabled || void 0,
+        "aria-checked": checkable ? !!it.checked : void 0,
+        "data-state": checkable ? it.checked ? "checked" : "unchecked" : void 0,
+        "data-disabled": it.disabled ? "" : void 0,
         ref: (el) => {
           rows.current[i] = el;
         },
@@ -2139,99 +2974,2735 @@ function Menu(p) {
         onClick: () => {
           pick(i);
         }
-      }, h("span", null, it.label), it.hint ? h("span", { className: "ga-menu__hint" }, it.hint) : null);
-    }))
+      },
+      checks ? h("span", { className: "ga-menu__check", "aria-hidden": true }, it.checked ? it.type === "radio" ? DOT : it.type === "checkbox" ? CHECK : null : null) : null,
+      it.icon ? h("span", { className: "ga-menu__icon", "aria-hidden": true }, it.icon) : null,
+      h("span", { className: "ga-menu__label" }, it.label),
+      it.hint ? h("span", { className: "ga-menu__hint" }, it.hint) : null
+    );
+  }
+  const body = [];
+  let grp = null;
+  const flush = () => {
+    if (!grp) return;
+    body.push(h(
+      "div",
+      { key: grp.id, role: "group", "aria-labelledby": grp.id, className: "ga-menu__groupbox" },
+      h("div", { id: grp.id, className: "ga-menu__group", "aria-hidden": true }, grp.label),
+      grp.kids
+    ));
+    grp = null;
+  };
+  items.forEach((it, i) => {
+    if ("separator" in it) {
+      flush();
+      body.push(h("div", { key: "sep" + i, role: "separator", className: "ga-menu__sep" }));
+    } else if ("group" in it) {
+      flush();
+      grp = { id: baseId + "-g" + i, label: it.group, kids: [] };
+    } else {
+      const r = row(it, i);
+      if (grp) grp.kids.push(r);
+      else body.push(r);
+    }
+  });
+  flush();
+  const fork = useForkRef(wrap, ref);
+  const rest = omit(p, ["label", "trigger", "items", "variant", "size", "align", "side", "open", "defaultOpen", "onOpenChange", "alloy", "className", "aria-label"]);
+  return h(
+    "div",
+    Object.assign(rest, { ref: fork, className: cx("ga-menu", p.className), "data-state": open ? "open" : "closed" }),
+    h("span", { ref: trig, className: "ga-menu__trigger" }, trigger),
+    h("div", {
+      ref: host,
+      id: baseId,
+      role: "menu",
+      "aria-label": named,
+      "aria-labelledby": named ? void 0 : trigId,
+      hidden: !open,
+      "data-state": open ? "open" : "closed",
+      "data-side": placed.side,
+      className: cx("ga-menu__panel", !live && "ga-flat"),
+      onKeyDown: onMenuKey
+    }, metalCanvas(cvs), body)
   );
-}
+});
 
 // src/components/Tooltip.ts
-import * as React16 from "react";
-var R16 = React16;
-function Tooltip(p) {
-  const st = R16.useState(false), open = p.open != null ? !!p.open : st[0], setOpen = st[1];
+import * as React20 from "react";
+var R20 = React20;
+var WARM_MS = 500;
+var warmth = { open: 0, closedAt: -Infinity, current: null };
+function warm() {
+  return warmth.open > 0 || Date.now() - warmth.closedAt < WARM_MS;
+}
+var GAP = 14;
+var Tooltip = R20.forwardRef(function Tooltip2(p, ref) {
+  const st = R20.useState(false);
+  const open = !p.disabled && (p.open != null ? !!p.open : st[0]);
+  const pr = useLatest(p), openRef = useLatest(open);
   const id = useIdSafe("ga-tip") + "-tip";
-  const host = R16.useRef(null), cvs = R16.useRef(null), timer = R16.useRef(0);
+  const wrap = R20.useRef(null), host = R20.useRef(null), cvs = R20.useRef(null);
+  const arrowEl = R20.useRef(null), timer = R20.useRef(0);
+  const byUser = R20.useRef(false), counted = R20.useRef(false), pressed = R20.useRef(false);
+  const fork = useForkRef(wrap, ref);
+  const placed = usePlacement(open, wrap, host, { side: p.side || "top", align: p.align || "center", gap: GAP, arrow: arrowEl });
   const M = useConst(() => {
     const M2 = {
       bleed: 16,
       seed: nextSeed() * 1.9 % 37,
       spread: new Spring(0, 220, 0.5),
-      open: false,
+      side: "top",
+      arrow: null,
       step: (dt) => M2.spread.step(dt),
       scene: (w, hh, B) => {
         const e = Math.max(0, M2.spread.x), e1 = Math.min(e, 1), r0 = 5 * Math.min(1, e * 6);
         if (r0 < 0.3) return { prims: [] };
-        const cx0 = B + w / 2, by = B + hh, cy0 = by - r0 - (hh / 2 - r0) * e1;
+        const s = M2.side, along = s === "top" || s === "bottom", len2 = along ? w : hh;
+        const lo = Math.min(len2 / 2, 16), a = M2.arrow == null ? len2 / 2 : Math.max(lo, Math.min(len2 - lo, M2.arrow));
+        const sx = along ? a : s === "left" ? w - r0 : r0, sy = along ? s === "top" ? hh - r0 : r0 : a;
+        const cx0 = B + sx + (w / 2 - sx) * e1, cy0 = B + sy + (hh / 2 - sy) * e1;
         const hx = r0 + (w / 2 - r0) * e, hy = r0 + (hh / 2 - r0) * Math.min(e, 1.05);
-        const tail = 3.4 * e1;
         const prims = [[0, cx0, cy0, hx, hy, hy, 0.9, 8, 0, 0, 0, 0]];
-        if (tail > 0.5) prims.push([1, cx0, by + 6, cx0, by + 6, tail, 1, tail, 0, 0, 0, 0]);
+        const tail = 3.4 * e1;
+        if (tail > 0.5) {
+          const tx = B + (along ? a : s === "left" ? w + 6 : -6), ty = B + (along ? s === "top" ? hh + 6 : -6 : a);
+          prims.push([1, tx, ty, tx, ty, tail, 1, tail, 0, 0, 0, 0]);
+        }
         return { prims, k: 5, seed: M2.seed, center: [cx0, cy0], shadow: 0.7 };
       }
     };
     return M2;
   });
-  if (M.open !== open) {
-    M.open = open;
+  const live = useMetal(host, cvs, M);
+  const me = useConst(() => ({ close: () => {
+  } }));
+  function request(v) {
+    clearTimeout(timer.current);
+    if (v === openRef.current) return;
+    if (pr.current.open == null) {
+      st[1](v);
+      openRef.current = v;
+    }
+    pr.current.onOpenChange && pr.current.onOpenChange(v);
+  }
+  me.close = () => {
+    request(false);
+  };
+  function showNow() {
+    if (pr.current.disabled) return;
+    byUser.current = true;
+    request(true);
+  }
+  function showSoon() {
+    if (pr.current.disabled) return;
+    clearTimeout(timer.current);
+    const d = pr.current.delay == null ? 350 : pr.current.delay;
+    if (d <= 0 || warm()) showNow();
+    else timer.current = setTimeout(showNow, d);
+  }
+  function hideSoon() {
+    clearTimeout(timer.current);
+    const d = pr.current.closeDelay || 0;
+    if (d > 0 && openRef.current) timer.current = setTimeout(() => {
+      request(false);
+    }, d);
+    else request(false);
+  }
+  useIsoLayoutEffect(() => {
     M.spread.t = open ? 1 : 0;
     M.wake && M.wake();
-  }
-  const live = useMetal(host, cvs, M);
-  function show() {
+    if (open && byUser.current && !counted.current) {
+      counted.current = true;
+      warmth.open++;
+      if (warmth.current && warmth.current !== me) warmth.current.close();
+      warmth.current = me;
+    }
+    if (!open) {
+      byUser.current = false;
+      if (counted.current) {
+        counted.current = false;
+        warmth.open--;
+        warmth.closedAt = Date.now();
+      }
+      if (warmth.current === me) warmth.current = null;
+    }
+  }, [open]);
+  useIsoLayoutEffect(() => {
+    M.side = placed.side;
+    M.arrow = placed.arrow == null ? null : placed.arrow;
+    M.wake && M.wake();
+  }, [placed.side, placed.arrow]);
+  R20.useEffect(() => () => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setOpen(true);
-    }, p.delay == null ? 350 : p.delay);
-  }
-  function hide() {
-    clearTimeout(timer.current);
-    setOpen(false);
-  }
-  R16.useEffect(() => () => {
-    clearTimeout(timer.current);
+    if (counted.current) {
+      warmth.open--;
+      warmth.closedAt = Date.now();
+    }
+    if (warmth.current === me) warmth.current = null;
   }, []);
-  const child = R16.Children.only(p.children);
+  R20.useEffect(() => {
+    if (!open) return;
+    function onKey(e) {
+      if (e.key === "Escape") request(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  R20.useEffect(() => {
+    if (p.disabled) clearTimeout(timer.current);
+  }, [p.disabled]);
+  const child = R20.Children.only(p.children);
   const own = child.props && child.props["aria-describedby"];
-  const anchor = R16.cloneElement(child, { "aria-describedby": own ? own + " " + id : id });
+  const anchor = p.disabled ? child : R20.cloneElement(child, { "aria-describedby": own ? own + " " + id : id });
+  const state = open ? "open" : "closed";
+  const rest = omit(p, [
+    "content",
+    "children",
+    "delay",
+    "closeDelay",
+    "open",
+    "onOpenChange",
+    "disabled",
+    "side",
+    "align",
+    "className",
+    "onPointerEnter",
+    "onPointerLeave",
+    "onPointerDown",
+    "onFocus",
+    "onBlur"
+  ]);
   return h(
     "span",
-    {
+    Object.assign(rest, {
+      ref: fork,
       className: cx("ga-tipwrap", p.className),
-      onPointerEnter: show,
-      onPointerLeave: hide,
-      onFocus: show,
-      onBlur: hide,
-      onKeyDown: (e) => {
-        if (e.key === "Escape") hide();
-      }
-    },
+      "data-state": state,
+      "data-disabled": p.disabled ? "" : void 0,
+      onPointerEnter: chain((e) => {
+        if (hoverPointer(e)) showSoon();
+      }, p.onPointerEnter),
+      onPointerLeave: chain((e) => {
+        if (hoverPointer(e)) hideSoon();
+      }, p.onPointerLeave),
+      // A press on the anchor hides the tip, and the focus that follows it does not reopen it (keyboard focus does).
+      onPointerDown: chain((e) => {
+        if (host.current && host.current.contains(e.target)) return;
+        pressed.current = true;
+        request(false);
+        const end = () => {
+          setTimeout(() => {
+            pressed.current = false;
+          }, 0);
+          document.removeEventListener("pointerup", end, true);
+          document.removeEventListener("pointercancel", end, true);
+        };
+        document.addEventListener("pointerup", end, true);
+        document.addEventListener("pointercancel", end, true);
+      }, p.onPointerDown),
+      onFocus: chain(() => {
+        if (!pressed.current) showNow();
+      }, p.onFocus),
+      onBlur: chain(() => {
+        pressed.current = false;
+        request(false);
+      }, p.onBlur)
+    }),
     anchor,
     h(
       "span",
-      { ref: host, id, role: "tooltip", className: cx("ga-tip", open && "is-open", !live && "ga-flat") },
+      {
+        ref: host,
+        id,
+        role: "tooltip",
+        className: cx("ga-tip", open && "is-open", !live && "ga-flat"),
+        "data-state": state,
+        "data-side": placed.side,
+        "data-align": placed.align
+      },
       metalCanvas(cvs),
+      h("span", { ref: arrowEl, className: "ga-tip__arrow", "aria-hidden": true }),
       h("span", { className: "ga-tip__text" }, p.content)
     )
   );
+});
+
+// src/components/Popover.ts
+import * as React21 from "react";
+var R21 = React21;
+var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+var Popover = R21.forwardRef(function Popover2(p, ref) {
+  const g = useGallium();
+  const st = R21.useState(!!p.defaultOpen);
+  const open = p.open !== void 0 ? !!p.open : st[0];
+  const [shown, setShown] = R21.useState(open);
+  const vis = open || shown;
+  const pr = useLatest(p), openRef = useLatest(open), alloy = useLatest(p.alloy || g.alloy);
+  const baseId = useIdSafe("ga-pop"), panelId = p.id || baseId + "-panel", titleId = baseId + "-title";
+  const trig = R21.useRef(null), host = R21.useRef(null), cvs = R21.useRef(null);
+  const arrowEl = R21.useRef(null), wasOpen = R21.useRef(open);
+  const child = p.trigger;
+  const trigFork = useForkRef(trig, child.ref);
+  const fork = useForkRef(host, ref);
+  const placed = usePlacement(vis, trig, host, { side: p.side || "bottom", align: p.align || "center", gap: p.gap == null ? 16 : p.gap, arrow: arrowEl });
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 30,
+      seed: nextSeed() * 4.7 % 53,
+      side: "bottom",
+      arrow: null,
+      closing: false,
+      grow: new Spring(0, 260, 0.42),
+      floorEl: () => host.current,
+      pending: () => M2.closing,
+      step: (dt) => {
+        const a = M2.grow.step(dt);
+        if (M2.closing && !a && M2.grow.x <= 1e-3) {
+          M2.closing = false;
+          setTimeout(() => {
+            if (!openRef.current) setShown(false);
+          }, 0);
+        }
+        return a;
+      },
+      scene: (w, hh, B) => {
+        const gr = Math.max(0, M2.grow.x), g1 = Math.min(gr, 1);
+        if (gr < 0.02) return { prims: [] };
+        const s = M2.side, along2 = s === "top" || s === "bottom", len2 = along2 ? w : hh;
+        const lo = Math.min(len2 / 2, 26), a = M2.arrow == null ? len2 / 2 : Math.max(lo, Math.min(len2 - lo, M2.arrow));
+        const nx = s === "left" ? 1 : s === "right" ? -1 : 0, ny = s === "top" ? 1 : s === "bottom" ? -1 : 0;
+        const ex = B + (along2 ? a : s === "left" ? w : 0), ey = B + (along2 ? s === "top" ? hh : 0 : a);
+        const run = 5 + 4 * g1, thick = 0.6 + 2.4 * g1;
+        const lens = [0, ex, ey, along2 ? run : thick, along2 ? thick : run, thick, 0.6, thick, 0, 0, 0, 0];
+        const out = 2.5 + 6.5 * gr, r = 5 * Math.min(1, gr * 1.3), bx = ex + nx * out, by = ey + ny * out;
+        return {
+          prims: [lens, [1, bx, by, bx, by, r, 1, r, 0, 0, 0, 0]],
+          k: 6,
+          seed: M2.seed,
+          center: [bx, by],
+          shadow: 0.6,
+          small: true,
+          tint: 0.35,
+          alloy: alloy.current
+        };
+      }
+    };
+    return M2;
+  });
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  function request(v) {
+    if (v === openRef.current) return;
+    if (pr.current.open === void 0) {
+      st[1](v);
+      openRef.current = v;
+    }
+    pr.current.onOpenChange && pr.current.onOpenChange(v);
+  }
+  useIsoLayoutEffect(() => {
+    const el = host.current;
+    if (open) {
+      M.closing = false;
+      if (!shown) setShown(true);
+      if (el) el.removeAttribute("inert");
+      M.grow.t = 1;
+      M.wake && M.wake();
+    } else if (shown) {
+      if (el && trig.current && el.contains(document.activeElement)) trig.current.focus({ preventScroll: true });
+      if (el) el.setAttribute("inert", "");
+      M.closing = true;
+      M.grow.t = 0;
+      M.wake && M.wake();
+    }
+  }, [open]);
+  R21.useEffect(() => {
+    if (!open && shown && !animating(live)) {
+      M.closing = false;
+      M.grow.snap(0);
+      setShown(false);
+    }
+  }, [open, shown, live]);
+  useIsoLayoutEffect(() => {
+    M.side = placed.side;
+    M.arrow = placed.arrow == null ? null : placed.arrow;
+    M.wake && M.wake();
+  }, [placed.side, placed.arrow]);
+  R21.useEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = open;
+    const el = host.current;
+    if (!open || was || !el) return;
+    const cands = Array.prototype.slice.call(el.querySelectorAll(FOCUSABLE));
+    for (const c of cands) {
+      if (c.disabled) continue;
+      c.focus({ preventScroll: true });
+      if (document.activeElement === c) return;
+    }
+    el.focus({ preventScroll: true });
+  }, [open]);
+  R21.useEffect(() => {
+    if (!open) return;
+    function onDown(e) {
+      const t = e.target;
+      if (host.current && host.current.contains(t) || trig.current && trig.current.contains(t)) return;
+      request(false);
+    }
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+  function onKey(e) {
+    if (e.key === "Escape" && openRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      request(false);
+    }
+  }
+  function onBlur(e) {
+    const to = e.relatedTarget;
+    if (!to || host.current && host.current.contains(to) || trig.current && trig.current.contains(to)) return;
+    request(false);
+  }
+  const tp = child && child.props || {};
+  const state = open ? "open" : "closed";
+  const trigger = R21.cloneElement(child, {
+    ref: trigFork,
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": panelId,
+    "data-state": state,
+    onClick: chain(() => {
+      request(!openRef.current);
+    }, tp.onClick),
+    onKeyDown: chain(onKey, tp.onKeyDown),
+    onBlur: chain(onBlur, tp.onBlur)
+  });
+  const along = placed.side === "top" || placed.side === "bottom";
+  const arrowStyle = placed.arrow == null ? void 0 : along ? { left: placed.arrow } : { top: placed.arrow };
+  const rest = omit(p, [
+    "trigger",
+    "children",
+    "title",
+    "open",
+    "defaultOpen",
+    "onOpenChange",
+    "side",
+    "align",
+    "gap",
+    "showClose",
+    "alloy",
+    "className",
+    "id",
+    "onKeyDown",
+    "onBlur"
+  ]);
+  return h(
+    R21.Fragment,
+    null,
+    trigger,
+    h(
+      "div",
+      Object.assign(rest, {
+        ref: fork,
+        id: panelId,
+        role: "dialog",
+        tabIndex: -1,
+        hidden: !vis,
+        "aria-labelledby": p.title ? titleId : p["aria-labelledby"],
+        "aria-label": p.title ? void 0 : p["aria-label"],
+        "data-state": state,
+        "data-side": placed.side,
+        "data-align": placed.align,
+        className: cx("ga-popover", !live && "ga-flat", p.className),
+        onKeyDown: chain(onKey, p.onKeyDown),
+        onBlur: chain(onBlur, p.onBlur)
+      }),
+      metalCanvas(cvs),
+      h("span", { ref: arrowEl, className: "ga-popover__arrow", "aria-hidden": true, style: arrowStyle }),
+      h(
+        "div",
+        { className: cx("ga-popover__surface", p.showClose && "has-close") },
+        p.title ? h("h2", { id: titleId, className: "ga-popover__title" }, p.title) : null,
+        h("div", { className: "ga-popover__content" }, p.children),
+        p.showClose ? h(
+          "button",
+          { type: "button", className: "ga-popover__close", "aria-label": g.strings.close, onClick: () => {
+            request(false);
+          } },
+          h(
+            "svg",
+            { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
+            h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
+          )
+        ) : null
+      )
+    )
+  );
+});
+
+// src/components/Select.ts
+import * as React22 from "react";
+var R22 = React22;
+var CHEVRON = h(
+  "svg",
+  { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", "aria-hidden": true, focusable: "false" },
+  h("path", { d: "M5.5 8l4.5 4.5L14.5 8", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+);
+var CHECK2 = h(
+  "svg",
+  { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
+  h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
+);
+var Select = R22.forwardRef(function Select2(p, ref) {
+  const g = useGallium();
+  const opts = normOpts(p.options);
+  const ctrl = p.value !== void 0;
+  const st = R22.useState(p.defaultValue);
+  const ctrlRef = useLatest(ctrl);
+  const val = ctrl ? p.value : st[0];
+  const sel = opts.findIndex((o) => o.value === val);
+  const [open, setOpenState] = R22.useState(false);
+  const [active, setActive] = R22.useState(-1);
+  const auto = useIdSafe("ga-sel");
+  const id = auto + "-trigger", labelId = auto + "-label", listId = auto + "-list", noteId = auto + "-note";
+  const note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const root = R22.useRef(null), btn = R22.useRef(null), host = R22.useRef(null);
+  const cvs = R22.useRef(null), list2 = R22.useRef(null), rows = R22.useRef([]);
+  const ta = useTypeahead();
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 12,
+      rip: [],
+      seed: nextSeed() * 3.1 % 53,
+      idx: -1,
+      top: new Spring(0, LEAD[0], LEAD[1]),
+      bot: new Spring(0, TRAIL[0], TRAIL[1]),
+      grow: new Spring(0, 300, 0.45),
+      x0: 6,
+      x1: 100,
+      v0: 0,
+      v1: 1e5,
+      floorEl: () => host.current,
+      aim: (i, snap) => {
+        const el = rows.current[i], sc = list2.current;
+        if (!el || !sc) {
+          M2.grow.t = 0;
+          M2.wake && M2.wake();
+          return;
+        }
+        const off = sc.offsetTop - sc.scrollTop, t = off + el.offsetTop, b = t + el.offsetHeight;
+        M2.v0 = sc.offsetTop;
+        M2.v1 = sc.offsetTop + (sc.clientHeight || 1e5);
+        M2.x0 = sc.offsetLeft + el.offsetLeft;
+        M2.x1 = M2.x0 + el.offsetWidth;
+        if (snap || M2.grow.x < 0.05) {
+          M2.top.snap(t);
+          M2.bot.snap(b);
+        } else if (t > M2.top.t) {
+          M2.bot.set(LEAD[0], LEAD[1]);
+          M2.top.set(TRAIL[0], TRAIL[1]);
+          M2.top.t = t;
+          M2.bot.t = b;
+        } else {
+          M2.top.set(LEAD[0], LEAD[1]);
+          M2.bot.set(TRAIL[0], TRAIL[1]);
+          M2.top.t = t;
+          M2.bot.t = b;
+        }
+        M2.grow.t = 1;
+        M2.wake && M2.wake();
+      },
+      onResize: () => {
+        if (M2.idx >= 0) M2.aim(M2.idx, true);
+      },
+      step: (dt, now) => {
+        const a = M2.top.step(dt), b = M2.bot.step(dt), c = M2.grow.step(dt), d = ripplesAlive(M2.rip, now);
+        return a || b || c || d;
+      },
+      scene: (w, hh, B) => {
+        const gr = Math.max(0, M2.grow.x);
+        const t = Math.max(M2.v0, Math.min(M2.top.x, M2.bot.x)), b = Math.min(M2.v1, Math.max(M2.top.x, M2.bot.x));
+        if (gr < 0.02 || b - t < 4) return { prims: [] };
+        const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
+        const rest2 = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest2 / Math.max(hy, 1)));
+        return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M2.alloy };
+      }
+    };
+    return M2;
+  });
+  M.alloy = p.alloy || g.alloy;
+  const placed = usePlacement(open, btn, host, { side: p.side || "bottom", align: "start", gap: 6, matchWidth: true, fitHeight: true });
+  useIsoLayoutEffect(() => {
+    if (!open) {
+      M.idx = -1;
+      M.grow.snap(0);
+      return;
+    }
+    const sc = list2.current, el = rows.current[active];
+    if (sc && el) {
+      if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
+      else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
+    }
+    if (M.idx !== active) {
+      const first2 = M.idx < 0;
+      M.idx = active;
+      M.aim(active, first2);
+    }
+  });
+  R22.useEffect(() => {
+    if (!open) return;
+    function onDoc(e) {
+      if (root.current && !root.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onDoc);
+    return () => {
+      document.removeEventListener("pointerdown", onDoc);
+    };
+  }, [open]);
+  const live = useMetal(host, cvs, M, [M.alloy]);
+  R22.useEffect(() => {
+    if (p.disabled && open) setOpen(false);
+  }, [p.disabled]);
+  const nat = R22.useRef(null), dflt = useLatest(p.defaultValue), bump = R22.useState(0)[1];
+  useFormReset(nat, () => {
+    if (!ctrlRef.current) st[1](dflt.current);
+    bump((n) => n + 1);
+  }, [p.form, p.name, p.required]);
+  function ok(i) {
+    return !!opts[i] && !opts[i].disabled;
+  }
+  function step(from, d) {
+    for (let i = from + d; i >= 0 && i < opts.length; i += d) if (ok(i)) return i;
+    return ok(from) ? from : -1;
+  }
+  const first = () => step(-1, 1), last = () => step(opts.length, -1);
+  function setOpen(v, at) {
+    setOpenState(v);
+    setActive(v ? at == null ? -1 : at : -1);
+  }
+  function commit(i) {
+    if (p.disabled || !ok(i)) return;
+    const v = opts[i].value;
+    if (v !== val) {
+      if (!ctrl) st[1](v);
+      p.onChange && p.onChange(v);
+    }
+  }
+  function choose(i) {
+    const el = rows.current[i];
+    if (el && list2.current) {
+      const sc = list2.current;
+      addRipple(M.rip, M.bleed + sc.offsetLeft + el.offsetLeft + el.offsetWidth / 2, M.bleed + sc.offsetTop - sc.scrollTop + el.offsetTop + el.offsetHeight / 2, 1.6);
+      M.wake && M.wake();
+    }
+    commit(i);
+    setOpen(false);
+  }
+  function texts() {
+    return opts.map((o, i) => {
+      if (o.textValue != null) return o.textValue;
+      if (typeof o.label === "string" || typeof o.label === "number") return String(o.label);
+      const el = rows.current[i], lab = el && el.querySelector(".ga-select__label");
+      return lab && lab.textContent || o.value;
+    });
+  }
+  function onKey(e) {
+    if (p.disabled) return;
+    const k = e.key;
+    if (!open) {
+      if (k === "ArrowDown" || k === "ArrowUp" || k === "Enter" || k === " " && !ta.typing()) {
+        e.preventDefault();
+        setOpen(true, ok(sel) ? sel : first());
+      } else if (k === "Home") {
+        e.preventDefault();
+        setOpen(true, first());
+      } else if (k === "End") {
+        e.preventDefault();
+        setOpen(true, last());
+      } else if (printable(e)) {
+        e.preventDefault();
+        const i = ta.match(k, texts(), sel, ok);
+        if (i >= 0) commit(i);
+      }
+      return;
+    }
+    if (k === "ArrowDown") {
+      e.preventDefault();
+      setActive(step(active, 1));
+    } else if (k === "ArrowUp" && e.altKey) {
+      e.preventDefault();
+      choose(active);
+    } else if (k === "ArrowUp") {
+      e.preventDefault();
+      setActive(active < 0 ? last() : step(active, -1));
+    } else if (k === "Home") {
+      e.preventDefault();
+      setActive(first());
+    } else if (k === "End") {
+      e.preventDefault();
+      setActive(last());
+    } else if (k === "PageDown") {
+      e.preventDefault();
+      let i = active;
+      for (let n = 0; n < 10; n++) i = step(i, 1);
+      setActive(i);
+    } else if (k === "PageUp") {
+      e.preventDefault();
+      let i = active;
+      for (let n = 0; n < 10; n++) i = step(i, -1);
+      setActive(i);
+    } else if (k === "Enter" || k === " " && !ta.typing()) {
+      e.preventDefault();
+      choose(active);
+    } else if (k === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    } else if (k === "Tab") {
+      commit(active);
+      setOpen(false);
+    } else if (printable(e)) {
+      e.preventDefault();
+      const i = ta.match(k, texts(), active, ok);
+      if (i >= 0) setActive(i);
+    }
+  }
+  const fork = useForkRef(btn, ref);
+  const size2 = p.size || (g.size === "sm" ? "sm" : "md");
+  const shown = sel >= 0 ? opts[sel] : null;
+  const rest = omit(p, [
+    "options",
+    "value",
+    "defaultValue",
+    "onChange",
+    "label",
+    "hint",
+    "error",
+    "placeholder",
+    "disabled",
+    "size",
+    "side",
+    "alloy",
+    "name",
+    "form",
+    "required",
+    "invalid",
+    "className"
+  ]);
+  const native = p.name || p.required ? h("select", {
+    ref: nat,
+    className: "ga-select__native",
+    "aria-hidden": true,
+    tabIndex: -1,
+    name: p.name,
+    form: p.form,
+    required: p.required,
+    disabled: p.disabled,
+    value: shown ? shown.value : "",
+    onChange: (e) => {
+      const i = opts.findIndex((o) => o.value === e.target.value);
+      if (i >= 0) commit(i);
+    },
+    onFocus: () => {
+      btn.current && btn.current.focus();
+    }
+  }, h("option", { value: "" }), opts.map((o) => h("option", { key: o.value, value: o.value, disabled: o.disabled }, o.textValue || (typeof o.label === "string" ? o.label : o.value)))) : null;
+  return h(
+    "div",
+    Object.assign(rest, {
+      ref: root,
+      className: cx("ga-field", "ga-select", size2 === "sm" && "ga-select--sm", bad && "is-error", p.disabled && "is-disabled", open && "is-open", p.className),
+      "data-state": open ? "open" : "closed",
+      "data-disabled": p.disabled ? "" : void 0,
+      "data-invalid": bad ? "" : void 0
+    }),
+    h("label", {
+      id: labelId,
+      htmlFor: id,
+      className: "ga-field__label",
+      // Like a native select's label: a click focuses the control without opening it.
+      onClick: (e) => {
+        e.preventDefault();
+        if (!p.disabled && btn.current) btn.current.focus();
+      }
+    }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+    h(
+      "div",
+      { className: "ga-select__anchor" },
+      h(
+        "button",
+        {
+          ref: fork,
+          id,
+          type: "button",
+          role: "combobox",
+          disabled: p.disabled,
+          "aria-haspopup": "listbox",
+          "aria-expanded": open,
+          "aria-controls": listId,
+          "aria-labelledby": labelId,
+          "aria-activedescendant": open && active >= 0 ? auto + "-opt" + active : void 0,
+          "aria-describedby": note ? noteId : void 0,
+          "aria-invalid": bad || void 0,
+          "aria-required": p.required || void 0,
+          className: cx("ga-field__input", "ga-select__trigger"),
+          onClick: () => {
+            if (open) setOpen(false);
+            else setOpen(true, ok(sel) ? sel : first());
+          },
+          onKeyDown: onKey,
+          onBlur: (e) => {
+            if (open && !(root.current && root.current.contains(e.relatedTarget))) setOpen(false);
+          }
+        },
+        h("span", { className: cx("ga-select__value", !shown && "ga-select__placeholder") }, shown ? shown.label : p.placeholder),
+        h("span", { className: "ga-select__chevron", "aria-hidden": true }, CHEVRON)
+      ),
+      native
+    ),
+    h(
+      "div",
+      {
+        ref: host,
+        hidden: !open,
+        "data-state": open ? "open" : "closed",
+        "data-side": placed.side,
+        className: cx("ga-select__panel", !live && "ga-flat"),
+        // Keep focus on the button while the pointer works the panel.
+        onMouseDown: (e) => {
+          e.preventDefault();
+        }
+      },
+      metalCanvas(cvs),
+      h("div", {
+        ref: list2,
+        id: listId,
+        role: "listbox",
+        "aria-labelledby": labelId,
+        tabIndex: -1,
+        className: "ga-select__list",
+        onScroll: () => {
+          if (M.idx >= 0) M.aim(M.idx, true);
+        }
+      }, opts.map((o, i) => {
+        const on = i === sel;
+        return h(
+          "div",
+          {
+            key: o.value,
+            id: auto + "-opt" + i,
+            role: "option",
+            "aria-selected": on,
+            "aria-disabled": o.disabled || void 0,
+            "data-state": on ? "checked" : "unchecked",
+            "data-disabled": o.disabled ? "" : void 0,
+            ref: (el) => {
+              rows.current[i] = el;
+            },
+            className: cx("ga-select__option", i === active && "is-active", on && "is-selected"),
+            onPointerMove: () => {
+              if (i !== active && ok(i)) setActive(i);
+            },
+            onClick: () => {
+              if (ok(i)) choose(i);
+            }
+          },
+          h("span", { className: "ga-select__label" }, o.label),
+          o.hint ? h("span", { className: "ga-select__hint" }, o.hint) : null,
+          h("span", { className: "ga-select__check", "aria-hidden": true }, on ? CHECK2 : null)
+        );
+      }))
+    ),
+    note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
+  );
+});
+
+// src/components/Toaster.ts
+import * as React23 from "react";
+
+// src/components/toastStore.ts
+var list = [];
+var counter = 0;
+var listeners2 = /* @__PURE__ */ new Set();
+function emit() {
+  listeners2.forEach((fn) => fn());
 }
+function set(next) {
+  list = next;
+  emit();
+}
+function subscribe(fn) {
+  listeners2.add(fn);
+  return () => {
+    listeners2.delete(fn);
+  };
+}
+function getToasts() {
+  return list;
+}
+var EMPTY = [];
+function getServerToasts() {
+  return EMPTY;
+}
+function durationFor(r) {
+  if (r.duration !== void 0) return r.duration;
+  return r.tone === "loading" ? Infinity : r.tone === "error" ? 8e3 : 5e3;
+}
+function patch(r, o) {
+  const n = Object.assign({}, r);
+  if ("message" in o) n.message = o.message;
+  if (o.tone !== void 0) n.tone = o.tone;
+  if ("duration" in o) n.duration = o.duration;
+  if ("action" in o) n.action = o.action;
+  if ("onDismiss" in o) n.onDismiss = o.onDismiss;
+  if (o.dismissible !== void 0) n.dismissible = o.dismissible;
+  return n;
+}
+function add2(message, o = {}) {
+  const id = o.id != null ? String(o.id) : "ga-toast-" + ++counter;
+  if (typeof document === "undefined") return id;
+  const old = list.find((r2) => r2.id === id);
+  if (old) {
+    set(list.map((r2) => r2.id === id ? Object.assign(patch(r2, Object.assign({}, o, { message })), { open: true }) : r2));
+    return id;
+  }
+  const r = {
+    id,
+    message,
+    tone: o.tone || "neutral",
+    duration: o.duration,
+    action: o.action,
+    onDismiss: o.onDismiss,
+    dismissible: o.dismissible !== false,
+    open: true
+  };
+  set(list.concat(r));
+  return id;
+}
+var maxShown = 0;
+function setMaxShown(n) {
+  maxShown = n;
+  if (n === 0 && list.some((r) => !r.open)) set(list.filter((r) => r.open));
+}
+function dismiss(id) {
+  const vis = Math.min(list.length, maxShown);
+  const fire = [];
+  const next = [];
+  list.forEach((r, i) => {
+    if (id !== void 0 && r.id !== id) {
+      next.push(r);
+      return;
+    }
+    if (!r.open) {
+      next.push(r);
+      return;
+    }
+    if (r.onDismiss) fire.push(r.onDismiss);
+    if (i < vis) next.push(Object.assign({}, r, { open: false }));
+  });
+  if (fire.length || next.length !== list.length || next.some((r, i) => r !== list[i])) set(next);
+  fire.forEach((fn) => fn());
+}
+function remove2(id) {
+  if (list.some((r) => r.id === id)) set(list.filter((r) => r.id !== id));
+}
+function update(id, o) {
+  if (!list.some((r) => r.id === id)) return;
+  set(list.map((r) => r.id === id ? patch(r, o) : r));
+}
+var tone = (t) => (m, o) => add2(m, Object.assign({}, o, { tone: t }));
+var toast = Object.assign((message, opts) => add2(message, opts), {
+  success: tone("success"),
+  error: tone("error"),
+  warning: tone("warning"),
+  loading: tone("loading"),
+  update,
+  dismiss,
+  promise(promise, msgs, opts = {}) {
+    const id = add2(msgs.loading, Object.assign({}, opts, { tone: "loading", duration: void 0 }));
+    const say = (m, v) => typeof m === "function" ? m(v) : m;
+    promise.then(
+      (v) => update(id, { message: say(msgs.success, v), tone: "success", duration: opts.duration }),
+      (e) => update(id, { message: say(msgs.error, e), tone: "error", duration: opts.duration })
+    );
+    return promise;
+  }
+});
+
+// src/components/Toaster.ts
+var R23 = React23;
+var Toaster = R23.forwardRef(function Toaster2(p, ref) {
+  const g = useGallium();
+  const list2 = R23.useSyncExternalStore(subscribe, getToasts, getServerToasts);
+  const max = Math.max(1, Math.floor(p.max == null ? 3 : p.max));
+  const placement = p.placement || "bottom-end";
+  useIsoLayoutEffect(() => {
+    setMaxShown(max);
+  }, [max]);
+  R23.useEffect(() => () => {
+    setMaxShown(0);
+  }, []);
+  const sec = R23.useRef(null), fork = useForkRef(sec, ref);
+  useIsoLayoutEffect(() => {
+    const el = sec.current;
+    if (!el || typeof el.showPopover !== "function") return;
+    el.setAttribute("popover", "manual");
+    const raise = () => {
+      try {
+        if (el.matches(":popover-open")) el.hidePopover();
+        el.showPopover();
+      } catch (e) {
+      }
+    };
+    raise();
+    document.addEventListener(MODAL_OPEN, raise);
+    return () => {
+      document.removeEventListener(MODAL_OPEN, raise);
+      try {
+        el.hidePopover();
+      } catch (e) {
+      }
+    };
+  }, []);
+  const shown = list2.slice(0, max);
+  R23.useEffect(() => {
+    getToasts().slice(max).forEach((r) => {
+      if (!r.open) remove2(r.id);
+    });
+  }, [list2, max]);
+  const rest = omit(p, ["placement", "max", "gap", "alloy", "className", "style"]);
+  return h(
+    "section",
+    Object.assign(rest, {
+      ref: fork,
+      "aria-label": p["aria-label"] || g.strings.notifications,
+      "data-placement": placement,
+      className: cx("ga-toaster", "ga-toaster--" + placement, p.className),
+      style: Object.assign({ "--ga-toaster-gap": (p.gap == null ? 12 : p.gap) + "px" }, p.style)
+    }),
+    h("ol", { className: "ga-toaster__list" }, shown.map((r) => h(
+      "li",
+      { key: r.id, className: "ga-toaster__item", "data-toast-id": r.id },
+      h(Toast, {
+        children: r.message,
+        open: r.open,
+        tone: r.tone,
+        duration: durationFor(r),
+        alloy: p.alloy,
+        dismissible: r.dismissible,
+        onDismiss: () => dismiss(r.id),
+        onClosed: () => remove2(r.id),
+        action: r.action ? h(Button, {
+          variant: "quiet",
+          size: "sm",
+          className: "ga-toast__action",
+          children: r.action.label,
+          onClick: () => {
+            const a = r.action;
+            a && a.onClick();
+            dismiss(r.id);
+          }
+        }) : null
+      })
+    )))
+  );
+});
+
+// src/components/Tabs.ts
+import * as React24 from "react";
+var R24 = React24;
+var PAD = 14;
+var TH = 2.6;
+var LEAN = 14;
+var Tabs = R24.forwardRef(function Tabs2(p, ref) {
+  const g = useGallium();
+  const tabs = p.tabs || [];
+  const manual = p.activation === "manual";
+  const firstOn = tabs.findIndex((t) => !t.disabled);
+  const ctrl = p.value !== void 0;
+  const st = R24.useState(p.defaultValue !== void 0 ? p.defaultValue : firstOn >= 0 ? tabs[firstOn].value : void 0);
+  const val = ctrl ? p.value : st[0];
+  const sel = tabs.findIndex((t) => t.value === val);
+  const stop = sel >= 0 && !tabs[sel].disabled ? sel : firstOn;
+  const alloy = p.alloy || g.alloy;
+  const base = useIdSafe("ga-tabs");
+  const host = R24.useRef(null), cvs = R24.useRef(null), btns = R24.useRef([]);
+  const pr = useLatest({ alloy });
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 16,
+      rip: [],
+      seed: nextSeed() * 3.7 % 53,
+      idx: -2,
+      lean: -1,
+      cy: 40,
+      rest: 1,
+      on: false,
+      L: new Spring(0, LEAD[0], LEAD[1]),
+      Rr: new Spring(0, TRAIL[0], TRAIL[1]),
+      // The thread's end-cap centres under tab i, in the list's own pixels.
+      span: (i) => {
+        const b = btns.current[i];
+        if (!b) return null;
+        const l = b.offsetLeft + PAD + TH;
+        return [l, Math.max(l, b.offsetLeft + b.offsetWidth - PAD - TH)];
+      },
+      measure: (snap) => {
+        const el = host.current, s = M2.idx >= 0 ? M2.span(M2.idx) : null;
+        M2.on = !!(s && el);
+        if (!s || !el) {
+          M2.wake && M2.wake();
+          return;
+        }
+        const b = btns.current[M2.idx];
+        M2.cy = b.offsetTop + b.offsetHeight + 5;
+        let l = s[0], r = s[1];
+        M2.rest = r - l;
+        const t = M2.lean >= 0 && M2.lean !== M2.idx ? M2.span(M2.lean) : null;
+        if (t) {
+          if (t[0] > r) r += Math.min(LEAN, t[0] - r);
+          else if (t[1] < l) l -= Math.min(LEAN, l - t[1]);
+        }
+        if (snap) {
+          M2.L.snap(l);
+          M2.Rr.snap(r);
+        } else {
+          if (l + r > M2.L.t + M2.Rr.t) {
+            M2.Rr.set(LEAD[0], LEAD[1]);
+            M2.L.set(TRAIL[0], TRAIL[1]);
+          } else {
+            M2.L.set(LEAD[0], LEAD[1]);
+            M2.Rr.set(TRAIL[0], TRAIL[1]);
+          }
+          M2.L.t = l;
+          M2.Rr.t = r;
+        }
+        M2.wake && M2.wake();
+      },
+      setLean: (i) => {
+        if (M2.lean !== i) {
+          M2.lean = i;
+          M2.measure(false);
+        }
+      },
+      onResize: () => {
+        M2.measure(true);
+      },
+      step: (dt, now) => {
+        const a = M2.L.step(dt), b = M2.Rr.step(dt), c = ripplesAlive(M2.rip, now);
+        return a || b || c;
+      },
+      scene: (w, hh, B) => {
+        if (!M2.on) return { prims: [] };
+        const l = Math.min(M2.L.x, M2.Rr.x), r = Math.max(M2.L.x, M2.Rr.x), y = B + M2.cy;
+        const thin = Math.sqrt(Math.min(1, (M2.rest + 2 * TH) / Math.max(r - l + 2 * TH, 1))), rad = TH * Math.max(0.55, thin);
+        return {
+          prims: [[1, B + l, y, B + r, y, rad, 0.9, rad, 0, 0, 0, 0]],
+          k: 4,
+          ripples: M2.rip,
+          wobble: 0.3,
+          seed: M2.seed,
+          shadow: 0.5,
+          small: true,
+          tint: 0.4,
+          center: [B + (l + r) / 2, y],
+          alloy: pr.current.alloy
+        };
+      }
+    };
+    return M2;
+  });
+  useIsoLayoutEffect(() => {
+    if (M.idx !== sel || M.idx === -2) {
+      const first = M.idx === -2 || !M.on;
+      M.idx = sel;
+      M.measure(first);
+      M.rk = "";
+    }
+    const b = M.idx >= 0 ? btns.current[M.idx] : null, rk = b ? b.offsetLeft + "," + b.offsetTop + "," + b.offsetWidth : "";
+    if (M.rk && rk !== M.rk) M.measure(false);
+    M.rk = rk;
+  });
+  const live = useMetal(host, cvs, M, [alloy]);
+  function choose(i) {
+    const t = tabs[i];
+    if (!t || t.disabled || i === sel) return;
+    if (!ctrl) st[1](t.value);
+    p.onChange && p.onChange(t.value);
+  }
+  function next(from, d) {
+    const n = tabs.length;
+    for (let k = 1; k <= n; k++) {
+      const i = ((from + d * k) % n + n) % n;
+      if (!tabs[i].disabled) return i;
+    }
+    return -1;
+  }
+  function onKey(e) {
+    const i = btns.current.indexOf(e.target);
+    if (i < 0) return;
+    const rtl = !!host.current && getComputedStyle(host.current).direction === "rtl";
+    const fwd = rtl ? "ArrowLeft" : "ArrowRight", back = rtl ? "ArrowRight" : "ArrowLeft";
+    let to;
+    if (e.key === fwd) to = next(i, 1);
+    else if (e.key === back) to = next(i, -1);
+    else if (e.key === "Home") to = next(-1, 1);
+    else if (e.key === "End") to = next(tabs.length, -1);
+    else return;
+    e.preventDefault();
+    if (to < 0) return;
+    btns.current[to] && btns.current[to].focus();
+    if (!manual) choose(to);
+  }
+  const size2 = (p.size || g.size) === "sm" ? "sm" : "md";
+  const tabId = (i) => base + "-tab-" + i, panelId = (i) => base + "-panel-" + i;
+  const rest = omit(p, ["tabs", "value", "defaultValue", "onChange", "activation", "aria-label", "aria-labelledby", "size", "keepMounted", "alloy", "className"]);
+  return h(
+    "div",
+    Object.assign(rest, { ref, className: cx("ga-tabs", size2 === "sm" && "ga-tabs--sm", p.className) }),
+    h("div", {
+      ref: host,
+      role: "tablist",
+      "aria-label": p["aria-label"],
+      "aria-labelledby": p["aria-labelledby"],
+      onKeyDown: onKey,
+      className: cx("ga-tabs__list", !live && "ga-flat")
+    }, metalCanvas(cvs), tabs.map((t, i) => {
+      const on = i === sel;
+      return h("button", {
+        key: t.value,
+        id: tabId(i),
+        type: "button",
+        role: "tab",
+        "aria-selected": on,
+        "aria-controls": panelId(i),
+        tabIndex: i === stop ? 0 : -1,
+        disabled: t.disabled,
+        "data-state": on ? "active" : "inactive",
+        "data-disabled": t.disabled ? "" : void 0,
+        ref: (el) => {
+          btns.current[i] = el;
+        },
+        className: cx("ga-tabs__tab", on && "is-selected"),
+        onClick: () => {
+          choose(i);
+        },
+        onPointerDown: (e) => {
+          if (!host.current) return;
+          const l = localPoint(host.current, e);
+          addRipple(M.rip, l[0] + M.bleed, M.cy + M.bleed, 0.8);
+          M.wake && M.wake();
+        },
+        onPointerEnter: (e) => {
+          if (hoverPointer(e) && !t.disabled) M.setLean(i);
+        },
+        onPointerLeave: () => {
+          M.setLean(-1);
+        },
+        onFocus: () => {
+          if (manual) M.setLean(i);
+        },
+        onBlur: () => {
+          if (manual) M.setLean(-1);
+        }
+      }, t.label);
+    })),
+    // Every panel element exists, so each tab's aria-controls resolves; only the selected one is shown (and, unless
+    // keepMounted, only it renders its content).
+    tabs.map((t, i) => {
+      const on = i === sel;
+      return h("div", {
+        key: t.value,
+        id: panelId(i),
+        role: "tabpanel",
+        "aria-labelledby": tabId(i),
+        tabIndex: 0,
+        hidden: !on,
+        "data-state": on ? "active" : "inactive",
+        className: "ga-tabs__panel"
+      }, on || p.keepMounted ? t.content : null);
+    })
+  );
+});
+
+// src/components/ToggleGroup.ts
+import * as React25 from "react";
+var R25 = React25;
+var MAX_METAL = 8;
+var ToggleGroup = R25.forwardRef(function ToggleGroup2(p, ref) {
+  const g = useGallium();
+  const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
+  const single = p.type === "single";
+  const clean = (v) => {
+    const out = [];
+    (v || []).forEach((x) => {
+      if (out.indexOf(x) < 0) out.push(x);
+    });
+    return single ? out.slice(0, 1) : out;
+  };
+  const ctrl = p.value !== void 0;
+  const st = R25.useState(() => clean(p.defaultValue));
+  const vals = clean(ctrl ? p.value : st[0]);
+  const pressed = opts.map((o) => vals.indexOf(o.value) >= 0);
+  let count = 0;
+  const metal = pressed.map((on) => on && count++ < MAX_METAL);
+  const [focusIdx, setFocusIdx] = R25.useState(-1);
+  const firstOn = opts.findIndex((o) => !o.disabled);
+  const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
+  const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
+  const alloy = p.alloy || g.alloy;
+  const host = R25.useRef(null), cvs = R25.useRef(null), btns = R25.useRef([]);
+  const pr = useLatest({ alloy, disabled: !!p.disabled });
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 20,
+      rip: [],
+      seed: nextSeed() * 5.9 % 71,
+      init: false,
+      key: "",
+      order: [],
+      // No prototype: an option value such as "__proto__" or "constructor" is an ordinary key here.
+      g: /* @__PURE__ */ Object.create(null),
+      rects: /* @__PURE__ */ Object.create(null),
+      metal: /* @__PURE__ */ Object.create(null),
+      measure: () => {
+        M2.order.forEach((v, i) => {
+          const b = btns.current[i];
+          if (b) M2.rects[v] = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight];
+        });
+      },
+      onResize: () => {
+        M2.measure();
+      },
+      step: (dt, now) => {
+        let a = false;
+        for (const v in M2.g) a = M2.g[v].step(dt) || a;
+        return ripplesAlive(M2.rip, now) || a;
+      },
+      scene: (w, hh, B) => {
+        const held = [], draining = [];
+        M2.order.forEach((v) => {
+          const s = M2.g[v], r = M2.rects[v];
+          if (!s || !r) return;
+          const e = Math.max(0, s.x);
+          if (e < 0.02) return;
+          const hw = r[2] / 2, hy = r[3] / 2 * Math.min(e, 1.06), hx = Math.max(hy, hw * Math.min(e, 1.03));
+          (M2.metal[v] ? held : draining).push([0, B + r[0] + hw, B + r[1] + r[3] / 2, hx, hy, hy, 0.9, Math.min(12, hy), 0, 0.08, 0, 0]);
+        });
+        return {
+          prims: held.concat(draining).slice(0, MAX_METAL),
+          k: 16,
+          ripples: M2.rip,
+          wobble: 0.4,
+          seed: M2.seed,
+          sag: 2e-4,
+          center: [B + w / 2, B + hh / 2],
+          shadow: 0.8,
+          alloy: pr.current.alloy,
+          alpha: pr.current.disabled ? 0.45 : 1
+        };
+      }
+    };
+    return M2;
+  });
+  useIsoLayoutEffect(() => {
+    const first = !M.init;
+    M.init = true;
+    M.order = opts.map((o) => o.value);
+    for (const k in M.g) if (M.order.indexOf(k) < 0) {
+      delete M.g[k];
+      delete M.rects[k];
+      delete M.metal[k];
+    }
+    M.measure();
+    opts.forEach((o, i) => {
+      const want = metal[i] ? 1 : 0;
+      M.metal[o.value] = metal[i];
+      let s = M.g[o.value];
+      if (!s) s = M.g[o.value] = new Spring(first ? want : 0, 260, 0.4);
+      if (s.t !== want) s.t = want;
+    });
+    const key = JSON.stringify([M.order, M.order.map((v) => M.rects[v]), metal]);
+    if (key !== M.key) {
+      M.key = key;
+      M.wake && M.wake();
+    }
+  });
+  const live = useMetal(host, cvs, M, [alloy, p.disabled]);
+  function toggle(i) {
+    const o = opts[i];
+    if (!o || o.disabled) return;
+    const on = pressed[i];
+    let nextVals;
+    if (single) nextVals = on ? [] : [o.value];
+    else nextVals = opts.filter((x, k) => k === i ? !on : pressed[k]).map((x) => x.value);
+    if (!ctrl) st[1](nextVals);
+    p.onChange && p.onChange(nextVals);
+  }
+  function next(from, d) {
+    const n = opts.length;
+    for (let k = 1; k <= n; k++) {
+      const i = ((from + d * k) % n + n) % n;
+      if (!opts[i].disabled) return i;
+    }
+    return -1;
+  }
+  function onKey(e) {
+    const i = btns.current.indexOf(e.target);
+    if (i < 0) return;
+    const rtl = !!host.current && getComputedStyle(host.current).direction === "rtl";
+    let to;
+    if (e.key === "ArrowDown" || e.key === (rtl ? "ArrowLeft" : "ArrowRight")) to = next(i, 1);
+    else if (e.key === "ArrowUp" || e.key === (rtl ? "ArrowRight" : "ArrowLeft")) to = next(i, -1);
+    else if (e.key === "Home") to = next(-1, 1);
+    else if (e.key === "End") to = next(opts.length, -1);
+    else return;
+    e.preventDefault();
+    if (to >= 0 && btns.current[to]) btns.current[to].focus();
+  }
+  const size2 = (p.size || g.size) === "sm" ? "sm" : "md";
+  const fork = useForkRef(host, ref);
+  const rest = omit(p, ["options", "type", "value", "defaultValue", "onChange", "size", "disabled", "alloy", "name", "form", "className", "onKeyDown"]);
+  return h(
+    "div",
+    Object.assign(rest, {
+      ref: fork,
+      role: "group",
+      onKeyDown: chain(onKey, p.onKeyDown),
+      "aria-disabled": p.disabled || void 0,
+      "data-disabled": p.disabled ? "" : void 0,
+      className: cx("ga-tgroup", size2 === "sm" && "ga-tgroup--sm", !live && "ga-flat", p.className)
+    }),
+    metalCanvas(cvs),
+    // A button never submits a value: one hidden input per pressed value carries it, all under the same name.
+    p.name ? vals.map((v) => h("input", { key: "v:" + v, type: "hidden", name: p.name, form: p.form, value: v, disabled: p.disabled })) : null,
+    opts.map((o, i) => h("button", {
+      key: String(o.value),
+      type: "button",
+      "aria-pressed": pressed[i],
+      "aria-label": o["aria-label"],
+      tabIndex: i === stop ? 0 : -1,
+      disabled: o.disabled,
+      "data-state": pressed[i] ? "on" : "off",
+      "data-disabled": o.disabled ? "" : void 0,
+      ref: (el) => {
+        btns.current[i] = el;
+      },
+      className: cx("ga-tgroup__opt", pressed[i] && "is-pressed", pressed[i] && !metal[i] && "is-matte"),
+      onFocus: () => {
+        if (focusIdx !== i) setFocusIdx(i);
+      },
+      onPointerDown: (e) => {
+        if (o.disabled || !host.current) return;
+        const l = localPoint(host.current, e);
+        addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, pressed[i] ? 1.4 : 0.8);
+        M.wake && M.wake();
+      },
+      onClick: () => {
+        toggle(i);
+      }
+    }, o.label))
+  );
+});
+
+// src/components/Accordion.ts
+import * as React26 from "react";
+var R26 = React26;
+function Bead(p) {
+  const host = R26.useRef(null), cvs = R26.useRef(null), pr = useLatest(p);
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 14,
+      open: p.open,
+      rip: [],
+      seed: nextSeed() * 2.9 % 37,
+      drip: new Spring(p.open ? 1 : 0, 190, 0.34),
+      step: (dt, now) => {
+        const a = M2.drip.step(dt), b = ripplesAlive(M2.rip, now);
+        return a || b;
+      },
+      scene: (w, hh, B) => {
+        const d = Math.max(-0.3, Math.min(1.4, M2.drip.x)), e = Math.max(0, Math.min(1, d));
+        const x = B + w / 2, top = B + hh / 2 - 5 * e, rTop = 5.6 - 1 * e;
+        const prims = [[1, x, top, x, top, rTop, 1, rTop, 0, 0, 0, 0]];
+        if (d > 0.03) {
+          const y2 = top + 14 * d, rd = 4 * Math.min(1, d * 1.6);
+          prims.push([1, x, top, x, y2, 1.8, 0.85, 1.8, 0, 0, 0, 0], [1, x, y2, x, y2, rd, 1, rd, 0, 0, 0, 0]);
+        }
+        return {
+          prims,
+          k: 3,
+          ripples: M2.rip,
+          seed: M2.seed,
+          shadow: 0.5,
+          small: true,
+          center: [x, top + 6 * e],
+          alpha: pr.current.disabled ? 0.45 : 1,
+          alloy: pr.current.alloy
+        };
+      }
+    };
+    return M2;
+  });
+  useIsoLayoutEffect(() => {
+    if (M.open === p.open) return;
+    M.open = p.open;
+    M.drip.t = p.open ? 1 : 0;
+    const el = host.current;
+    if (el) addRipple(M.rip, M.bleed + el.offsetWidth / 2, M.bleed + el.offsetHeight / 2, 0.6);
+    M.wake && M.wake();
+  });
+  p.api.poke = () => {
+    if (!pr.current.disabled) {
+      M.drip.v += 1.4;
+      M.wake && M.wake();
+    }
+  };
+  const live = useMetal(host, cvs, M, [p.disabled, p.alloy]);
+  return h("span", { ref: host, className: cx("ga-acc__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
+}
+var Accordion = R26.forwardRef(function Accordion2(p, ref) {
+  const g = useGallium();
+  const items = p.items || [];
+  const multi = p.type === "multiple";
+  const collapsible = p.collapsible !== false;
+  const clean = (v) => {
+    const out = [];
+    (v || []).forEach((x) => {
+      if (out.indexOf(x) < 0) out.push(x);
+    });
+    return multi ? out : out.slice(0, 1);
+  };
+  const ctrl = p.value !== void 0;
+  const st = R26.useState(() => clean(p.defaultValue));
+  const open = clean(ctrl ? p.value : st[0]);
+  const level = p.headingLevel && p.headingLevel >= 2 && p.headingLevel <= 6 ? p.headingLevel : 3;
+  const alloy = p.alloy || g.alloy;
+  const base = useIdSafe("ga-acc");
+  const btns = R26.useRef([]), apis = R26.useRef({});
+  function toggle(i) {
+    const it = items[i];
+    if (!it || it.disabled) return;
+    const isOpen = open.indexOf(it.value) >= 0;
+    let nextVals;
+    if (multi) nextVals = items.filter((x) => x.value === it.value ? !isOpen : open.indexOf(x.value) >= 0).map((x) => x.value);
+    else {
+      if (isOpen && !collapsible) return;
+      nextVals = isOpen ? [] : [it.value];
+    }
+    if (!ctrl) st[1](nextVals);
+    p.onChange && p.onChange(nextVals);
+  }
+  function next(from, d) {
+    const n = items.length;
+    for (let k = 1; k <= n; k++) {
+      const i = ((from + d * k) % n + n) % n;
+      if (!items[i].disabled) return i;
+    }
+    return -1;
+  }
+  function onKey(e) {
+    const i = btns.current.indexOf(e.target);
+    if (i < 0) return;
+    let to;
+    if (e.key === "ArrowDown") to = next(i, 1);
+    else if (e.key === "ArrowUp") to = next(i, -1);
+    else if (e.key === "Home") to = next(-1, 1);
+    else if (e.key === "End") to = next(items.length, -1);
+    else return;
+    e.preventDefault();
+    if (to >= 0 && btns.current[to]) btns.current[to].focus();
+  }
+  const rest = omit(p, ["items", "type", "collapsible", "value", "defaultValue", "onChange", "headingLevel", "alloy", "className", "onKeyDown"]);
+  return h("div", Object.assign(rest, { ref, onKeyDown: chain(onKey, p.onKeyDown), className: cx("ga-acc", p.className) }), items.map((it, i) => {
+    const isOpen = open.indexOf(it.value) >= 0, hid = base + "-h-" + i, pid = base + "-p-" + i;
+    const api = apis.current[it.value] || (apis.current[it.value] = {});
+    const locked = isOpen && !multi && !collapsible;
+    const state = isOpen ? "open" : "closed";
+    return h(
+      "div",
+      { key: it.value, className: "ga-acc__item", "data-state": state, "data-disabled": it.disabled ? "" : void 0 },
+      h(
+        "h" + level,
+        { className: "ga-acc__heading" },
+        h(
+          "button",
+          {
+            id: hid,
+            type: "button",
+            "aria-expanded": isOpen,
+            "aria-controls": pid,
+            disabled: it.disabled,
+            "aria-disabled": locked || void 0,
+            "data-state": state,
+            ref: (el) => {
+              btns.current[i] = el;
+            },
+            className: "ga-acc__trigger",
+            onClick: () => {
+              toggle(i);
+            },
+            onPointerEnter: (e) => {
+              if (hoverPointer(e) && api.poke) api.poke();
+            }
+          },
+          h("span", { className: "ga-acc__title" }, it.title),
+          h(Bead, { open: isOpen, disabled: it.disabled, alloy, api })
+        )
+      ),
+      h("div", {
+        id: pid,
+        role: "region",
+        "aria-labelledby": hid,
+        hidden: !isOpen,
+        "data-state": state,
+        className: "ga-acc__panel"
+      }, it.content)
+    );
+  }));
+});
+
+// src/components/Drawer.ts
+import * as React27 from "react";
+var R27 = React27;
+var SLIDE_MS = 260;
+var POUR_DELAY_MS = 180;
+var Drawer = R27.forwardRef(function Drawer2(p, ref) {
+  const g = useGallium();
+  const side = p.side || "end", across = side === "start" || side === "end";
+  const shell = useModalShell(p, ref, true);
+  const host = R27.useRef(null), cvs = R27.useRef(null), panel = R27.useRef(null);
+  const pr = useLatest(p), fin = useLatest(shell.finish), openRef = useLatest(shell.open);
+  const [entered, setEntered] = R27.useState(false);
+  const timers = R27.useRef([]);
+  function later(fn, ms) {
+    timers.current.push(setTimeout(fn, ms));
+  }
+  function clearTimers() {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }
+  function slideOut() {
+    if (openRef.current) return;
+    setEntered(false);
+    later(() => {
+      fin.current();
+    }, RM ? 0 : SLIDE_MS);
+  }
+  const slideRef = useLatest(slideOut);
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 26,
+      rip: [],
+      seed: nextSeed() * 6.7 % 53,
+      closing: false,
+      across,
+      a: new Spring(0, LEAD[0], LEAD[1]),
+      b: new Spring(0, TRAIL[0], TRAIL[1]),
+      floorEl: () => panel.current,
+      pending: () => M2.closing,
+      step: (dt, now) => {
+        const x = M2.a.step(dt), y = M2.b.step(dt), r = ripplesAlive(M2.rip, now);
+        if (M2.closing && !x && !y && Math.max(M2.a.x, M2.b.x) <= 1e-3) {
+          M2.closing = false;
+          later(() => {
+            slideRef.current();
+          }, 0);
+        }
+        return x || y || r;
+      },
+      scene: (w, hh, B) => {
+        const e = Math.max(0, M2.a.x, M2.b.x);
+        if (e < 0.01) return { prims: [] };
+        const len2 = M2.across ? hh : w, thick = M2.across ? w : hh, r = thick / 2 * Math.min(1, e * 5), half = Math.max(0, len2 / 2 - thick / 2);
+        const c = B + len2 / 2, o = B + thick / 2, p0 = c - half * Math.max(0, M2.a.x), p1 = c + half * Math.max(0, M2.b.x);
+        const prim = M2.across ? [1, o, p0, o, p1, r, 0.95, r, 0, 0.03, 0, 0] : [1, p0, o, p1, o, r, 0.95, r, 0, 0.03, 0, 0];
+        return {
+          prims: [prim],
+          k: 4,
+          ripples: M2.rip,
+          wobble: 0.25,
+          seed: M2.seed,
+          center: [B + w / 2, B + hh / 2],
+          shadow: 0.7,
+          small: true,
+          tint: 0.5,
+          alloy: pr.current.alloy || M2.alloy
+        };
+      }
+    };
+    return M2;
+  });
+  M.alloy = g.alloy;
+  M.across = across;
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, side, p.size], true);
+  const liveRef = useLatest(live);
+  function pour() {
+    if (!openRef.current) return;
+    const el = host.current;
+    if (el) addRipple(M.rip, M.bleed + el.offsetWidth / 2, M.bleed + el.offsetHeight / 2, 1.4);
+    M.a.t = M.b.t = 1;
+    M.wake && M.wake();
+  }
+  R27.useEffect(() => {
+    clearTimers();
+    if (shell.open) {
+      M.closing = false;
+      const d = shell.ref.current;
+      if (d) void d.offsetWidth;
+      setEntered(true);
+      if (animating(liveRef.current)) later(pour, RM ? 0 : POUR_DELAY_MS);
+    } else if (shell.mounted) {
+      if (animating(liveRef.current) && Math.max(M.a.x, M.b.x, M.a.t, M.b.t) > 1e-3) {
+        M.closing = true;
+        M.a.t = M.b.t = 0;
+        M.wake && M.wake();
+      } else {
+        M.closing = false;
+        M.a.snap(0);
+        M.b.snap(0);
+        M.wake && M.wake();
+        slideOut();
+      }
+    }
+  }, [shell.open]);
+  R27.useEffect(() => {
+    if (!shell.open && M.closing && !animating(live)) {
+      M.closing = false;
+      M.a.snap(0);
+      M.b.snap(0);
+      slideOut();
+    }
+  }, [live]);
+  R27.useEffect(() => () => {
+    clearTimers();
+  }, []);
+  const ids = shell.ids;
+  const frameStyle = p.size != null ? across ? { width: p.size } : { height: p.size } : void 0;
+  const kids = p.children != null && p.children !== false;
+  return withTrigger(shell, h(
+    "dialog",
+    shell.attrs({
+      className: cx("ga-drawer", "ga-drawer--" + side, entered && "is-open", p.className),
+      "data-side": side
+    }),
+    h(
+      "div",
+      { className: "ga-drawer__frame", style: frameStyle },
+      h(
+        "div",
+        { ref: panel, className: "ga-drawer__panel" },
+        h(
+          "div",
+          { className: "ga-drawer__head" },
+          p.title ? h("h2", { id: ids.title, className: "ga-drawer__title" }, p.title) : null,
+          h(
+            "button",
+            { type: "button", className: "ga-drawer__close", "aria-label": g.strings.close, onClick: shell.close },
+            h(
+              "svg",
+              { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true, focusable: "false" },
+              h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
+            )
+          )
+        ),
+        p.description ? h("p", { id: ids.desc, className: "ga-drawer__desc" }, p.description) : null,
+        kids ? h("div", { id: ids.content, className: "ga-drawer__content" }, shell.slot(p.children)) : null,
+        p.actions ? h("div", { className: "ga-drawer__actions" }, shell.slot(p.actions)) : null
+      ),
+      h("div", { ref: host, className: cx("ga-drawer__edge", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs))
+    )
+  ));
+});
+
+// src/components/Alert.ts
+import * as React28 from "react";
+var R28 = React28;
+var URGENT = { error: true, warning: true };
+var Alert = R28.forwardRef(function Alert2(p, ref) {
+  const g = useGallium();
+  const host = R28.useRef(null), cvs = R28.useRef(null);
+  const M = useConst(() => ({
+    bleed: 8,
+    seed: nextSeed() * 3.1 % 61,
+    floorEl: () => host.current && host.current.parentElement,
+    scene: (w, hh, B) => {
+      const x = B + w / 2, y = B + hh / 2;
+      return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true, tint: 0.6 };
+    }
+  }));
+  const tone2 = p.tone || "info";
+  const live = useMetal(host, cvs, M, [tone2], true);
+  const rest = omit(p, ["tone", "title", "children", "action", "onDismiss", "className", "role"]);
+  return h(
+    "div",
+    Object.assign(rest, {
+      ref,
+      role: p.role || (URGENT[tone2] ? "alert" : "status"),
+      "data-tone": tone2,
+      className: cx("ga-alert", "ga-alert--" + tone2, p.className)
+    }),
+    h("span", { ref: host, className: cx("ga-alert__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
+    h(
+      "div",
+      { className: "ga-alert__body" },
+      p.title ? h("div", { className: "ga-alert__title" }, p.title) : null,
+      p.children != null && p.children !== false ? h("div", { className: "ga-alert__desc" }, p.children) : null
+    ),
+    p.action ? h("div", { className: "ga-alert__action" }, p.action) : null,
+    p.onDismiss ? h(
+      "button",
+      { type: "button", className: "ga-alert__close", "aria-label": g.strings.close, onClick: p.onDismiss },
+      h(
+        "svg",
+        { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true, focusable: "false" },
+        h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
+      )
+    ) : null
+  );
+});
+
+// src/components/Card.ts
+import * as React29 from "react";
+var R29 = React29;
+function Accent(p) {
+  const host = R29.useRef(null), cvs = R29.useRef(null), pr = useLatest(p);
+  const M = useConst(() => ({
+    bleed: 12,
+    seed: nextSeed() * 8.3 % 59,
+    floorEl: () => host.current && host.current.parentElement,
+    scene: (w, hh, B) => {
+      const s = Math.min(w, hh), x = B + w / 2, y = B + hh / 2;
+      return {
+        prims: [[6, x, y + s * 0.08, s * 0.25, s * 0.07, s * 0.46, 0.85, -s * 0.4, 0, 0, 0, 0]],
+        k: 2,
+        center: [x, y],
+        shadow: 0.7,
+        small: true,
+        tint: 0.5,
+        alloy: pr.current.alloy
+      };
+    }
+  }));
+  const live = useMetal(host, cvs, M, [p.alloy], true);
+  return h("span", { ref: host, className: cx("ga-card__accent", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
+}
+var Card = R29.forwardRef(function Card2(p, ref) {
+  const g = useGallium();
+  const titled = p.title != null && p.title !== false;
+  const Root = p.as || (titled ? "section" : "div");
+  const level = p.headingLevel || 3;
+  const link = !!p.href && titled;
+  const interactive = !!(p.interactive || link);
+  const rest = omit(p, ["title", "headingLevel", "description", "media", "actions", "children", "as", "href", "interactive", "accent", "alloy", "className"]);
+  const title = titled ? h(
+    "h" + level,
+    { className: "ga-card__title" },
+    p.href ? h("a", { href: p.href, className: "ga-card__link" }, p.title) : p.title
+  ) : null;
+  return h(
+    Root,
+    Object.assign(rest, {
+      ref,
+      className: cx("ga-card", interactive && "ga-card--interactive", link && "ga-card--link", p.media && "ga-card--media", p.className)
+    }),
+    p.accent ? h(Accent, { alloy: p.alloy || g.alloy }) : null,
+    p.media ? h("div", { className: "ga-card__media" }, p.media) : null,
+    titled || p.description || p.children != null ? h(
+      "div",
+      { className: "ga-card__body" },
+      title,
+      p.description ? h("p", { className: "ga-card__desc" }, p.description) : null,
+      p.children != null && p.children !== false ? h("div", { className: "ga-card__content" }, p.children) : null
+    ) : null,
+    p.actions ? h("div", { className: "ga-card__actions" }, p.actions) : null
+  );
+});
+
+// src/components/Textarea.ts
+import * as React30 from "react";
+var R30 = React30;
+function lengthOf(v) {
+  return v == null ? 0 : Array.isArray(v) ? v.join(",").length : String(v).length;
+}
+function fit(el, maxRows) {
+  const cs = getComputedStyle(el);
+  const line = parseFloat(cs.lineHeight) || 22;
+  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  const prev = el.style.height;
+  el.style.height = "auto";
+  const content = el.scrollHeight;
+  if (!content) {
+    el.style.height = prev;
+    return;
+  }
+  const cap = line * maxRows + pad + border;
+  const want = content + border;
+  el.style.height = Math.min(want, cap) + "px";
+  el.style.overflowY = want > cap ? "auto" : "hidden";
+}
+var Textarea = R30.forwardRef(function Textarea2(p, ref) {
+  const g = useGallium();
+  const auto = useIdSafe("ga-ta");
+  const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const ta = R30.useRef(null), fork = useForkRef(ta, ref);
+  const ctrl = p.value !== void 0;
+  const [typed, setTyped] = R30.useState(() => lengthOf(p.defaultValue));
+  const count = ctrl ? lengthOf(p.value) : typed;
+  const maxRows = p.maxRows || 8;
+  const limit = p.maxLength != null && p.maxLength > 0 ? p.maxLength : 0;
+  const left = limit ? limit - count : 0;
+  const near = !!limit && left <= Math.max(10, Math.round(limit * 0.1));
+  const wasAuto = R30.useRef(!!p.autoResize);
+  useIsoLayoutEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    if (p.autoResize) fit(el, maxRows);
+    else if (wasAuto.current) {
+      el.style.height = "";
+      el.style.overflowY = "";
+    }
+    wasAuto.current = !!p.autoResize;
+  }, [p.autoResize, p.value, maxRows]);
+  function onInput(e) {
+    if (!ctrl) setTyped(e.target.value.length);
+    if (p.autoResize) fit(e.target, maxRows);
+  }
+  const rest = omit(p, ["label", "hint", "error", "invalid", "autoResize", "maxRows", "showCount", "remainingText", "className", "id", "style", "onChange"]);
+  const own = p["aria-describedby"];
+  const countId = id + "-count";
+  const textarea = h("textarea", Object.assign({ rows: 3 }, rest, {
+    ref: fork,
+    id,
+    className: cx("ga-field__input", "ga-field__input--multi", p.autoResize && "ga-field__input--grow"),
+    "aria-invalid": bad || void 0,
+    "aria-describedby": cx(own, note && id + "-note", p.showCount && countId) || void 0,
+    onChange: chain(onInput, p.onChange)
+  }));
+  const remaining = p.remainingText || ((n) => n === 1 && g.strings.charactersLeft === "{n} characters left" ? "1 character left" : fill(g.strings.charactersLeft, n));
+  return h(
+    "div",
+    { className: cx("ga-field", "ga-field--multi", bad && "is-error", p.disabled && "is-disabled", p.className), style: p.style, "data-invalid": bad ? "" : void 0 },
+    h("label", { htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+    textarea,
+    note || p.showCount ? h(
+      "div",
+      { className: "ga-field__foot" },
+      note ? h("p", { id: id + "-note", className: "ga-field__note" }, note) : null,
+      p.showCount ? h("span", { id: countId, className: cx("ga-field__count", near && "is-near", limit && left <= 0 && "is-full") }, limit ? count + "/" + limit : String(count)) : null
+    ) : null,
+    // Announced only near the limit, so every keystroke is not read out.
+    p.showCount && limit ? h("span", { className: "ga-vh", "aria-live": "polite" }, near ? remaining(Math.max(0, left)) : "") : null
+  );
+});
+
+// src/components/Field.ts
+import * as React31 from "react";
+var R31 = React31;
+var Field = R31.forwardRef(function Field2(p, ref) {
+  const child = R31.Children.only(p.children);
+  const cp = child.props || {};
+  const auto = useIdSafe("ga-fd");
+  const id = p.id || cp.id || auto, labelId = id + "-label", noteId = id + "-note";
+  const note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const native = typeof child.type === "string";
+  const extra = {
+    id,
+    "aria-describedby": cx(cp["aria-describedby"], note && noteId) || void 0,
+    "aria-invalid": bad || cp["aria-invalid"] || void 0
+  };
+  if (!cp["aria-label"] && !cp["aria-labelledby"]) {
+    const own = !native && cp.children != null && cp.children !== false;
+    if (!own) extra["aria-labelledby"] = labelId;
+    else if (!child.type.ownLabel) extra["aria-labelledby"] = labelId + " " + id;
+  }
+  if (p.required) extra.required = true;
+  if (bad && !native) extra.invalid = true;
+  const rest = omit(p, ["label", "hint", "error", "invalid", "required", "children", "id", "className"]);
+  return h(
+    "div",
+    Object.assign(rest, {
+      ref,
+      className: cx("ga-field", bad && "is-error", cp.disabled && "is-disabled", p.className),
+      "data-invalid": bad ? "" : void 0
+    }),
+    h("label", { id: labelId, htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+    R31.cloneElement(child, extra),
+    note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
+  );
+});
+
+// src/components/NumberInput.ts
+import * as React32 from "react";
+var R32 = React32;
+var cache = {};
+function syntax(locale) {
+  const key = locale || "";
+  if (cache[key]) return cache[key];
+  let group = ",", decimal = ".";
+  const digits = {};
+  try {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    parts.forEach((x) => {
+      if (x.type === "group") group = x.value;
+      else if (x.type === "decimal") decimal = x.value;
+    });
+    const nf = new Intl.NumberFormat(locale, { useGrouping: false });
+    for (let d = 0; d <= 9; d++) digits[nf.format(d)] = String(d);
+  } catch (e) {
+  }
+  return cache[key] = { group, decimal, digits };
+}
+function parseNumber(text, locale, format) {
+  const s = syntax(locale);
+  let out = "", neg = false;
+  for (const ch of text.trim()) {
+    if (s.digits[ch] !== void 0) out += s.digits[ch];
+    else if (ch >= "0" && ch <= "9") out += ch;
+    else if (ch === s.decimal) {
+      if (out.indexOf(".") < 0) out += ".";
+    } else if (ch === "." && s.group !== ".") {
+      if (out.indexOf(".") < 0) out += ".";
+    } else if ((ch === "-" || ch === "\u2212") && !out) neg = true;
+    else if (ch === "(" && !out) neg = true;
+  }
+  if (!out || out === ".") return NaN;
+  let n = parseFloat(out) * (neg ? -1 : 1);
+  if (format && format.style === "percent") n = n / 100;
+  return n;
+}
+function decimals(n) {
+  if (!isFinite(n)) return 0;
+  const s = String(n), e = s.indexOf("e-");
+  if (e >= 0) return parseInt(s.slice(e + 2), 10);
+  const d = s.indexOf(".");
+  return d < 0 ? 0 : s.length - d - 1;
+}
+var NumberInput = R32.forwardRef(function NumberInput2(p, ref) {
+  const g = useGallium();
+  const auto = useIdSafe("ga-num");
+  const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const ctrl = p.value !== void 0;
+  const st = R32.useState(p.defaultValue == null ? null : p.defaultValue);
+  const value = ctrl ? p.value == null ? null : p.value : st[0];
+  const [draft, setDraft] = R32.useState(null);
+  const inp = R32.useRef(null), fork = useForkRef(inp, ref);
+  const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
+  const min = p.min, max = p.max, locked = !!(p.disabled || p.readOnly);
+  const nf = R32.useMemo(() => {
+    try {
+      return new Intl.NumberFormat(p.locale, p.format);
+    } catch (e) {
+      return new Intl.NumberFormat();
+    }
+  }, [p.locale, p.format && JSON.stringify(p.format)]);
+  const fmt = (v) => v == null ? "" : nf.format(v);
+  const places = Math.max(decimals(step), decimals(min == null ? 0 : min));
+  function clamp(v) {
+    if (min != null && v < min) v = min;
+    if (max != null && v > max) v = max;
+    return v;
+  }
+  function round(v) {
+    return parseFloat(v.toFixed(Math.min(20, places + 2)));
+  }
+  function settle(text) {
+    if (!text.trim()) return null;
+    const n = parseNumber(text, p.locale, p.format);
+    return isNaN(n) ? value : clamp(n);
+  }
+  function commit(v) {
+    setDraft(null);
+    if (v === value) return;
+    if (!ctrl) st[1](v);
+    p.onChange && p.onChange(v);
+  }
+  function current() {
+    return draft === null ? value : settle(draft);
+  }
+  function stepBy(d) {
+    if (locked) return;
+    const c = current();
+    commit(c == null ? clamp(0) : clamp(round(c + d)));
+  }
+  function onKey(e) {
+    let to;
+    const c = current();
+    switch (e.key) {
+      case "ArrowUp":
+        to = c == null ? clamp(0) : clamp(round(c + step));
+        break;
+      case "ArrowDown":
+        to = c == null ? clamp(0) : clamp(round(c - step));
+        break;
+      case "PageUp":
+        to = c == null ? clamp(0) : clamp(round(c + large));
+        break;
+      case "PageDown":
+        to = c == null ? clamp(0) : clamp(round(c - large));
+        break;
+      case "Home":
+        if (min == null) return;
+        to = min;
+        break;
+      case "End":
+        if (max == null) return;
+        to = max;
+        break;
+      case "Enter":
+        if (draft !== null) commit(settle(draft));
+        return;
+      default:
+        return;
+    }
+    e.preventDefault();
+    if (!locked) commit(to);
+  }
+  function press(d) {
+    stepBy(d);
+    if (inp.current && document.activeElement !== inp.current) inp.current.focus();
+  }
+  const shown = draft !== null ? draft : fmt(value);
+  const raw = current();
+  const atMin = value != null && min != null && value <= min, atMax = value != null && max != null && value >= max;
+  const rest = omit(p, [
+    "label",
+    "hint",
+    "error",
+    "invalid",
+    "className",
+    "id",
+    "style",
+    "value",
+    "defaultValue",
+    "onChange",
+    "min",
+    "max",
+    "step",
+    "largeStep",
+    "format",
+    "locale",
+    "name",
+    "form",
+    "incrementLabel",
+    "decrementLabel",
+    "onKeyDown",
+    "onBlur"
+  ]);
+  const own = p["aria-describedby"];
+  const stepper = (d, label, off, glyph, cls) => h("button", {
+    type: "button",
+    tabIndex: -1,
+    "aria-label": label,
+    "aria-controls": id,
+    disabled: locked || off,
+    className: cx("ga-number__step", cls),
+    // Keep focus where it is (in the input, or wherever it was) while the pointer presses.
+    onMouseDown: (e) => {
+      e.preventDefault();
+    },
+    onClick: () => {
+      press(d);
+    }
+  }, h("span", { "aria-hidden": true }, glyph));
+  const input = h("input", Object.assign({ autoComplete: "off" }, rest, {
+    ref: fork,
+    id,
+    form: p.form,
+    type: "text",
+    inputMode: "decimal",
+    role: "spinbutton",
+    className: "ga-field__input ga-number__input",
+    value: shown,
+    spellCheck: false,
+    autoCorrect: "off",
+    "aria-valuenow": value == null ? void 0 : value,
+    "aria-valuemin": min,
+    "aria-valuemax": max,
+    "aria-valuetext": value == null ? void 0 : fmt(value),
+    "aria-invalid": bad || void 0,
+    "aria-describedby": cx(own, note && id + "-note") || void 0,
+    onChange: (e) => {
+      if (!p.readOnly) setDraft(e.target.value);
+    },
+    onKeyDown: chain(onKey, p.onKeyDown),
+    onBlur: chain(() => {
+      if (draft !== null) commit(settle(draft));
+    }, p.onBlur)
+  }));
+  return h(
+    "div",
+    {
+      className: cx("ga-field", "ga-number", bad && "is-error", p.disabled && "is-disabled", p.className),
+      style: p.style,
+      "data-invalid": bad ? "" : void 0,
+      "data-disabled": p.disabled ? "" : void 0
+    },
+    h("label", { htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+    h(
+      "div",
+      { className: "ga-field__box ga-number__box" },
+      stepper(-step, p.decrementLabel || g.strings.decrease, atMin, "\u2212", "ga-number__step--down"),
+      input,
+      stepper(step, p.incrementLabel || g.strings.increase, atMax, "+", "ga-number__step--up")
+    ),
+    note ? h("p", { id: id + "-note", className: "ga-field__note" }, note) : null,
+    p.name ? h("input", { type: "hidden", name: p.name, form: p.form, value: raw == null ? "" : String(raw), disabled: p.disabled }) : null
+  );
+});
+
+// src/components/Skeleton.ts
+import * as React33 from "react";
+var R33 = React33;
+function len(v) {
+  return v == null ? void 0 : typeof v === "number" ? v + "px" : v;
+}
+var Skeleton = R33.forwardRef(function Skeleton2(p, ref) {
+  const variant = p.variant || "text", animate = p.animate !== false;
+  const lines = variant === "text" ? Math.max(1, Math.floor(p.lines || 1)) : 0;
+  const w = len(p.width), hh = len(p.height);
+  const style = Object.assign({}, p.style);
+  if (variant === "text") {
+    if (w) style.width = w;
+    if (hh) style["--ga-sk-line"] = hh;
+  } else {
+    const side = variant === "circle" ? w || hh : void 0;
+    style.width = side || w;
+    style.height = side || hh;
+  }
+  const rest = omit(p, ["variant", "width", "height", "lines", "animate", "className", "style"]);
+  return h("div", Object.assign({ "aria-hidden": true }, rest, {
+    ref,
+    style,
+    className: cx("ga-skeleton", "ga-skeleton--" + variant, p.className),
+    "data-variant": variant,
+    "data-animate": animate ? "" : void 0
+  }), lines ? Array.from({ length: lines }, (_, i) => h("span", { key: i, className: "ga-skeleton__line" })) : null);
+});
+
+// src/components/Avatar.ts
+import * as React34 from "react";
+var R34 = React34;
+var SIZES = { sm: 28, md: 40, lg: 56 };
+function initials(name) {
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const first = Array.from(words[0])[0] || "", last = words.length > 1 ? Array.from(words[words.length - 1])[0] || "" : "";
+  return (first + last).toLocaleUpperCase();
+}
+function StatusBead(p) {
+  const host = R34.useRef(null), cvs = R34.useRef(null);
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 8,
+      seed: nextSeed() * 3.9 % 53,
+      status: p.status,
+      floorEl: () => host.current && host.current.parentElement,
+      scene: (w, hh, B) => {
+        const x = B + w / 2, y = B + hh / 2, r = w / 2;
+        return { prims: [[1, x, y, x, y, r, 1, r, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.6, small: true, tint: 0.6, alpha: M2.status === "offline" ? 0.55 : 1 };
+      }
+    };
+    return M2;
+  });
+  useIsoLayoutEffect(() => {
+    M.status = p.status;
+  });
+  const live = useMetal(host, cvs, M, [p.status], true);
+  return h(
+    "span",
+    { className: "ga-avatar__status", "data-status": p.status },
+    h("span", { ref: host, className: cx("ga-avatar__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
+    h("span", { className: "ga-avatar__sr" }, p.label)
+  );
+}
+var Avatar = R34.forwardRef(function Avatar2(p, ref) {
+  const g = useGallium();
+  const [failedSrc, setFailedSrc] = R34.useState(null);
+  const failed = !!p.src && failedSrc === p.src;
+  const img = R34.useRef(null);
+  R34.useEffect(() => {
+    const el = img.current;
+    if (el && p.src && el.complete && el.naturalWidth === 0) setFailedSrc(p.src);
+  }, [p.src]);
+  const size2 = p.size == null ? g.size || "md" : p.size;
+  const px = typeof size2 === "number" ? size2 : SIZES[size2] || SIZES.md;
+  const shape = p.shape || "circle", showImg = !!p.src && !failed;
+  const decorative = p.alt === "";
+  const style = Object.assign({ width: px, height: px, fontSize: Math.max(10, Math.round(px * 0.38)) }, p.style);
+  const rest = omit(p, ["src", "alt", "name", "size", "shape", "status", "statusLabel", "className", "style", "children", "imgProps"]);
+  const face = showImg ? h("img", Object.assign({}, p.imgProps, {
+    key: p.src,
+    ref: img,
+    src: p.src,
+    alt: p.alt,
+    className: "ga-avatar__img",
+    draggable: false,
+    onError: (e) => {
+      setFailedSrc(p.src || null);
+      p.imgProps && p.imgProps.onError && p.imgProps.onError(e);
+    }
+  })) : h(
+    "span",
+    decorative ? { className: "ga-avatar__initials", "aria-hidden": true } : { className: "ga-avatar__initials", role: "img", "aria-label": p.alt },
+    initials(p.name || p.alt)
+  );
+  return h("span", Object.assign(rest, {
+    ref,
+    style,
+    className: cx("ga-avatar", "ga-avatar--" + shape, typeof size2 === "string" && "ga-avatar--" + size2, p.className),
+    "data-shape": shape,
+    "data-status": p.status,
+    "data-state": showImg ? "image" : "fallback"
+  }), face, p.status ? h(StatusBead, { status: p.status, label: p.statusLabel || g.strings[p.status] || p.status }) : null);
+});
+
+// src/components/Breadcrumbs.ts
+import * as React35 from "react";
+var R35 = React35;
+var Breadcrumbs = R35.forwardRef(function Breadcrumbs2(p, ref) {
+  const g = useGallium();
+  const items = p.items || [];
+  const [expanded, setExpanded] = R35.useState(false);
+  const links = R35.useRef([]), focusTo = R35.useRef(-1);
+  const max = p.maxItems == null ? Infinity : Math.max(2, Math.floor(p.maxItems));
+  const collapse = !expanded && items.length > max;
+  const tail = collapse ? max - 1 : 0;
+  const hiddenFrom = 1, hiddenTo = items.length - tail;
+  useIsoLayoutEffect(() => {
+    if (focusTo.current >= 0) {
+      const el = links.current[focusTo.current];
+      focusTo.current = -1;
+      if (el) el.focus();
+    }
+  });
+  function crumb(it, i) {
+    const last = i === items.length - 1;
+    const setRef = (el) => {
+      links.current[i] = el;
+    };
+    let inner;
+    if (last) inner = h("span", { ref: setRef, className: "ga-crumbs__current", "aria-current": "page" }, it.label);
+    else if (it.href != null) inner = h("a", { ref: setRef, href: it.href, onClick: it.onClick, className: "ga-crumbs__link" }, it.label);
+    else if (it.onClick) inner = h("button", { ref: setRef, type: "button", onClick: it.onClick, className: "ga-crumbs__link ga-crumbs__link--button" }, it.label);
+    else inner = h("span", { ref: setRef, className: "ga-crumbs__text", tabIndex: -1 }, it.label);
+    return h("li", { key: i, className: "ga-crumbs__item", "data-state": last ? "current" : void 0 }, inner);
+  }
+  const list2 = [];
+  items.forEach((it, i) => {
+    if (collapse && i >= hiddenFrom && i < hiddenTo) {
+      if (i === hiddenFrom) {
+        const n = hiddenTo - hiddenFrom;
+        list2.push(h(
+          "li",
+          { key: "more", className: "ga-crumbs__item ga-crumbs__item--more" },
+          h("button", {
+            type: "button",
+            className: "ga-crumbs__more",
+            "aria-expanded": false,
+            "aria-label": p.expandLabel ? p.expandLabel : fill(g.strings.showMore, n),
+            onClick: () => {
+              focusTo.current = hiddenFrom;
+              setExpanded(true);
+            }
+          }, h("span", { "aria-hidden": true }, "\u2026"))
+        ));
+      }
+      return;
+    }
+    list2.push(crumb(it, i));
+  });
+  const rest = omit(p, ["items", "maxItems", "expandLabel", "className", "aria-label"]);
+  return h(
+    "nav",
+    Object.assign(rest, { ref, "aria-label": p["aria-label"] || g.strings.breadcrumb, className: cx("ga-crumbs", p.className) }),
+    h("ol", { className: "ga-crumbs__list" }, list2)
+  );
+});
+
+// src/components/Pagination.ts
+import * as React36 from "react";
+var R36 = React36;
+function range(a, b) {
+  const r = [];
+  for (let i = a; i <= b; i++) r.push(i);
+  return r;
+}
+function pageItems(page, count, siblings = 1, boundaries = 1) {
+  if (count < 1) return [];
+  const start = range(1, Math.min(boundaries, count));
+  const end = range(Math.max(count - boundaries + 1, boundaries + 1), count);
+  const sibStart = Math.max(Math.min(page - siblings, count - boundaries - siblings * 2 - 1), boundaries + 2);
+  const sibEnd = Math.min(Math.max(page + siblings, boundaries + siblings * 2 + 2), end.length > 0 ? end[0] - 2 : count - 1);
+  const out = start.slice();
+  if (sibStart > boundaries + 2) out.push("start-ellipsis");
+  else if (boundaries + 1 < count - boundaries) out.push(boundaries + 1);
+  out.push(...range(sibStart, sibEnd));
+  if (sibEnd < count - boundaries - 1) out.push("end-ellipsis");
+  else if (count - boundaries > boundaries) out.push(count - boundaries);
+  out.push(...end);
+  const seen = {};
+  return out.filter((x) => seen[x] ? false : seen[x] = true);
+}
+var Pagination = R36.forwardRef(function Pagination2(p, ref) {
+  const g = useGallium();
+  const count = Math.max(0, Math.floor(p.count || 0));
+  const ctrl = p.page !== void 0;
+  const st = R36.useState(p.defaultPage || 1);
+  const page = Math.max(1, Math.min(count || 1, ctrl ? p.page : st[0]));
+  const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
+  const host = R36.useRef(null), cvs = R36.useRef(null), cur = R36.useRef(null), pr = useLatest(p);
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 16,
+      rip: [],
+      seed: nextSeed() * 6.7 % 83,
+      page: -1,
+      cy: 18,
+      r: 18,
+      rest: 1,
+      has: false,
+      L: new Spring(0, LEAD[0], LEAD[1]),
+      Rr: new Spring(0, TRAIL[0], TRAIL[1]),
+      measure: (snap) => {
+        const b = cur.current, hs = host.current;
+        if (!b || !hs) {
+          M2.has = false;
+          M2.wake && M2.wake();
+          return;
+        }
+        let x = 0, y = 0, n = b;
+        while (n && n !== hs) {
+          x += n.offsetLeft;
+          y += n.offsetTop;
+          n = n.offsetParent;
+          if (n && !hs.contains(n)) break;
+        }
+        M2.r = b.offsetHeight / 2;
+        M2.cy = y + M2.r;
+        const l = x + M2.r, r = x + b.offsetWidth - M2.r;
+        M2.rest = Math.max(1, r - l);
+        if (snap || !M2.has) {
+          M2.L.snap(l);
+          M2.Rr.snap(r);
+        } else {
+          if (l > M2.L.x) {
+            M2.Rr.set(LEAD[0], LEAD[1]);
+            M2.L.set(TRAIL[0], TRAIL[1]);
+          } else {
+            M2.L.set(LEAD[0], LEAD[1]);
+            M2.Rr.set(TRAIL[0], TRAIL[1]);
+          }
+          M2.L.t = l;
+          M2.Rr.t = r;
+        }
+        M2.has = true;
+        M2.wake && M2.wake();
+      },
+      onResize: () => {
+        M2.measure(true);
+      },
+      step: (dt, now) => {
+        const a = M2.L.step(dt), b = M2.Rr.step(dt), c = ripplesAlive(M2.rip, now);
+        return a || b || c;
+      },
+      scene: (w, hh, B) => {
+        if (!M2.has || !M2.r) return { prims: [] };
+        const l = M2.L.x, r = Math.max(M2.Rr.x, l), len2 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
+        const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len2, 1)));
+        return {
+          // A narrow meniscus leaves a wide flat top under the number, so it stays legible on a 36px bead.
+          prims: [[1, B + l, B + M2.cy, B + r, B + M2.cy, M2.r, 0.9 * Math.max(0.55, thin), Math.min(12, M2.r * 0.42), 0, 0.1, 0, 0]],
+          k: 6,
+          ripples: M2.rip,
+          wobble: 0.5,
+          seed: M2.seed,
+          sag: 2e-4,
+          center: [B + (l + r) / 2, B + M2.cy],
+          shadow: 0.8,
+          alloy: pr.current.alloy || M2.alloy
+        };
+      }
+    };
+    return M2;
+  });
+  M.alloy = g.alloy;
+  useIsoLayoutEffect(() => {
+    const first = M.page < 0;
+    if (M.page !== page || first) {
+      M.page = page;
+      M.measure(first);
+    }
+  });
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  function go(n) {
+    if (n < 1 || n > count || n === page) return;
+    if (!ctrl) st[1](n);
+    p.onChange && p.onChange(n);
+  }
+  function ripple(e) {
+    if (!host.current) return;
+    const l = localPoint(host.current, e);
+    addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.2);
+    M.wake && M.wake();
+  }
+  const pageLabel = p.pageLabel || ((n) => fill(g.strings.page, n));
+  function control(n, key, content, label, cls, current, off) {
+    const props = {
+      key,
+      className: cx("ga-pagination__btn", cls, current && "is-current"),
+      "aria-label": label,
+      "aria-current": current ? "page" : void 0,
+      "data-state": current ? "active" : void 0,
+      onPointerDown: ripple
+    };
+    if (current) props.ref = (el) => {
+      cur.current = el;
+    };
+    if (p.href) {
+      if (off) return h("a", Object.assign(props, { role: "link", "aria-disabled": true, "data-disabled": "" }), content);
+      return h("a", Object.assign(props, { href: p.href(n), onClick: () => {
+        go(n);
+      } }), content);
+    }
+    return h("button", Object.assign(props, { type: "button", disabled: off || void 0, "data-disabled": off ? "" : void 0, onClick: () => {
+      go(n);
+    } }), content);
+  }
+  const prevLabel = p.previousLabel || g.strings.previousPage, nextLabel = p.nextLabel || g.strings.nextPage;
+  const chevron = (d) => h(
+    "svg",
+    { className: "ga-pagination__chevron", width: 20, height: 20, viewBox: "0 0 20 20", "aria-hidden": true, focusable: "false" },
+    h("path", { d: d === "prev" ? "M12.5 4.5 7 10l5.5 5.5" : "M7.5 4.5 13 10l-5.5 5.5", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  const fork = useForkRef(host, ref);
+  if (!items.length) cur.current = null;
+  const rest = omit(p, [
+    "page",
+    "defaultPage",
+    "onChange",
+    "count",
+    "siblings",
+    "boundaries",
+    "href",
+    "previousLabel",
+    "nextLabel",
+    "pageLabel",
+    "alloy",
+    "className",
+    "aria-label"
+  ]);
+  return h(
+    "nav",
+    Object.assign(rest, {
+      ref: fork,
+      "aria-label": p["aria-label"] || g.strings.pagination,
+      className: cx("ga-pagination", !live && "ga-flat", p.className)
+    }),
+    metalCanvas(cvs),
+    h(
+      "ul",
+      { className: "ga-pagination__list" },
+      h("li", { key: "prev", className: "ga-pagination__item" }, control(page - 1, "prev", chevron("prev"), prevLabel, "ga-pagination__btn--prev", false, page <= 1)),
+      items.map((it) => typeof it === "number" ? h("li", { key: it, className: "ga-pagination__item" }, control(it, "p" + it, it, pageLabel(it), "ga-pagination__btn--page", it === page, false)) : h("li", { key: it, className: "ga-pagination__item ga-pagination__item--gap", "aria-hidden": true }, h("span", { className: "ga-pagination__gap" }, "\u2026"))),
+      h("li", { key: "next", className: "ga-pagination__item" }, control(page + 1, "next", chevron("next"), nextLabel, "ga-pagination__btn--next", false, page >= count))
+    )
+  );
+});
+
+// src/components/Stepper.ts
+import * as React37 from "react";
+var R37 = React37;
+function offsetIn(el, host) {
+  let x = 0, y = 0, n = el;
+  while (n && n !== host) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    const next = n.offsetParent;
+    if (next && next !== host && !host.contains(next)) break;
+    n = next;
+  }
+  return [x, y];
+}
+var Stepper = R37.forwardRef(function Stepper2(p, ref) {
+  const g = useGallium();
+  const steps = p.steps || [];
+  const n = steps.length;
+  const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
+  const vertical = p.orientation === "vertical";
+  const done = current >= n;
+  const host = R37.useRef(null), cvs = R37.useRef(null), marks = R37.useRef([]), pr = useLatest(p);
+  const M = useConst(() => {
+    const M2 = {
+      bleed: 20,
+      rip: [],
+      seed: nextSeed() * 4.7 % 61,
+      cur: -1,
+      has: false,
+      sx: 0,
+      sy: 0,
+      r: 16,
+      bead: true,
+      ex: new Spring(0, 110, 0.78),
+      ey: new Spring(0, 110, 0.78),
+      grow: new Spring(0, 300, 0.45),
+      measure: (snap) => {
+        const hs = host.current, a = marks.current[0], idx = Math.min(M2.cur, marks.current.length - 1), b = idx >= 0 ? marks.current[idx] : null;
+        if (!hs || !a || !b) {
+          M2.has = false;
+          M2.wake && M2.wake();
+          return;
+        }
+        const pa = offsetIn(a, hs), pb = offsetIn(b, hs);
+        M2.r = b.offsetHeight / 2;
+        M2.sx = pa[0] + a.offsetWidth / 2;
+        M2.sy = pa[1] + a.offsetHeight / 2;
+        const tx = pb[0] + b.offsetWidth / 2, ty = pb[1] + b.offsetHeight / 2;
+        if (snap || !M2.has) {
+          M2.ex.snap(tx);
+          M2.ey.snap(ty);
+        } else {
+          M2.ex.t = tx;
+          M2.ey.t = ty;
+        }
+        M2.grow.t = M2.bead ? 1 : 0;
+        if (snap || !M2.has) M2.grow.snap(M2.grow.t);
+        M2.has = true;
+        M2.wake && M2.wake();
+      },
+      onResize: () => {
+        M2.measure(true);
+      },
+      step: (dt, now) => {
+        const a = M2.ex.step(dt), b = M2.ey.step(dt), c = M2.grow.step(dt), d = ripplesAlive(M2.rip, now);
+        return a || b || c || d;
+      },
+      scene: (w, hh, B) => {
+        if (!M2.has || !M2.r) return { prims: [] };
+        const ex = B + M2.ex.x, ey = B + M2.ey.x, sx = B + M2.sx, sy = B + M2.sy, tr = Math.max(2.5, M2.r * 0.2);
+        const prims = [[1, sx, sy, ex, ey, tr, 0.8, tr, 0, 0, 0, 0]];
+        const gr = Math.max(0, M2.grow.x);
+        if (gr > 0.02) {
+          const r = M2.r * Math.min(1.08, gr);
+          prims.push([1, ex, ey, ex, ey, r, 0.95, Math.min(10, r * 0.42), 0, 0.15, 0, 0]);
+        }
+        return {
+          prims,
+          k: 7,
+          ripples: M2.rip,
+          wobble: 0.4,
+          seed: M2.seed,
+          center: [ex, ey],
+          shadow: 0.75,
+          alpha: 1,
+          alloy: pr.current.alloy || M2.alloy
+        };
+      }
+    };
+    return M2;
+  });
+  M.alloy = g.alloy;
+  useIsoLayoutEffect(() => {
+    const first = M.cur < 0;
+    const target = done ? n - 1 : current, bead2 = !done;
+    const moved = M.cur !== target || M.bead !== bead2;
+    if (moved || first) {
+      M.cur = target;
+      M.bead = bead2;
+      M.measure(first);
+      if (!first && M.has && bead2) addRipple(M.rip, M.bleed + M.ex.t, M.bleed + M.ey.t, 1.1);
+    }
+  });
+  useIsoLayoutEffect(() => {
+    if (M.cur >= 0) M.measure(true);
+  }, [vertical, n]);
+  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const completedLabel = p.completedLabel || g.strings.completed;
+  const check = h(
+    "svg",
+    { className: "ga-stepper__check", width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M3.5 8.5 6.5 11.5 12.5 4.5", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  const fork = useForkRef(host, ref);
+  marks.current.length = n;
+  const rest = omit(p, ["steps", "current", "orientation", "onStepClick", "alloy", "completedLabel", "className", "aria-label", "aria-labelledby"]);
+  return h(
+    "div",
+    Object.assign(rest, {
+      ref: fork,
+      "data-orientation": vertical ? "vertical" : "horizontal",
+      className: cx("ga-stepper", vertical ? "ga-stepper--vertical" : "ga-stepper--horizontal", !live && "ga-flat", p.className)
+    }),
+    metalCanvas(cvs),
+    h("ol", { className: "ga-stepper__list", "aria-label": p["aria-label"], "aria-labelledby": p["aria-labelledby"] }, steps.map((s, i) => {
+      const state = i < current ? "complete" : i === current ? "current" : "upcoming";
+      const marker = h("span", {
+        ref: (el) => {
+          marks.current[i] = el;
+        },
+        className: "ga-stepper__marker",
+        "aria-hidden": true
+      }, state === "complete" ? check : String(i + 1));
+      const text = h(
+        "span",
+        { className: "ga-stepper__text" },
+        h("span", { className: "ga-stepper__label" }, s.label),
+        state === "complete" ? h("span", { className: "ga-stepper__sr" }, ", " + completedLabel) : null,
+        s.description ? h("span", { className: "ga-stepper__desc" }, s.description) : null
+      );
+      const body = state === "complete" && p.onStepClick ? h("button", { type: "button", className: "ga-stepper__hit", onClick: () => {
+        p.onStepClick(i);
+      } }, marker, text) : h("span", { className: "ga-stepper__hit" }, marker, text);
+      return h("li", {
+        key: i,
+        className: cx("ga-stepper__step", "is-" + state),
+        "data-state": state,
+        "aria-current": state === "current" ? "step" : void 0
+      }, body);
+    }))
+  );
+});
 export {
+  Accordion,
+  Alert,
+  Avatar,
   Badge,
+  Breadcrumbs,
   Button,
+  Card,
   Checkbox,
   Dialog,
+  Drawer,
+  Field,
+  GalliumProvider,
   Glyph,
   Menu,
-  Pool,
+  NumberInput,
+  Pagination,
+  Pool2 as Pool,
+  Popover,
   Progress,
   RadioGroup,
   Segmented,
+  Select,
+  Skeleton,
   Slider,
   Spinner,
+  Stepper,
+  Tabs,
   TextField,
+  Textarea,
   Toast,
+  Toaster,
   Toggle,
+  ToggleGroup,
   Tooltip,
   refreshTheme,
   setRoomTracking,
-  supported
+  supported,
+  toast,
+  useGallium
 };

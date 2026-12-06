@@ -35,6 +35,25 @@ describe('server rendering', () => {
         <G.Dialog open title="Hi">Body</G.Dialog>
         <G.Menu label="More" items={[{ label: 'One' }, { separator: true }]} />
         <G.Tooltip content="Tip"><button>i</button></G.Tooltip>
+        <G.GalliumProvider alloy="gilt" strings={{ close: 'Fermer' }}>
+          <G.Popover title="Filter" trigger={<button>Filter</button>}>Body</G.Popover>
+          <G.Select label="Alloy" options={['gallium', 'gilt']} />
+          <G.Toaster />
+          <G.Tabs aria-label="Steps" tabs={[{ value: 'a', label: 'A', content: 'A body' }, { value: 'b', label: 'B', content: 'B body' }]} />
+          <G.ToggleGroup aria-label="Marks" options={['x', 'y']} />
+          <G.Accordion items={[{ value: 'a', title: 'Alloy', content: 'Body' }]} />
+          <G.Drawer open title="Details">Body</G.Drawer>
+          <G.Alert title="Note">Body</G.Alert>
+          <G.Card title="Batch">Body</G.Card>
+          <G.Textarea label="Notes" />
+          <G.Field label="Code"><input /></G.Field>
+          <G.NumberInput label="Mass" />
+          <G.Skeleton lines={2} />
+          <G.Avatar alt="Ada Lovelace" />
+          <G.Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} />
+          <G.Pagination count={5} />
+          <G.Stepper aria-label="Pour" steps={[{ label: 'A' }, { label: 'B' }]} current={0} />
+        </G.GalliumProvider>
       </main>
     );
     for (const cls of ['ga-btn', 'ga-toggle', 'ga-seg', 'ga-slider', 'ga-pool', 'ga-glyph', 'ga-badge', 'ga-field', 'ga-check',

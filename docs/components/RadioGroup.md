@@ -8,6 +8,8 @@ The whole group shares one bead. When the choice changes, its leading end runs t
 - `aria-label`: names the group.
 - `direction`: `"column"` (default) or `"row"`.
 - `name`: the native radio name. Generated when left out.
+- `disabled` (the whole group), `required`, `invalid`, `form`.
+- `ref` reaches the group element; other attributes go on it. Each option's label has `data-state` `checked` or `unchecked`.
 
 ## Use
 - Two to six mutually exclusive options that need their labels visible. For a view switch, use Segmented.
