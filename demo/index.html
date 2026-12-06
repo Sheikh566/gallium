@@ -10,20 +10,21 @@
 <link rel="stylesheet" href="../dist/gallium.css?v=0.2.0">
 <style>
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
-  :root { --page: 1120px; --rule: var(--hairline); }
+  :root { --page: 1120px; --gutter: 24px; --rule: var(--hairline); }
+  @media (max-width: 520px) { :root { --gutter: 16px; } }
   html { scroll-behavior: smooth; }
   html, body { overflow-x: clip; } /* metal canvases bleed past their boxes for shadows and droplets; never let that widen the page */
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: var(--page); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: var(--page); margin: 0 auto; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; flex-wrap: wrap; }
-  .mark { font: 600 18px/1 var(--font-display); letter-spacing: -0.01em; text-decoration: none; }
-  .mark small { font: 500 12px/1 var(--font-mono); color: var(--ink-muted); margin-left: 8px; letter-spacing: 0; }
+  .mark { display: inline-flex; align-items: baseline; gap: 10px; font: 600 18px/1 var(--font-display); letter-spacing: -0.01em; text-decoration: none; }
+  .mark small { font: 500 12px/1 var(--font-mono); color: var(--ink-muted); letter-spacing: 0; }
   .nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-  .nav a { font-weight: 600; font-size: 14px; text-decoration: none; color: var(--ink-muted); }
+  .nav a { font-weight: 600; font-size: 14px; line-height: 20px; padding-block: 6px; text-decoration: none; color: var(--ink-muted); transition: color 150ms; }
   .nav a:hover { color: var(--ink); }
 
   .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-block: 48px 72px; }
@@ -31,8 +32,14 @@
   h1 { font: 600 clamp(44px, 7vw, 84px)/0.95 var(--font-display); letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
   .lead { font-size: 18px; line-height: 28px; color: var(--ink-muted); max-width: 34em; margin: 24px 0 32px; }
   .lead strong { color: var(--ink); font-weight: 600; }
-  .hint { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); margin-top: 22px; }
+  .hint { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); margin: 22px 0 0; }
   .art { position: relative; min-height: 420px; }
+  /* Still life: the pool sits left of center; the glyphs orbit it without covering its text. */
+  .art-pool, .art-sparkle, .art-knot, .art-drop { position: absolute; }
+  .art-pool { left: 4%; top: 22%; width: min(320px, 72%); }
+  .art-sparkle { right: 0; top: 0; }
+  .art-knot { right: 6%; bottom: 2%; }
+  .art-drop { left: 10%; bottom: 0; }
 
   section { padding-block: 72px; border-top: 1px solid var(--rule); }
   h2 { font: 600 clamp(28px, 4vw, 40px)/1.08 var(--font-display); letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance; }
@@ -43,53 +50,88 @@
   .steps li::before { content: counter(s); font: 500 13px/1 var(--font-mono); color: var(--ink-muted); }
   .steps h3 { font: 600 16px/22px var(--font-sans); margin: 0; }
   .steps p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
-  .steps code, .notes code { font: 500 12.5px/1 var(--font-mono); color: var(--ink); }
+  .steps code, .notes code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
-  .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 26px; box-shadow: var(--shadow-panel); display: grid; gap: 18px; align-content: start; min-width: 0; }
+  /* Fixed column counts so 15 cards + the wide Pool always fill whole rows: 3 columns (Pool spans), 2 columns (Pool is the 16th cell), 1 column. */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
-  .card h3 { margin: 0; display: flex; justify-content: space-between; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
-  .card h3 span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; }
-  .stage { min-height: 64px; display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; }
+  .card h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
+  .card h3 span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; text-align: right; }
+  /* Every stage is the same height and centers its specimen, so cards in a row read as a set. */
+  .stage { min-height: 112px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px 16px; }
+  .stage > .fill { width: 100%; }
+  .stage > .stack { display: grid; justify-items: center; gap: 12px; }
+  .stage > .stack.start { justify-items: start; }
+  .tips { display: flex; gap: 16px; }
   .card .ga-slider, .card .ga-progress, .card .ga-field { max-width: none; }
+  /* Four badges sit on one line, or two by two when the card is narrow; never three and an orphan. */
+  .card { container-type: inline-size; }
+  .stage.badges { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; align-content: center; justify-items: start; gap: 10px; }
+  @container (max-width: 305px) { .stage.badges { grid-template-columns: repeat(2, auto); } }
 
-  .glyphs { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-  .glyphs figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+  /* 12 glyphs: 6 + 6, then 4 × 3, then 3 × 4. Never a lone glyph on a row. */
+  .glyphs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 16px; }
+  .glyphs figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
   .glyphs figcaption { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
 
   .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-  .code { position: relative; background: var(--well); border-radius: 18px; box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge); min-width: 0; }
-  .code pre { margin: 0; padding: 22px 22px 24px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
-  .code .copy { position: absolute; top: 10px; right: 10px; }
-  .code .label { position: absolute; top: -10px; left: 18px; font: 500 11px/20px var(--font-mono); background: var(--ground); padding: 0 8px; border-radius: 6px; color: var(--ink-muted); }
+  .code { position: relative; background: var(--well); border-radius: 18px; box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge); min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 22px; border-bottom: 1px solid var(--rule); }
+  .code .label { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+  .code pre { margin: 0; padding: 18px 22px 22px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
 
   .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .notes h3 { font: 600 16px/22px var(--font-sans); margin: 0 0 8px; }
   .notes p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 22px; }
 
-  footer { border-top: 1px solid var(--rule); padding-block: 32px 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--ink-muted); font-size: 13px; }
+  footer { border-top: 1px solid var(--rule); padding-block: 32px 48px; color: var(--ink-muted); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; }
 
+  @media (max-width: 1040px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card.wide { grid-column: auto; }
+  }
   @media (max-width: 900px) {
     .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 48px; }
-    .art { min-height: 380px; }
-    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .art { min-height: 380px; width: 100%; max-width: 520px; justify-self: center; }
+    /* Five steps never split evenly into columns: list them, number on the left. */
+    .steps { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .steps li { grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
+    .steps li::before { grid-row: span 2; line-height: 22px; }
     .use, .notes { grid-template-columns: minmax(0, 1fr); }
+    .notes { gap: 24px; }
+    .notes p { max-width: 60ch; }
+    .glyphs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 520px) {
-    .steps { grid-template-columns: minmax(0, 1fr); }
-    .nav a { display: none; }
+    .nav a, .mark small { display: none; }
+    .top { flex-wrap: nowrap; }
     section { padding-block: 52px; }
+    .glyphs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
+    .art { min-height: 360px; }
+    #hero-cta { gap: 8px; }
+    #hero-cta .ga-btn { flex: 1 1 100%; }
+    .art-pool { left: 0; top: 30%; width: min(300px, 82%); }
+    .art-sparkle, .art-knot { transform: scale(0.7); }
+    .art-sparkle { transform-origin: top right; }
+    .art-knot { right: 0; transform-origin: bottom right; }
+    .art-drop { left: 6%; }
   }
 </style>
 </head>
-<body style="margin:0">
+<body>
 
 <div class="wrap">
   <header class="top">
-    <a class="mark" href="#top" id="top">Gallium <small>Ga · 31</small></a>
+    <a class="mark" href="#top" id="top">Gallium<small>Ga · 31</small></a>
     <nav class="nav" aria-label="Sections">
       <a href="#how">How it works</a>
       <a href="#components">Components</a>
+      <a href="#glyphs">Glyphs</a>
       <a href="#use">Use it</a>
       <span id="theme-switch"></span>
     </nav>
@@ -142,7 +184,7 @@
     <h2>Use it.</h2>
     <p class="sub">From npm as an ES module, or as a script tag next to React 18 with no build step. Types ship with both.</p>
     <div class="use">
-      <div class="code"><span class="label">app.jsx</span><span class="copy" data-copy="c1"></span><pre id="c1">// npm install @sheikh566/gallium
+      <div class="code"><div class="code-head"><span class="label">app.jsx</span><span class="copy" data-copy="c1"></span></div><pre id="c1">// npm install @sheikh566/gallium
 import { Pool, Button, Toggle } from '@sheikh566/gallium';
 import '@sheikh566/gallium/tokens.css';
 import '@sheikh566/gallium/gallium.css';
@@ -153,7 +195,7 @@ import '@sheikh566/gallium/gallium.css';
 &lt;/Pool&gt;
 &lt;Button onClick={pour}&gt;Start pour&lt;/Button&gt;
 &lt;Toggle defaultChecked&gt;Auto-calibrate&lt;/Toggle&gt;</pre></div>
-      <div class="code"><span class="label">index.html</span><span class="copy" data-copy="c2"></span><pre id="c2">&lt;link rel="stylesheet" href="dist/fonts.css"&gt;
+      <div class="code"><div class="code-head"><span class="label">index.html</span><span class="copy" data-copy="c2"></span></div><pre id="c2">&lt;link rel="stylesheet" href="dist/fonts.css"&gt;
 &lt;link rel="stylesheet" href="dist/tokens.css"&gt;
 &lt;link rel="stylesheet" href="dist/gallium.css"&gt;
 &lt;script src="react.production.min.js"&gt;&lt;/script&gt;
@@ -175,7 +217,7 @@ import '@sheikh566/gallium/gallium.css';
   </div>
 </section>
 
-<div class="wrap"><footer><span>Gallium. Liquid metal, rendered.</span><span>Inspired by the physics of Ga: liquid above 29.76 °C.</span></footer></div>
+<footer><div class="wrap"><span>Gallium. Liquid metal, rendered.</span><span>Inspired by the physics of Ga: liquid above 29.76 °C.</span></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -203,61 +245,64 @@ import '@sheikh566/gallium/gallium.css';
     h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('how'); } }, 'How it works')));
 
   mount('hero-art', h('div', { style: { position: 'relative', height: '100%', minHeight: 'inherit' } },
-    h('div', { style: { position: 'absolute', left: '4%', top: '18%', width: 'min(340px, 78%)' } },
+    h('div', { className: 'art-pool' },
       h(M.Pool, { droplets: 4, seed: 4 },
         h('div', { className: 'text-label' }, 'Melting point'),
         h('div', { className: 'text-display-xl', style: { marginTop: 6 } }, '29.8'),
         h('div', { className: 'text-data' }, '\u00b0C \u00b7 liquid in your hand'))),
-    h('div', { style: { position: 'absolute', right: '2%', top: '0%' } }, h(M.Glyph, { shape: 'sparkle', size: 150, label: 'Chrome sparkle' })),
-    h('div', { style: { position: 'absolute', right: '6%', bottom: '2%' } }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
-    h('div', { style: { position: 'absolute', left: '10%', bottom: '0%' } }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
+    h('div', { className: 'art-sparkle' }, h(M.Glyph, { shape: 'sparkle', size: 150, label: 'Chrome sparkle' })),
+    h('div', { className: 'art-knot' }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
+    h('div', { className: 'art-drop' }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
 
-  function Card(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h3', null, p.name, h('span', null, p.meta)), h('div', { className: 'stage', style: p.stage }, p.children)); }
+  function Card(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h3', null, p.name, h('span', null, p.meta)), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
 
   function Gallery() {
-    var t = React.useState(true), g = React.useState(62), pv = React.useState(38), toast = React.useState(true), dlg = React.useState(false), last = React.useState('');
+    var t = React.useState(true), g = React.useState(62), pv = React.useState(38), toast = React.useState(true), dlg = React.useState(false), last = React.useState(''), tip = React.useState('seal');
     React.useEffect(function () {
       var id = setInterval(function () { pv[1](function (v) { return v >= 100 ? 8 : Math.min(100, v + 9); }); }, 1400);
       return function () { clearInterval(id); };
     }, []);
-    var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8');
+    var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
     return h(React.Fragment, null,
       h(Card, { name: 'Button', meta: 'gallium · quiet · circle' },
         h(M.Button, null, 'Start pour'), h(M.Button, { variant: 'quiet' }, 'Cancel'), h(M.Button, { alloy: 'gilt' }, 'Seal'), h(M.Button, { shape: 'circle', 'aria-label': 'Add batch' }, plus)),
       h(Card, { name: 'Toggle', meta: 'bead stretches as it rolls' },
-        h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour')),
+        h('div', { className: 'stack start' }, h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour'))),
       h(Card, { name: 'Segmented', meta: 'one bead, flowing' },
         h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' })),
       h(Card, { name: 'Slider', meta: 'thread + bead, with a neck' },
-        h('div', { style: { width: '100%' } }, h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }))),
+        h('div', { className: 'fill' }, h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }))),
       h(Card, { name: 'Checkbox', meta: 'the tick pours' },
         h(M.Checkbox, { defaultChecked: true }, 'Seal on pour'), h(M.Checkbox, null, 'Vent first')),
       h(Card, { name: 'RadioGroup', meta: 'one bead rolls between wells' },
         h(M.RadioGroup, { 'aria-label': 'Alloy', direction: 'row', defaultValue: 'ga', options: [{ value: 'ga', label: 'Gallium' }, { value: 'au', label: 'Gilt' }, { value: 'gis', label: 'Galinstan' }] })),
       h(Card, { name: 'Progress', meta: 'determinate · indeterminate' },
-        h('div', { style: { width: '100%', display: 'grid', gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
+        h('div', { className: 'fill', style: { display: 'grid', gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
       h(Card, { name: 'Spinner', meta: 'drops merge and split' },
         h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
       h(Card, { name: 'Toast', meta: 'lands, splashes, drains' },
-        h('div', { style: { display: 'grid', gap: 12, justifyItems: 'start', minHeight: 100 } },
+        h('div', { className: 'stack' },
           h(M.Toast, { open: toast[0], onDismiss: function () { toast[1](false); }, action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Undo') }, 'Batch sealed'),
           h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Drain it' : 'Pour it again'))),
       h(Card, { name: 'Menu', meta: 'the bead follows focus' },
-        h(M.Menu, { label: 'Batch', variant: 'quiet', items: [{ label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } }, { label: 'Duplicate', hint: 'D', onSelect: function () { last[1]('Duplicated'); } }, { separator: true }, { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
-        h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then use the arrow keys.')),
+        h('div', { className: 'stack' }, h(M.Menu, { label: 'Batch actions', items: [{ label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } }, { label: 'Duplicate', hint: 'D', onSelect: function () { last[1]('Duplicated'); } }, { separator: true }, { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
+        h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then use the arrow keys.'))),
       h(Card, { name: 'Dialog', meta: 'pours open from a drop' },
         h(M.Button, { onClick: function () { dlg[1](true); } }, 'Discard batch'),
         h(M.Dialog, { open: dlg[0], onClose: function () { dlg[1](false); }, title: 'Discard batch Ga-2026-11?', actions: [h(M.Button, { key: 'k', variant: 'quiet', onClick: function () { dlg[1](false); } }, 'Keep'), h(M.Button, { key: 'd', onClick: function () { dlg[1](false); } }, 'Discard')] }, h('p', null, '2.4 kg returns to the reservoir. This cannot be undone.'))),
-      h(Card, { name: 'Tooltip', meta: 'a puddle with a satellite bead', stage: { paddingTop: 44, paddingLeft: 40 } },
-        h(M.Tooltip, { content: 'Seal the vessel', open: true }, h(M.Button, { shape: 'circle', 'aria-label': 'Seal' }, check)),
-        h(M.Tooltip, { content: 'Add a batch' }, h(M.Button, { shape: 'circle', variant: 'liquid', 'aria-label': 'Add' }, plus))),
-      h(Card, { name: 'Badge', meta: 'oxide tones, gallium dot' },
+      h(Card, { name: 'Tooltip', meta: 'a puddle with a satellite bead', stage: { paddingTop: 48 } },
+        h('div', { className: 'tips', onPointerLeave: function () { tip[1]('seal'); }, onBlur: function () { tip[1]('seal'); }, onKeyDown: function (e) { if (e.key === 'Escape') tip[1](''); } },
+          [['add', 'Add a batch', 'Add', plus], ['seal', 'Seal the vessel', 'Seal', check], ['del', 'Discard the batch', 'Discard', cross]].map(function (b) {
+            return h('span', { key: b[0], onPointerEnter: function () { tip[1](b[0]); }, onFocus: function () { tip[1](b[0]); } },
+              h(M.Tooltip, { content: b[1], open: tip[0] === b[0] }, h(M.Button, { shape: 'circle', 'aria-label': b[2] }, b[3])));
+          }))),
+      h(Card, { name: 'Badge', meta: 'oxide tones, gallium dot', stageClass: 'badges' },
         h(M.Badge, null, 'Idle'), h(M.Badge, { tone: 'patina' }, 'Sealed'), h(M.Badge, { tone: 'brass' }, 'Settling'), h(M.Badge, { tone: 'rust' }, 'Leak')),
       h(Card, { name: 'Glyph', meta: 'inflated chrome' },
         h(M.Glyph, { shape: 'twinkle', size: 64 }), h(M.Glyph, { shape: 'heart', size: 60 }), h(M.Glyph, { shape: 'ring', size: 64, seed: 5 })),
       h(Card, { name: 'TextField', meta: 'matte, on purpose' },
         h(M.TextField, { label: 'Batch name', placeholder: 'Ga-2026-11', hint: 'Shown on the label.' })),
-      h(Card, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 18px 24px', gap: 48 } },
+      h(Card, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
         h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
