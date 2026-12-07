@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-12-07
 
 - The `--spring-lead`, `--spring-trail`, `--spring-press` and `--spring-room` tokens now drive the shared springs. Gallium reads them from `:root` when the first component renders and again on a theme change or `refreshTheme()`. A malformed value falls back to the default.
 - Focus ring offsets come from three new tokens: `--focus-offset` (3px), `--focus-offset-tight` (2px) and `--focus-offset-metal` (4px). The rendered offsets are unchanged.
