@@ -1,6 +1,6 @@
 /* @ds-bundle: {"format":4,"namespace":"Gallium","components":[{"name":"Button"},{"name":"Toggle"},{"name":"Segmented"},{"name":"Slider"},{"name":"Pool"},{"name":"Glyph"},{"name":"Badge"},{"name":"TextField"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"Progress"},{"name":"Spinner"},{"name":"Toast"},{"name":"Dialog"},{"name":"Menu"},{"name":"Tooltip"},{"name":"Popover"},{"name":"Select"},{"name":"Toaster"},{"name":"Tabs"},{"name":"ToggleGroup"},{"name":"Accordion"},{"name":"Drawer"},{"name":"Alert"},{"name":"Card"},{"name":"Textarea"},{"name":"Field"},{"name":"NumberInput"},{"name":"Skeleton"},{"name":"Avatar"},{"name":"Breadcrumbs"},{"name":"Pagination"},{"name":"Stepper"},{"name":"GalliumProvider"}]} */
 /*
-  Gallium 0.4.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
+  Gallium 0.5.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
   Browser script: reads React 18+ from window.React and sets window.Gallium.
   Built from src/ by tsup; edit the sources, not this file.
 */

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-07
 
 - New `NavList`: the main navigation of an app, as a sidebar, a drawer or a tab bar. Items are native links (or buttons) with `aria-current="page"` on the current page, an icon and a count. The current item is a matte well, and a thread of gallium lies in it and runs to the next current item on the lead and trail springs. `renderLink` takes your router's link component. A new guide, `docs/app-shell.md`, lays out a sidebar, top bar and phone layout around it.
 
