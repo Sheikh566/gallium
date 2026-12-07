@@ -11,7 +11,7 @@
   Nothing here touches window or document until a component mounts, so importing it during SSR is safe.
 */
 import { RM, onMotionChange } from './motion';
-import { Spring } from './spring';
+import { Spring, ROOM, readSprings } from './spring';
 import { VS, FS } from './shaders';
 import { parseColor, lin, luma, floorColor } from './color';
 import type { Item } from './types';
@@ -32,8 +32,8 @@ export const E = {
   items: [] as Item[],
   raf: 0,
   last: 0,
-  yaw: new Spring(RM ? 0 : 0.42, 28, 0.9),
-  pitch: new Spring(RM ? 0 : -0.18, 28, 0.9),
+  yaw: new Spring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
+  pitch: new Spring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
   pointer: { x: -1e4, y: -1e4 },
   theme: null as Theme | null,
   io: null as IntersectionObserver | null,
@@ -103,6 +103,8 @@ function readTheme(): void {
     f0: { gallium: tok('--gallium-f0', [0.89, 0.89, 0.9, 1]), gilt: tok('--gilt-f0', [0.94, 0.79, 0.48, 1]) },
     dark: luma(ground) < 0.2
   };
+  readSprings(true);
+  E.yaw.set(ROOM[0], ROOM[1]); E.pitch.set(ROOM[0], ROOM[1]);
   E.items.forEach((it) => { it.floor = null; it.dirty = true; });
   wake();
 }
@@ -234,7 +236,7 @@ export function setRoomTracking(on: boolean): void {
   E.still = !on;
   if (!on) { E.yaw.t = 0; E.pitch.t = 0; wake(); }
 }
-/** Re-reads the env-* and ground tokens after a runtime change. */
+/** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 export function refreshTheme(): void {
   if (E.ok) readTheme();
 }

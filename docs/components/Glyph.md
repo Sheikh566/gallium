@@ -1,6 +1,11 @@
-Glyph renders an inflated chrome shape with the same physics as the controls: twelve shapes from sharp sparkles to organic knots.
+Glyph is a decorative chrome shape for brand moments, empty states and confirmations.
 
-Inflated means height grows with the square root of the distance from the edge. Stars and sparkles get creased ridges along their arms. Petals, trefoils and chevrons are several primitives blended into one, so the joins fill in like poured metal. Rings and knots are tubes around a hole cut by smooth subtraction. Hovering swells the glyph; pressing makes it wobble and ripple. Glyphs reflect a brighter ceiling and, at Night, a lit studio floor, so they read as silver on black.
+## Usage
+```jsx
+<Glyph shape="sparkle" size={96} />
+<Glyph shape="knot" size={72} seed={12} />
+<Glyph shape="drop" size={64} rotate={-0.5} label="Batch sealed" />
+```
 
 ## Shapes
 - Sharp: `sparkle` (four concave points), `twinkle` (four long tapered arms), `star` (six points, or `points`), `burst` (eight points).
@@ -8,15 +13,19 @@ Inflated means height grows with the square root of the distance from the edge. 
 - Organic: `blob`, `knot` (a lump with an off-centre hole), `ring` (an irregular torus).
 
 ## Props
-- `shape`: one of the twelve above.
-- `size`: px, default 64. Use 48 or larger; `twinkle` and `burst` need 72+ to keep their tips.
-- `points`: arms for `star` (default 6).
+- `shape` (required): one of the twelve above.
+- `size`: px, default 64. Use 48 or more; `twinkle` and `burst` need 72 or more to keep their tips.
+- `points`: arms of a `star`. Default 6.
 - `rotate`: radians.
-- `alloy`: `"gallium"` or `"gilt"`.
+- `alloy`: `"gallium"` or `"gilt"`. Default the provider's alloy.
 - `seed`: fixes the form of `blob`, `knot` and `ring`.
-- `label`: an accessible name. Without one the glyph is decorative and hidden from assistive tech.
-- `ref` and other attributes go on the outer element. Hover swells it only for a mouse or pen, not on touch.
+- `label`: an accessible name (`role="img"`). Without it the glyph is decorative and hidden from assistive tech.
+- `ref` and other attributes go on the outer `<span>`.
 
-## Use
-- Brand moments, empty states and confirmations. Not functional icons.
-- One to three glyphs in view at a time. Mix one sharp shape with one soft or organic shape rather than repeating a family.
+## Guidelines
+- Use one to three glyphs in view at a time.
+- Mix one sharp shape with one soft or organic shape instead of repeating a family.
+- Use outline icons for anything functional. Glyphs carry no meaning a person needs to act on.
+
+## Metal
+Each shape is inflated: its height grows with the square root of the distance from the edge. Stars and sparkles get creased ridges; petals, trefoils and chevrons blend several primitives into one; rings and knots are tubes around a smoothly subtracted hole. Hover (mouse or pen only) swells it 6%, a press squashes and ripples it, and it reflects a brighter ceiling (plus a lit studio floor in the Night theme) so it reads as silver on black.

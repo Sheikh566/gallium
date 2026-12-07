@@ -103,7 +103,11 @@
   --radius-md: 14px;
   --radius-lg: 28px;
   --radius-pill: 999px;
-  /* meniscus-* and spring-* document the renderer's built-in values; changing them here does not change the metal. */
+  /* Focus ring offsets: 3px for a standalone control, 2px for items packed in a row or inside a field box, 4px where a liquid rim and its shadow extend past the box. */
+  --focus-offset: 3px;
+  --focus-offset-tight: 2px;
+  --focus-offset-metal: 4px;
+  /* meniscus-* are reference values for layout; the renderer has them built in. spring-* ("stiffness damping") drive the shared springs. */
   --meniscus-control: 12px;
   --meniscus-pool: 16px;
   --meniscus-thread: 3.5px;

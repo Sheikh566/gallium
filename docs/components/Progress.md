@@ -1,16 +1,24 @@
-Progress is a groove that fills with a thread of gallium, led by a fatter meniscus at its front.
+Progress shows how far a task has gone, or that it is running when the end is unknown.
 
-With a `value`, the thread pours to that point and eases in. Without one, it is indeterminate: three drops travel along the groove, stretching mid-way, and merge with a neck when they pass close, then pull apart.
+## Usage
+```jsx
+<Progress label="Filling vessel" value={62} />
+<Progress label="Settling" />
+```
 
 ## Props
 - `value`: 0 to `max`. Leave it out for indeterminate.
 - `max`: default 100.
-- `label`: shown above the groove, with the percentage on the right.
-- `format(value)`: replaces the percentage text.
-- `alloy`: `"gallium"` or `"gilt"`.
-- `aria-label` when there is no string `label`.
+- `label`: shown above the groove and used as the bar's name. A determinate bar shows the percentage on the right.
+- `format(value)`: replaces the percentage text and becomes `aria-valuetext`.
+- `alloy`: `"gallium"` or `"gilt"`. Default the provider's alloy.
+- `aria-label`: names the bar when there is no `label`.
 - `ref` reaches the outer element; other attributes go on it. `data-state` is `loading`, `complete` or `indeterminate`.
 
-## Use
-- Determinate for anything with a known end (uploads, fills, steps). Indeterminate only while the length is unknown; switch to a value as soon as you have one.
-- Fills its container up to 360px.
+## Guidelines
+- Use a value for anything with a known end: uploads, fills, steps.
+- Use indeterminate only while the length is unknown. Switch to a value as soon as you have one.
+- It fills its container up to 360px wide.
+
+## Metal
+The groove fills with a thread of gallium led by a fatter meniscus, and eases to each new value on a spring. Indeterminate shows three drops that travel along the groove, stretch mid-way, join with a neck when they pass close and pull apart again. Under reduced motion the drops hold still.

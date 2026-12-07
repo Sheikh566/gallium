@@ -70,6 +70,25 @@ var Spring = class {
 var LEAD = [420, 0.52];
 var TRAIL = [150, 0.42];
 var PRESS = [300, 0.36];
+var ROOM = [28, 0.9];
+var SPRING_TOKENS = [
+  ["--spring-lead", LEAD, [420, 0.52]],
+  ["--spring-trail", TRAIL, [150, 0.42]],
+  ["--spring-press", PRESS, [300, 0.36]],
+  ["--spring-room", ROOM, [28, 0.9]]
+];
+var springsRead = false;
+function readSprings(force) {
+  if (typeof document === "undefined" || springsRead && !force) return;
+  springsRead = true;
+  const cs = getComputedStyle(document.documentElement);
+  for (const [name, out, def] of SPRING_TOKENS) {
+    const v = cs.getPropertyValue(name).trim().split(/\s+/).map(Number);
+    const ok = v.length === 2 && v[0] > 0 && v[1] > 0 && isFinite(v[0]) && isFinite(v[1]);
+    out[0] = ok ? Math.min(5e3, Math.max(1, v[0])) : def[0];
+    out[1] = ok ? Math.min(2, Math.max(0.05, v[1])) : def[1];
+  }
+}
 function addRipple(list2, x, y, amp) {
   if (RM) return;
   list2.push({ x, y, born: performance.now(), amp });
@@ -249,8 +268,8 @@ var E = {
   items: [],
   raf: 0,
   last: 0,
-  yaw: new Spring(RM ? 0 : 0.42, 28, 0.9),
-  pitch: new Spring(RM ? 0 : -0.18, 28, 0.9),
+  yaw: new Spring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
+  pitch: new Spring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
   pointer: { x: -1e4, y: -1e4 },
   theme: null,
   io: null,
@@ -362,6 +381,9 @@ function readTheme() {
     f0: { gallium: tok("--gallium-f0", [0.89, 0.89, 0.9, 1]), gilt: tok("--gilt-f0", [0.94, 0.79, 0.48, 1]) },
     dark: luma(ground) < 0.2
   };
+  readSprings(true);
+  E.yaw.set(ROOM[0], ROOM[1]);
+  E.pitch.set(ROOM[0], ROOM[1]);
   E.items.forEach((it) => {
     it.floor = null;
     it.dirty = true;
@@ -565,7 +587,10 @@ var R = React;
 var h = React.createElement;
 var useIsoLayoutEffect = typeof window !== "undefined" ? R.useLayoutEffect : R.useEffect;
 function useConst(fn) {
-  return R.useState(fn)[0];
+  return R.useState(() => {
+    readSprings();
+    return fn();
+  })[0];
 }
 function useLatest(v) {
   const r = R.useRef(v);

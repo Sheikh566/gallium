@@ -1,8 +1,16 @@
 # Changelog
 
-## 0.3.0 — 2026-12-06
+## Unreleased
 
-Closes the gaps against the popular React libraries (shadcn/Radix, MUI, Mantine, Chakra, React Aria, Ant Design), after a survey of each and design reviews by Gemini 4 Neon and GPT-6.2 Sol.
+- The `--spring-lead`, `--spring-trail`, `--spring-press` and `--spring-room` tokens now drive the shared springs. Gallium reads them from `:root` when the first component renders and again on a theme change or `refreshTheme()`. A malformed value falls back to the default.
+- Focus ring offsets come from three new tokens: `--focus-offset` (3px), `--focus-offset-tight` (2px) and `--focus-offset-metal` (4px). The rendered offsets are unchanged.
+- An interactive or link Card now has a press style. A press on a control inside the card does not press the card.
+- The `gilt` token note now gives its real contrast on `ground` (about 2.2:1 in Daylight, 5:1 at night), and says the bead's position and the groove's edge ring carry the Toggle's state.
+- The demo page and all docs are rewritten in a plainer style. The brand book's Content section holds the writing rules.
+
+## 0.3.0 - 2026-12-06
+
+Adds the components and features that the popular React libraries (shadcn/Radix, MUI, Mantine, Chakra, React Aria, Ant Design) have and Gallium lacked. Based on a survey of each and design reviews by Gemini 4 Neon and GPT-6.2 Sol.
 
 New components
 - Inputs: `Select`, `NumberInput`, `Textarea`, `ToggleGroup`, `Field`.
@@ -34,7 +42,7 @@ Fixes from the reviews (Codex GPT-6.2 Sol, Gemini 4 Neon)
 - Select and Toggle follow `form.reset()` (unless it is cancelled); Select stops taking choices when disabled while open. A Dialog or Drawer reopened from `onClosed` stays open. Segmented's tab stop leaves a selected option that becomes disabled. ToggleGroup accepts any option value, `__proto__` included.
 - Button keeps its metal when `href` is added or removed, and renders the same HTML on the server and the first client render under reduced motion.
 - Menu: a press elsewhere right after choosing runs the choice without pulling focus back. Popover keeps a caller's `aria-labelledby` and focuses the first element that takes focus. Tooltip reopens on keyboard focus after a click that did not focus its anchor.
-- Toast: reusing an id during the drain no longer removes the new toast; lowering Toaster `max` mid-drain no longer stalls the queue; `toast()` on the server does nothing.
+- Toast: reusing an id during the close animation no longer removes the new toast; lowering Toaster `max` during a close animation no longer stalls the queue; `toast()` on the server does nothing.
 - Slider: a value set from outside becomes the baseline for `onChangeEnd`. Tabs: the thread follows a selected tab whose label changes width. Placement follows `side`, `align` and `gap` changes while open.
 - Field keeps a child Toggle's own words in its name. Card ignores `href` without a title. Textarea gives the height back when `autoResize` turns off. Avatar falls back to initials for an image that failed before hydration. A read-only Checkbox keeps its indeterminate state. A left-to-right Drawer on a right-to-left page slides from the right edge.
 
@@ -42,18 +50,17 @@ Docs and tests
 - A guide for every new component in `docs/components/`, a grouped demo of all thirty-three, and `llms.txt` for coding assistants.
 - 543 tests: every new component in both renderer modes, axe checks, keyboard patterns, native form submission and server rendering.
 
-## 0.2.1 — 2026-12-06
+## 0.2.1 - 2026-12-06
 
 - Metal shadows fade out before the canvas edge, so a Pool's droplets no longer show a hard-edged shadow.
 - A redesigned demo page, README badges and a social preview card.
 
-## 0.2.0 — 2026-12-01
+## 0.2.0 - 2026-12-01
 
 Packaging and tests, plus one fix. Nothing else looks or behaves differently: the demo renders the same pixels as 0.1.2.
 
 Fix
-- A Toast or liquid Dialog that closes while off screen (or scrolls away mid-drain) now finishes closing and calls `onClosed`. Before, the renderer stopped stepping off-screen surfaces, so the drain never ended until it scrolled back into view. Off-screen surfaces are still not drawn, and off-screen animations such as a Spinner still do not keep the frame loop running.
-
+- A Toast or liquid Dialog that closes while off screen (or scrolls away while closing) now finishes closing and calls `onClosed`. Before, the renderer stopped stepping off-screen surfaces, so the close animation never ended until it scrolled back into view. Off-screen surfaces are still not drawn, and off-screen animations such as a Spinner still do not keep the frame loop running.
 
 Packaging
 - An npm package, `@sheikh566/gallium`, with React 18 or later as a peer dependency.
@@ -71,7 +78,7 @@ Tests
 - A server-rendering test that renders every component with `react-dom/server`.
 - Off-screen tests for the fix above, with a hand-driven IntersectionObserver.
 
-## 0.1.2 — 2026-11-30
+## 0.1.2 - 2026-11-30
 
 Fixes from an outside review (Gemini 4 Neon).
 
@@ -87,27 +94,27 @@ Behaviour and accessibility
 - Slider clamps out-of-range values, and its press ripple starts where you pressed.
 - Progress names itself from a JSX `label` and announces `format` output as `aria-valuetext`.
 - RadioGroup measures correctly under CSS transforms or zoom, and dims its bead when the selected option is disabled.
-- `prefers-reduced-motion` is followed live, not only at load.
+- `prefers-reduced-motion` is followed live, including changes after load.
 - Colours in percent alpha, `hsl()`, `oklch()`, `color()` and named form are read correctly.
 
 Renderer
 - The ellipse shape no longer leaves a speck at its centre (Glyph `petals`, `knot`); `knot` and `chevron` rotate as a whole.
 - The sag on very wide surfaces is bounded, so their tops stay level.
 - Guards for `atan(0, 0)`.
-- Cheaper pixels: the cast shadow is skipped inside opaque metal, noise is skipped where it has no effect, and empty scenes skip the GPU.
+- Less GPU work: the cast shadow is skipped inside opaque metal, noise is skipped where it has no effect, and empty scenes skip the GPU.
 
 Packaging and docs
 - Fonts are opt-in: `gallium.css` no longer imports Google Fonts; include `dist/fonts.css` for them.
 - Types use `ReactElement` and `ElementType` instead of the global `JSX` namespace.
 - The tokens no longer claim the renderer reads `meniscus-*` and `spring-*`; they document its built-in values.
-- README calls the build what it is (a browser script, not UMD); the brand book's load paths are current; the demo's head tags are back in `<head>`.
+- README calls the build a browser script (it said UMD); the brand book's load paths are current; the demo's head tags are back in `<head>`.
 
-## 0.1.1 — 2026-11-29
+## 0.1.1 - 2026-11-29
 
 - The liquid Dialog is centred on narrow screens (its padding no longer pushes it off the right edge).
 - The demo versions its asset URLs so returning visitors get fresh files after a release.
 
-## 0.1.0 — 2026-11-29
+## 0.1.0 - 2026-11-29
 
 First public version.
 

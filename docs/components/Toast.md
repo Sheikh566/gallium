@@ -1,20 +1,38 @@
-Toast is a short notice that arrives as a drop, splashes and spreads into a pill, and drains back to a drop when dismissed.
+Toast is a short one-line notice that confirms a finished action.
 
-The message fades in once the puddle has spread. Dismissing reverses it, then calls `onClosed`, which is the moment to unmount it. It is a polite live region (`role="status"`), so screen readers announce it without interrupting; an `error` toast is an assertive `role="alert"` instead. For a queue of toasts raised from anywhere in the app, use [Toaster](Toaster.md) and `toast()`.
+## Usage
+```jsx
+const [open, setOpen] = useState(true);
+
+<Toast
+  open={open}
+  tone="success"
+  duration={5000}
+  onDismiss={() => setOpen(false)}
+  action={<Button variant="quiet" size="sm" onClick={() => setOpen(false)}>Undo</Button>}
+>
+  Batch Ga-2026-11 sealed
+</Toast>
+```
 
 ## Props
-- `children`: the message. One line, under about 48 characters ("Batch Ga-2026-11 sealed").
-- `open`: default true. Set false to drain it.
-- `onDismiss`: shows a close button (named by the provider's `strings.dismiss`, default "Dismiss") and is called when it is pressed or when `duration` runs out. Set `open` to false there.
-- `onClosed`: called after the drain finishes.
-- `duration`: ms before `onDismiss` is called. The countdown pauses while the pointer is over the toast, while focus is inside it and while the page is hidden, and resumes with the time that was left. Default none: the toast stays until you close it.
-- `tone`: `"neutral"` (default), `"success"`, `"warning"`, `"error"` or `"loading"`. Success, warning and error show a matte oxide dot (patina, brass, rust) beside the message; loading shows a small Spinner. The metal stays gallium or gilt. Changing the tone keeps the same surface and sends a ripple from the mark.
-- `dismissible`: default true. False hides the close button even with `onDismiss`.
+- `children` (required): the message. One line, under about 48 characters.
+- `open`: default `true`. Set it to `false` to close the toast.
+- `onDismiss`: shows a close button (named by the provider's `strings.dismiss`, default "Dismiss"). Called when that button is pressed or when `duration` runs out. Set `open` to `false` there.
+- `onClosed`: called once the closing animation ends. Unmount the toast here. Without a running renderer it is called at once.
+- `duration`: ms before `onDismiss` is called. Default none: the toast stays until you close it. The countdown pauses while the pointer is over the toast, while focus is inside it and while the page is hidden, then resumes with the time that was left. It starts again from the full `duration` when `open`, `duration` or `tone` changes. A new message alone keeps the countdown running.
+- `tone`: `"neutral"` (default), `"success"`, `"warning"`, `"error"` or `"loading"`. Success, warning and error show a matte oxide dot (`patina`, `brass`, `rust`) beside the message. Loading shows a small Spinner.
+- `dismissible`: default `true`. `false` hides the close button even with `onDismiss`.
 - `action`: a node placed before the close button, usually `<Button variant="quiet" size="sm">Undo</Button>`.
 - `alloy`: `"gallium"` or `"gilt"`.
-- `ref` and other attributes go to the root element, which carries `data-state="open|closed"` and `data-tone`.
+- `ref` and other attributes go on the root element, which carries `data-state="open"` or `"closed"` and `data-tone`.
 
-## Use
-- Confirm what just happened, and offer one way back. Never put errors that need a decision here.
+## Guidelines
+- Confirm what happened and offer one way back. Errors that need a decision belong in a Dialog.
+- A toast is a polite live region (`role="status"`), so screen readers announce it without interrupting. An `error` toast is an assertive `role="alert"`.
 - Colour is never the only signal: the message says what happened ("Seal failed", "Batch sealed").
-- Position it yourself (a fixed region at the bottom of the viewport works), or let a Toaster do it. Keep 26px clear around it for the splash and shadow.
+- Position it yourself (a fixed region at the bottom of the viewport works). For a queue of toasts raised from anywhere in the app, use [Toaster](Toaster.md) and `toast()`.
+- Keep 26px clear around it for the splash and shadow.
+
+## Metal
+The toast lands as a drop at its leading end, splashes and spreads into a pill, and the message fades in once the puddle has spread. Closing reverses this, then calls `onClosed`. A tone change keeps the same surface and sends a ripple from the tone mark. The metal stays gallium or gilt whatever the tone.

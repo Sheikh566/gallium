@@ -1,22 +1,39 @@
-ToggleGroup is a row of toggle buttons in a machined well. Each pressed option holds its own gallium puddle under its label.
+ToggleGroup is a row of buttons that each turn one option on or off.
 
-Pressing an option swells a puddle up from its centre with a slight overshoot; releasing it drains the puddle away. Options sit 4px apart, inside the smooth-union radius, so the puddles of neighbouring pressed options grow a neck and read as one run of liquid. Labels on a puddle get the `liquid-halo` text-shadow. Without WebGL2, pressed options get a flat `env-zenith` fill.
+## Usage
+```jsx
+<ToggleGroup
+  aria-label="Treatments"
+  options={['Sealed', 'Vented', 'Chilled']}
+  defaultValue={['Sealed', 'Chilled']}
+/>
+```
 
 ## Props
-- `options`: strings, or `{ value, label, disabled, 'aria-label' }`. Give `aria-label` when the label is an icon or a single letter.
+- `options` (required): strings, or `{ value, label, disabled, 'aria-label' }`. Give `aria-label` when the label is an icon or a single letter.
+- `aria-label` (required): names the group.
 - `type`: `"multiple"` (default), any number pressed; or `"single"`, at most one pressed, and pressing it again releases it.
 - `value` and `onChange(values)` for controlled use, or `defaultValue`. Always an array of values (zero or one with `type="single"`), reported in option order.
-- `aria-label`: names the group.
 - `size`: `"md"` (default, 36px options) or `"sm"` (28px). Falls back to the provider's size.
 - `disabled`: disables every option.
-- `name`, `form`: submit with a native form. Each pressed value is one hidden input under `name`, so read it with `formData.getAll(name)`. Nothing submits while disabled.
+- `name`, `form`: submit with a native form. Each pressed value is one hidden input under `name`; read them with `formData.getAll(name)`. Nothing submits while disabled.
 - `alloy`: `"gallium"` or `"gilt"`.
-- `ref` and other attributes go on the group element.
+- `ref` and other attributes go on the group element (`role="group"`).
 
 ## State
-- Each option has `aria-pressed` and `data-state="on"` or `"off"`; disabled ones carry `data-disabled`, and a disabled group carries `data-disabled` and `aria-disabled`.
+- Each option has `aria-pressed` and `data-state="on"` or `"off"`. Disabled options carry `data-disabled`, and a disabled group carries `data-disabled` and `aria-disabled`.
 
-## Use
-- Independent on/off settings that belong together: text marks, filters, visible layers. For one required choice, use Segmented or RadioGroup.
-- Keyboard: the group is one tab stop (the last focused option, else the first pressed one). The arrow keys move focus between options, Home and End jump to the ends; they skip disabled options and wrap. Space or Enter toggles the focused option.
-- The renderer draws at most eight shapes per surface, so at most eight puddles. If more than eight options are pressed, the ones after the eighth (in option order) get a matte `env-zenith` fill (class `is-matte`) instead of metal. Keep groups to eight options or fewer.
+## Keyboard
+The group is one tab stop: the last focused option, else the first pressed one, else the first enabled one.
+- Right and Down arrows: focus the next option. Left and Up: the previous one. In right-to-left layouts Left and Right follow reading direction.
+- Home and End: focus the first and last option.
+- Space or Enter: toggle the focused option.
+
+The arrows, Home and End skip disabled options, and the arrows wrap.
+
+## Guidelines
+- Use it for independent on/off settings that belong together: text marks, filters, visible layers. For one required choice, use Segmented or RadioGroup.
+- Keep groups to eight options or fewer. The renderer draws at most eight shapes per surface, so at most eight puddles. If more than eight options are pressed, those after the eighth (in option order) get a matte `env-zenith` fill (class `is-matte`).
+
+## Metal
+Each pressed option holds its own gallium puddle under its label. Pressing an option grows a puddle from its centre with a slight overshoot, and releasing it shrinks the puddle away. Options sit 4px apart, inside the smooth-union radius, so neighbouring pressed options join with a neck and read as one run of liquid. Labels on a puddle get the `liquid-halo` text-shadow. Without WebGL2, pressed options get a flat `env-zenith` fill.

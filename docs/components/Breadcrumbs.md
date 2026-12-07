@@ -1,14 +1,27 @@
-Breadcrumbs is a matte trail of links from the root to the current page.
+Breadcrumbs is a trail of links from the root of a hierarchy to the current page.
 
-It follows the breadcrumb pattern: a `nav` landmark named "Breadcrumb" around an ordered list. The last item is the current page: plain text with `aria-current="page"`, not a link. Separators are drawn in CSS, so screen readers do not read them, and they lean the other way in right-to-left text.
+## Usage
+```jsx
+<Breadcrumbs
+  maxItems={3}
+  items={[
+    { label: 'Foundry', href: '/' },
+    { label: 'Batches', href: '/batches' },
+    { label: 'November', href: '/batches/2026-11' },
+    { label: 'Ga-2026-11' },
+  ]}
+/>
+```
 
 ## Props
-- `items`: `{ label, href, onClick }`, from the root to the current page. An item with `href` is a link; one with only `onClick` is a button (for client-side routing without URLs).
+- `items` (required): `{ label, href, onClick }`, from the root to the current page. An item with `href` is a link. One with only `onClick` is a button, for client-side routing without URLs. One with neither is plain text.
 - `maxItems`: above this many items, the middle collapses into an ellipsis button that shows the rest. The first item and the last `maxItems − 1` stay. Minimum 2. After expanding, focus moves to the first item that was hidden.
-- `expandLabel`: the ellipsis button's name. Default "Show N more levels".
-- `aria-label`: names the landmark. Default "Breadcrumb".
-- `ref` and other attributes go on the `nav`.
+- `expandLabel`: the ellipsis button's name. Default the provider's `strings.showMore`, "Show N more levels".
+- `aria-label`: names the landmark. Default the provider's `strings.breadcrumb`, "Breadcrumb".
+- `ref` and other attributes go on the `nav`. The current page's list item has `data-state="current"`.
 
-## Use
-- At the top of a page in a hierarchy deeper than two levels. Not for steps in a process: use Stepper.
-- Keep labels to the page titles. Collapse with `maxItems` rather than letting the trail wrap onto three lines.
+## Guidelines
+- Use it at the top of a page in a hierarchy deeper than two levels. For steps in a process, use [Stepper](Stepper.md).
+- Keep labels to the page titles. Set `maxItems` so the trail never wraps onto three lines.
+- It follows the breadcrumb pattern: a `nav` landmark around an ordered list. The last item is always the current page, shown as plain text with `aria-current="page"`.
+- Separators are drawn in CSS, so screen readers skip them. They lean the other way in right-to-left text.

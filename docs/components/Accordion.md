@@ -1,20 +1,39 @@
-Accordion is a matte list of sections separated by hairlines. Each header ends in a small gallium bead that shows whether its section is open.
+Accordion is a list of sections whose headers open and close their content.
 
-Opening a section lets the bead run down into a short drip: a thread and a hanging drop, joined to the bead by surface tension. Closing draws the drip back up into the bead, which settles with a wobble. Hovering a header with a mouse or pen jiggles its bead. The headers and content never sit on metal. Opening fades the content in on matte ground; under reduced motion it appears at once and the bead snaps. Without WebGL2 the bead is a flat dot that lengthens into a bar when open.
+## Usage
+```jsx
+<Accordion
+  defaultValue={['storage']}
+  items={[
+    { value: 'storage', title: 'Storage', content: 'Keep it in a sealed plastic flask.' },
+    { value: 'shipping', title: 'Shipping', content: 'Double-sealed and upright.' },
+    { value: 'cleaning', title: 'Cleaning', content: 'Wipe with a dry cloth.' },
+  ]}
+/>
+```
 
 ## Props
-- `items`: `{ value, title, content, disabled }`.
-- `type`: `"single"` (default), opening one section closes the other; or `"multiple"`, each opens on its own.
-- `collapsible`: with `type="single"`, whether the open section can be closed again. Default `true`. When `false`, the open header is `aria-disabled` and stays open until another one opens.
-- `value` and `onChange(values)` for controlled use, or `defaultValue`. Always an array of the open values.
+- `items` (required): `{ value, title, content, disabled }`. `value` is a unique string; `title` is the header text.
+- `type`: `"single"` (default) opens one section at a time. `"multiple"` lets each open on its own.
+- `collapsible`: with `type="single"`, whether the open section can close again. Default `true`. When `false`, the open header is `aria-disabled` and stays open until another one opens.
+- `value` and `onChange(values)` for controlled use, or `defaultValue`. Each is an array of the open values.
 - `headingLevel`: `2` to `6`, the heading that wraps each header button. Default `3`. Match it to the page outline.
-- `alloy`: `"gallium"` or `"gilt"` for the beads.
+- `alloy`: `"gallium"` or `"gilt"` for the beads. Default the provider's `alloy`.
 - `ref` and other attributes go on the outer element.
 
 ## State
-- Each section, header button and panel has `data-state="open"` or `"closed"`; disabled sections carry `data-disabled`.
+- Each section, header button and panel has `data-state="open"` or `"closed"`. Disabled sections carry `data-disabled`.
 
-## Use
-- Long pages of reference content that people scan by heading: settings groups, specifications, FAQs. Don't hide anything a person must read before acting.
-- Keyboard (WAI-ARIA Accordion pattern): every header is a button and its own tab stop; Enter or Space opens or closes it. Up and Down arrows move between headers, Home and End jump to the first and last; they skip disabled headers and wrap.
-- Closed panels are `hidden`, so their content is out of the tab order and the accessibility tree. Each open panel is a `region` named by its header.
+## Keyboard
+- Tab: every header is its own tab stop.
+- Enter or Space: opens or closes the focused section.
+- Down / Up: moves to the next or previous header, skipping disabled ones and wrapping.
+- Home / End: moves to the first or last header.
+
+## Guidelines
+- Use it for reference content that people scan by heading: settings groups, specifications, FAQs.
+- Keep anything a person must read before acting outside it.
+- It follows the WAI-ARIA Accordion pattern. Closed panels are `hidden`, so their content leaves the tab order and the accessibility tree. Each open panel is a `region` named by its header.
+
+## Metal
+Headers and content sit on matte ground, separated by hairlines. Each header ends in a small gallium bead: opening extends it into a short drip (a thin line with a drop on the end), and closing pulls the drip back into the bead, which settles with a wobble. Hovering a header with a mouse or pen jiggles its bead, and a disabled section's bead is dimmed. The content fades in over 240ms. Under reduced motion it appears at once and the bead snaps. Without WebGL2 the bead is a flat dot that lengthens into a bar when open.

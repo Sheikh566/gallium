@@ -27,7 +27,7 @@
 .ga-btn--rect { border-radius: var(--radius-md, 14px); }
 .ga-btn--quiet { transition: background-color 160ms; }
 .ga-btn--quiet:hover { background: var(--wash); }
-.ga-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ga-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-metal, 4px); }
 .ga-btn:disabled { cursor: not-allowed; }
 .ga-btn:disabled .ga-btn__label { opacity: var(--opacity-disabled, 0.45); }
 
@@ -45,7 +45,7 @@
 }
 .ga-toggle.is-on .ga-toggle__track { background-color: var(--gilt); }
 .ga-toggle:focus-visible { outline: none; }
-.ga-toggle:focus-visible .ga-toggle__track { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-toggle:focus-visible .ga-toggle__track { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .ga-toggle:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
 .ga-toggle[aria-readonly="true"] { cursor: default; }
 .ga-toggle.is-invalid .ga-toggle__track { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
@@ -63,7 +63,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .ga-seg__opt.is-selected { color: var(--ink); text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
-.ga-seg__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-seg__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-seg--sm .ga-seg__opt { height: 28px; padding: 0 14px; font-size: 13px; }
 .ga-seg[data-disabled] { opacity: var(--opacity-disabled, 0.45); }
 .ga-seg.is-invalid { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
@@ -90,7 +90,7 @@
   position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 50%; pointer-events: none; z-index: 1;
   left: calc((100% - 22px) * var(--ga-p, 0));
 }
-.ga-slider__input:focus-visible ~ .ga-slider__ring { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-slider__input:focus-visible ~ .ga-slider__ring { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 
 /* ---------- Pool ---------- */
 .ga-pool { position: relative; isolation: isolate; border-radius: var(--radius-lg, 28px); padding: var(--space-7, 28px); color: var(--ink); }
@@ -122,7 +122,7 @@
 }
 .ga-field__input::placeholder { color: var(--ink-muted); opacity: 1; }
 .ga-field__input:hover { border-color: var(--ink-muted); }
-.ga-field__input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-field__input:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-field__note { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 .ga-field.is-error .ga-field__input { border-color: var(--rust); }
 .ga-field.is-error .ga-field__note { color: var(--rust); }
@@ -136,7 +136,7 @@
   transition: border-color 160ms;
 }
 .ga-field__box:hover { border-color: var(--ink-muted); }
-.ga-field__box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-field__box:focus-within { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-field__box .ga-field__input { height: 100%; border: 0; background: transparent; box-shadow: none; min-width: 0; flex: 1; }
 .ga-field__box .ga-field__input:focus-visible { outline: none; }
 .ga-field__affix { display: inline-flex; align-items: center; flex: none; color: var(--ink-muted); font: 500 14px/1 var(--font-sans); }
@@ -169,7 +169,7 @@
   background: var(--well); box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge);
 }
 .ga-check__input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.ga-check__box:has(.ga-check__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-check__box:has(.ga-check__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .ga-check.is-disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
 .ga-check.is-invalid .ga-check__box { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
 .ga-check__box.ga-flat.is-on { background: var(--env-zenith); }
@@ -184,7 +184,7 @@
   background: var(--well); box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge);
 }
 .ga-radio__input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.ga-radio__well:has(.ga-radio__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-radio__well:has(.ga-radio__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .ga-radio__hint { grid-column: 2; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 .ga-radio.is-disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
 .ga-radios.is-invalid .ga-radio__well { box-shadow: var(--shadow-well), inset 0 0 0 1.5px var(--rust); }
@@ -227,7 +227,7 @@
   background: transparent; color: var(--ink); cursor: pointer; transition: background-color 160ms;
 }
 .ga-toast__close:hover { background: var(--wash); }
-.ga-toast__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-toast__close:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-toast.ga-flat { background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge); }
 .ga-toast.ga-flat .ga-toast__body { opacity: 1; }
 
@@ -329,7 +329,7 @@
   border-radius: 20px; outline: none;
 }
 .ga-popover[hidden] { display: none; }
-.ga-popover:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-popover:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .ga-popover > .ga-metal { z-index: 2; }
 .ga-popover[data-state="closed"] { pointer-events: none; }
 .ga-popover__surface {
@@ -352,7 +352,7 @@
   background: transparent; color: var(--ink); cursor: pointer; transition: background-color 160ms;
 }
 @media (hover: hover) { .ga-popover__close:hover { background: var(--wash); } }
-.ga-popover__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-popover__close:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 /* Zero-size marker on the edge that faces the trigger; JS sets its left (top/bottom) or top (left/right) to the arrow offset. */
 .ga-popover__arrow { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
 .ga-popover[data-side="bottom"] .ga-popover__arrow { top: 0; }
@@ -495,14 +495,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 .ga-tabs__tab.is-selected { color: var(--ink); }
-.ga-tabs__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-tabs__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-tabs__tab:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
 @media (hover: hover) {
   .ga-tabs__tab:not(:disabled):not(.is-selected):hover { color: var(--ink); }
 }
 .ga-tabs--sm .ga-tabs__tab { height: 32px; padding: 0 12px; font-size: 13px; }
 .ga-tabs__panel { font: 400 15px/22px var(--font-sans); color: var(--ink); border-radius: var(--radius-sm, 10px); }
-.ga-tabs__panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-tabs__panel:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 /* Flat: a solid ink underline under the selected tab instead of the thread. */
 .ga-tabs__list.ga-flat .ga-tabs__tab.is-selected::after {
   content: ""; position: absolute; inset-inline: 14px; bottom: -7px; height: 4px; border-radius: 999px; background: var(--ink);
@@ -520,7 +520,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .ga-tgroup__opt.is-pressed { color: var(--ink); text-shadow: 0 0 6px var(--liquid-halo), 0 1px 0 var(--liquid-halo); }
-.ga-tgroup__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-tgroup__opt:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-tgroup__opt:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
 @media (hover: hover) {
   .ga-tgroup__opt:not(:disabled):not(.is-pressed):hover { color: var(--ink); }
@@ -544,7 +544,7 @@
   font: 600 15px/22px var(--font-sans); color: var(--ink); text-align: start; cursor: pointer;
   border-radius: var(--radius-sm, 10px); -webkit-tap-highlight-color: transparent;
 }
-.ga-acc__trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-acc__trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-acc__trigger:disabled { cursor: not-allowed; opacity: var(--opacity-disabled, 0.45); }
 .ga-acc__trigger[aria-disabled="true"] { cursor: default; }
 .ga-acc__title { min-width: 0; }
@@ -614,7 +614,7 @@
   flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin-block: -1px; margin-inline: auto -6px;
   border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
 }
-.ga-drawer__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-drawer__close:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-drawer__desc { margin: calc(-1 * var(--space-2, 8px)) 0 0; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
 .ga-drawer__content { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px; /* room for controls' metal bleed, as in Popover */ font: 400 15px/22px var(--font-sans); }
 .ga-drawer__content > :first-child { margin-top: 0; }
@@ -647,7 +647,7 @@
   flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -4px; margin-inline: 0 -4px;
   border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
 }
-.ga-alert__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-alert__close:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 @media (hover: hover) {
   .ga-alert__close:hover { background: var(--wash); }
 }
@@ -677,14 +677,17 @@
 /* The title link's hit area stretches over the card; actions and links in the content sit above it. */
 .ga-card__link { color: inherit; text-decoration: none; outline: none; }
 .ga-card__link::after { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: var(--radius-lg, 28px); }
-.ga-card__link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-card__link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 /* Interactive things inside a link card sit above its stretched link. Gallium's absolutely positioned native inputs keep
    their position and only gain a z-index; no wrapper is lifted, so a Select's fixed panel is not trapped beneath. */
 .ga-card--link .ga-card__content :is(a, button, input, select, textarea, [tabindex]):not(.ga-check__input, .ga-radio__input, .ga-slider__input, .ga-select__native, .ga-vh) { position: relative; z-index: 2; }
 .ga-card--link .ga-card__content :is(.ga-check__input, .ga-radio__input, .ga-slider__input) { z-index: 2; }
 /* Checkbox and radio labels are clickable too; they hold no floating panel, so lifting them traps nothing. */
 .ga-card--link .ga-card__content :is(.ga-check, .ga-radio) { position: relative; z-index: 2; }
-.ga-card--interactive { transition: border-color 160ms, box-shadow 160ms; }
+.ga-card--interactive { transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
+/* Press: the card sinks slightly. A press on a control inside the card does not count. */
+.ga-card--interactive:not(.ga-card--link):active:not(:has(:is(a, button, input, select, textarea, label, [tabindex]):active)),
+.ga-card--link:has(.ga-card__link:active) { border-color: var(--edge); box-shadow: none; transform: scale(0.99); }
 .ga-card--link { cursor: pointer; }
 @media (hover: hover) {
   .ga-card--interactive:hover { border-color: var(--edge); box-shadow: var(--shadow-panel); }
@@ -741,7 +744,7 @@ a.ga-btn:hover { color: var(--ink); }
 .ga-slider--range .ga-slider__input:disabled::-moz-range-thumb { pointer-events: none; }
 /* Each input rings only the thumb that follows it. */
 .ga-slider--range .ga-slider__input:focus-visible ~ .ga-slider__ring { outline: none; }
-.ga-slider--range .ga-slider__input:focus-visible + .ga-slider__ring { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-slider--range .ga-slider__input:focus-visible + .ga-slider__ring { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 
 /* ---------- Textarea ---------- */
 .ga-field__input--multi { display: block; height: auto; min-height: 44px; padding: 10px 16px; resize: vertical; }
@@ -851,7 +854,7 @@ a.ga-btn:hover { color: var(--ink); }
   border-radius: 8px; background: transparent; color: var(--ink-muted); font: 600 14px/1 var(--font-sans); cursor: pointer;
   transition: background-color 160ms;
 }
-.ga-crumbs__link:focus-visible, .ga-crumbs__more:focus-visible, .ga-crumbs__text:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ga-crumbs__link:focus-visible, .ga-crumbs__more:focus-visible, .ga-crumbs__text:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .ga-crumbs__text:focus:not(:focus-visible) { outline: none; }
 
 /* ---------- Pagination (one gallium bead under the current page) ---------- */
@@ -870,7 +873,7 @@ a.ga-btn:hover { color: var(--ink); }
 @media (hover: hover) {
   .ga-pagination__btn:not(.is-current):not(:disabled):not([aria-disabled="true"]):hover { background: var(--wash); color: var(--ink); }
 }
-.ga-pagination__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ga-pagination__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
 .ga-pagination__btn:disabled, .ga-pagination__btn[aria-disabled="true"] { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
 .ga-pagination__chevron { display: block; }
 .ga-pagination__chevron:dir(rtl) { transform: scaleX(-1); }
@@ -886,7 +889,7 @@ a.ga-btn:hover { color: var(--ink); }
   width: 100%; padding: 0 8px; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center;
 }
 button.ga-stepper__hit { cursor: pointer; border-radius: var(--radius-md, 14px); -webkit-tap-highlight-color: transparent; }
-button.ga-stepper__hit:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+button.ga-stepper__hit:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-metal, 4px); }
 @media (hover: hover) {
   button.ga-stepper__hit:hover .ga-stepper__label { text-decoration: underline; text-underline-offset: 3px; }
 }

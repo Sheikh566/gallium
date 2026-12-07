@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gallium</title>
-<meta name="description" content="Gallium is a component library made of liquid metal: every surface is rendered by a WebGL height-field reflection engine.">
+<meta name="description" content="Gallium: 33 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gallium">
-<meta property="og:title" content="Gallium: liquid metal, rendered">
-<meta property="og:description" content="A React component library where every control is a physically rendered reflective liquid, drawn by one shared WebGL2 renderer.">
+<meta property="og:title" content="Gallium: liquid-metal React components">
+<meta property="og:description" content="33 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
 <meta property="og:url" content="https://sheikh566.github.io/gallium/">
 <meta property="og:image" content="https://sheikh566.github.io/gallium/demo/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Gallium demo: the headline Liquid metal, rendered beside liquid-metal components">
+<meta property="og:image:alt" content="The Gallium headline beside liquid-metal components">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../dist/fonts.css?v=0.3.0">
 <link rel="stylesheet" href="../dist/tokens.css?v=0.3.0">
@@ -60,11 +60,11 @@
   .steps li::before { content: counter(s); font: 500 13px/1 var(--font-mono); color: var(--ink-muted); }
   .steps h3 { font: 600 16px/22px var(--font-sans); margin: 0; }
   .steps p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
-  .steps code, .notes code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; }
+  .steps code, .notes code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
 
   /* Three groups: 12 cards, 12 cards, then 6 cards and the full-width Pool. 12 and 6 split evenly into 3, 2 or 1 columns, so no row is left with an orphan. */
   .group { display: flex; align-items: baseline; gap: 12px; font: 600 18px/24px var(--font-sans); margin: 56px 0 16px; }
-  .group:first-of-type { margin-top: 0; }
+  .group:first-of-type { margin-top: 32px; }
   .group span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
@@ -99,8 +99,7 @@
   .code .label { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
   .code pre { margin: 0; padding: 18px 22px 22px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
 
-  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-  .notes h3 { font: 600 16px/22px var(--font-sans); margin: 0 0 8px; }
+  .notes { max-width: 720px; margin-top: 56px; }
   .notes p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 22px; }
 
   footer { border-top: 1px solid var(--rule); padding-block: 32px 48px; color: var(--ink-muted); font-size: 13px; }
@@ -116,9 +115,7 @@
     .steps { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .steps li { grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
     .steps li::before { grid-row: span 2; line-height: 22px; }
-    .use, .notes { grid-template-columns: minmax(0, 1fr); }
-    .notes { gap: 24px; }
-    .notes p { max-width: 60ch; }
+    .use { grid-template-columns: minmax(0, 1fr); }
     .glyphs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
@@ -146,44 +143,29 @@
   <header class="top">
     <a class="mark" href="#top" id="top">Gallium<small>Ga · 31</small></a>
     <nav class="nav" aria-label="Sections">
-      <a href="#how">How it works</a>
       <a href="#components">Components</a>
       <a href="#glyphs">Glyphs</a>
-      <a href="#use">Use it</a>
+      <a href="#use">Install</a>
+      <a href="#how">How it works</a>
       <span id="theme-switch"></span>
     </nav>
   </header>
 
   <div class="hero">
     <div>
-      <p class="eyebrow">A component library · WebGL2 · React 18</p>
+      <p class="eyebrow">React 18 · WebGL2</p>
       <h1>Liquid metal, rendered.</h1>
-      <p class="lead">Glass interfaces bend light through a surface. <strong>Gallium bounces it off one.</strong> Every control here is a real reflective liquid: it beads, stretches toward where it is going, grows a neck before two drops merge, and reflects one shared room that turns as you move. None of it is a gradient.</p>
+      <p class="lead">33 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
       <div id="hero-cta" class="ga-row"></div>
-      <p class="hint">Move the pointer. Press anything.</p>
+      <p class="hint">npm i @sheikh566/gallium</p>
     </div>
-    <div class="art" id="hero-art" aria-label="Live liquid-metal still life: a pool reading 29.8 degrees Celsius, a sparkle, a knot and a drop"></div>
+    <div class="art" id="hero-art" aria-label="Liquid-metal components: a pool reading 29.8 °C, a sparkle, a knot and a drop"></div>
   </div>
 </div>
 
-<section id="how">
-  <div class="wrap">
-    <h2>Not a gradient. A surface.</h2>
-    <p class="sub">One shared WebGL2 renderer draws every metal surface on the page. Each frame, for each pixel, it does the same five things. Frames only run while something moves.</p>
-    <ol class="steps">
-      <li><h3>Shape</h3><p>A component describes its liquid as signed-distance shapes: boxes, capsules, stars, blobs. Shapes closer than a set radius blend, so drops grow a neck.</p></li>
-      <li><h3>Height</h3><p>Distance becomes height. A <em>puddle</em> has a flat top and a thick rim, so labels sit on calm metal. An <em>inflated</em> glyph rises with the square root of distance.</p></li>
-      <li><h3>Normal</h3><p>Finite differences of the height give the surface direction at every pixel, plus ripples from presses and lumps on the rim.</p></li>
-      <li><h3>Reflection</h3><p>The view ray bounces into a lit studio built from <code>env-*</code> tokens: a softbox, a paned window, black flags, and a floor tinted by the page beneath.</p></li>
-      <li><h3>Motion</h3><p>Springs move every shape. A moving bead's front and back are on different springs, so it stretches, overshoots and settles.</p></li>
-    </ol>
-  </div>
-</section>
-
 <section id="components">
   <div class="wrap">
-    <h2>Thirty-three components.</h2>
-    <p class="sub">Metal where a person touches, matte everywhere else. Every one works by keyboard, follows reduced-motion settings, submits with a native form where it holds a value, and falls back to a flat, legible version where WebGL2 is missing.</p>
+    <h2>Components</h2>
     <h3 class="group">Inputs <span>12</span></h3>
     <div class="grid" id="g-inputs"></div>
     <h3 class="group">Overlays and feedback <span>12</span></h3>
@@ -195,16 +177,16 @@
 
 <section id="glyphs">
   <div class="wrap">
-    <h2>Twelve chrome glyphs.</h2>
-    <p class="sub">The same physics, inflated. For brand moments, empty states and celebrations, at 48px and up.</p>
+    <h2>Glyphs</h2>
+    <p class="sub">12 shapes from the same renderer, for sizes of 48px and up.</p>
     <div class="glyphs" id="glyph-row"></div>
   </div>
 </section>
 
 <section id="use">
   <div class="wrap">
-    <h2>Use it.</h2>
-    <p class="sub">From npm as an ES module, or as a script tag next to React 18 with no build step. Types ship with both.</p>
+    <h2>Install</h2>
+    <p class="sub">From npm, or as a script tag next to React 18 with no build step. Types are included.</p>
     <div class="use">
       <div class="code"><div class="code-head"><span class="label">app.jsx</span><span class="copy" data-copy="c1"></span></div><pre id="c1">// npm install @sheikh566/gallium
 import { Pool, Button, Toggle } from '@sheikh566/gallium';
@@ -231,16 +213,23 @@ import '@sheikh566/gallium/gallium.css';
   </div>
 </section>
 
-<section>
-  <div class="wrap notes">
-    <div><h3>Theme the room</h3><p>Change the studio, not the metal. <code>env-zenith</code> sets how bright every flat top reads, and with it label contrast (7:1 or better in both themes). <code>gallium-f0</code> sets the alloy. Night keeps the ceiling dark and the walls lit.</p></div>
-    <div><h3>Accessible by default</h3><p>Native inputs and dialog sit under the metal, so forms, focus and screen readers behave as usual. Focus rings are drawn in the DOM above the metal. Reduced motion snaps springs and holds the room still.</p></div>
-    <div><h3>Runs where WebGL2 runs</h3><p>One offscreen context for the whole page, copied into each component's own canvas. It recovers from context loss, redraws on display changes, skips anything off screen, and caps each surface at about 1.8 megapixels.</p></div>
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">One WebGL2 renderer draws every metal surface on the page, in five steps for each pixel. It only runs while something moves.</p>
+    <ol class="steps">
+      <li><h3>Shape</h3><p>Each component describes its metal as signed-distance shapes: boxes, capsules, stars and blobs. Shapes that come close blend into one.</p></li>
+      <li><h3>Height</h3><p>Distance from the edge becomes height. Controls get a flat top so labels stay legible. Glyphs get a rounded dome.</p></li>
+      <li><h3>Normal</h3><p>Finite differences of the height give the surface angle at each pixel. Ripples from presses are added here.</p></li>
+      <li><h3>Reflection</h3><p>Each pixel reflects a lit environment set by the <code>env-*</code> tokens, so the metal follows the page theme.</p></li>
+      <li><h3>Motion</h3><p>Springs move every shape. The front and back of a moving shape use different springs, so it stretches, then settles.</p></li>
+    </ol>
+    <div class="notes" id="notes"></div>
   </div>
 </section>
 
 <div id="toaster"></div>
-<footer><div class="wrap"><span>Gallium. Liquid metal, rendered.</span><span>Inspired by the physics of Ga: liquid above 29.76 °C.</span></div></footer>
+<footer><div class="wrap"><span>Gallium · MIT License</span><a href="https://github.com/Sheikh566/gallium">GitHub</a></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -255,29 +244,29 @@ import '@sheikh566/gallium/gallium.css';
   // Theme switch: System follows the viewer; the other two pin a theme on the root.
   mount('theme-switch', h(function () {
     var cur = document.documentElement.getAttribute('data-theme');
-    var s = React.useState(cur === 'dark' ? 'Night' : cur === 'light' ? 'Daylight' : 'System');
-    return h(M.Segmented, { size: 'sm', 'aria-label': 'Theme', options: ['System', 'Daylight', 'Night'], value: s[0], onChange: function (v) {
+    var s = React.useState(cur === 'dark' ? 'Dark' : cur === 'light' ? 'Light' : 'System');
+    return h(M.Segmented, { size: 'sm', 'aria-label': 'Theme', options: ['System', 'Light', 'Dark'], value: s[0], onChange: function (v) {
       s[1](v);
       var r = document.documentElement;
-      if (v === 'System') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', v === 'Night' ? 'dark' : 'light');
+      if (v === 'System') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', v === 'Dark' ? 'dark' : 'light');
     } });
   }));
 
   mount('hero-cta', h(React.Fragment, null,
-    h(M.Button, { size: 'lg', onClick: function () { go('components'); } }, 'See the components'),
-    h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('how'); } }, 'How it works')));
+    h(M.Button, { size: 'lg', onClick: function () { go('components'); } }, 'Browse components'),
+    h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('use'); } }, 'Install')));
 
   mount('hero-art', h('div', { style: { position: 'relative', height: '100%', minHeight: 'inherit' } },
     h('div', { className: 'art-pool' },
       h(M.Pool, { droplets: 4, seed: 4 },
         h('div', { className: 'text-label' }, 'Melting point'),
         h('div', { className: 'text-display-xl', style: { marginTop: 6 } }, '29.8'),
-        h('div', { className: 'text-data' }, '\u00b0C \u00b7 liquid in your hand'))),
+        h('div', { className: 'text-data' }, '\u00b0C'))),
     h('div', { className: 'art-sparkle' }, h(M.Glyph, { shape: 'sparkle', size: 150, label: 'Chrome sparkle' })),
     h('div', { className: 'art-knot' }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
     h('div', { className: 'art-drop' }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
 
-  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h4', { className: 'name' }, p.name, h('span', null, p.meta)), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
+  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h4', { className: 'name' }, p.name, p.meta ? h('span', null, p.meta) : null), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
   var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
   function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
@@ -289,29 +278,29 @@ import '@sheikh566/gallium/gallium.css';
         h(M.Button, { variant: 'quiet' }, 'Cancel'),
         h(M.Button, { alloy: 'gilt', loading: busy[0], loadingText: 'Sealing', onClick: function () { busy[1](true); wait(1800).then(function () { busy[1](false); }); } }, 'Seal'),
         h(M.Button, { shape: 'circle', 'aria-label': 'Add batch' }, plus)),
-      h(Spec, { name: 'Toggle', meta: 'bead stretches as it rolls' },
+      h(Spec, { name: 'Toggle' },
         h('div', { className: 'stack start' }, h(M.Toggle, { checked: t[0], onChange: t[1] }, 'Auto-calibrate'), h(M.Toggle, null, 'Night pour'))),
-      h(Spec, { name: 'Segmented', meta: 'one bead, flowing' },
+      h(Spec, { name: 'Segmented' },
         h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' })),
-      h(Spec, { name: 'ToggleGroup', meta: 'each option on its own' },
+      h(Spec, { name: 'ToggleGroup' },
         h(M.ToggleGroup, { 'aria-label': 'Treatments', options: ['Sealed', 'Vented', 'Chilled'], defaultValue: ['Sealed', 'Chilled'] })),
-      h(Spec, { name: 'Slider', meta: 'one thumb or a range' },
+      h(Spec, { name: 'Slider', meta: 'single · range' },
         h('div', { className: 'fill col' },
           h(M.Slider, { label: 'Gain', value: g[0], onChange: g[1], format: function (x) { var d = x / 10 - 5; return (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB'; } }),
           h(M.Slider, { label: 'Pour window', defaultValue: [30, 70], marks: [0, 25, 50, 75, 100], format: function (x) { return x + ' °C'; } }))),
-      h(Spec, { name: 'NumberInput', meta: 'steps, clamps, formats' },
+      h(Spec, { name: 'NumberInput' },
         h('div', { className: 'fill' }, h(M.NumberInput, { label: 'Mass', defaultValue: 2.4, step: 0.1, min: 0, max: 10, format: { style: 'unit', unit: 'kilogram' }, hint: 'Arrow keys step by 0.1' }))),
-      h(Spec, { name: 'Checkbox', meta: 'the tick pours' },
+      h(Spec, { name: 'Checkbox' },
         h(M.Checkbox, { defaultChecked: true }, 'Seal on pour'), h(M.Checkbox, null, 'Vent first')),
-      h(Spec, { name: 'RadioGroup', meta: 'one bead rolls between wells' },
+      h(Spec, { name: 'RadioGroup' },
         h(M.RadioGroup, { 'aria-label': 'Alloy', direction: 'row', defaultValue: 'ga', options: [{ value: 'ga', label: 'Gallium' }, { value: 'au', label: 'Gilt' }, { value: 'gis', label: 'Galinstan' }] })),
-      h(Spec, { name: 'Select', meta: 'a bead marks the choice' },
+      h(Spec, { name: 'Select' },
         h('div', { className: 'fill' }, h(M.Select, { label: 'Crucible', placeholder: 'Choose a crucible', options: [{ value: 'glass', label: 'Glass', hint: 'clear' }, { value: 'steel', label: 'Steel', hint: 'slow' }, { value: 'graphite', label: 'Graphite', hint: 'hot' }, { value: 'tin', label: 'Tin', disabled: true }] }))),
-      h(Spec, { name: 'TextField', meta: 'matte, on purpose' },
+      h(Spec, { name: 'TextField' },
         h('div', { className: 'fill' }, h(M.TextField, { label: 'Batch name', placeholder: '2026-11', prefix: 'Ga-', hint: 'Shown on the label.' }))),
-      h(Spec, { name: 'Textarea', meta: 'grows, counts' },
+      h(Spec, { name: 'Textarea', meta: 'auto-resize · counter' },
         h('div', { className: 'fill' }, h(M.Textarea, { label: 'Pour notes', placeholder: 'Anything the next shift should know', showCount: true, maxLength: 120, autoResize: true, rows: 2, maxRows: 5 }))),
-      h(Spec, { name: 'Field', meta: 'label, hint, error' },
+      h(Spec, { name: 'Field', meta: 'hint · error' },
         h('div', { className: 'fill left' },
           h(M.Field, { label: 'Auto-vent', hint: 'Opens above 40 °C' }, h(M.Toggle, null)),
           h(M.Field, { label: 'Seal', error: 'Seal before pouring', required: true }, h(M.Toggle, null)))));
@@ -325,7 +314,7 @@ import '@sheikh566/gallium/gallium.css';
       return function () { clearInterval(id); };
     }, []);
     return h(React.Fragment, null,
-      h(Spec, { name: 'Menu', meta: 'the bead follows focus' },
+      h(Spec, { name: 'Menu', meta: 'checkbox items · type-ahead' },
         h('div', { className: 'stack' },
           h(M.Menu, { label: 'Batch actions', items: [
             { label: 'Rename', hint: 'R', onSelect: function () { last[1]('Renamed'); } },
@@ -334,45 +323,45 @@ import '@sheikh566/gallium/gallium.css';
             { type: 'checkbox', label: 'Show temperatures', checked: temps[0], onCheckedChange: function (v) { temps[1](v); last[1](v ? 'Temperatures on' : 'Temperatures off'); } },
             { separator: true },
             { label: 'Discard', tone: 'rust', onSelect: function () { last[1]('Discarded'); } }] }),
-          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || 'Open it, then type a letter.'))),
-      h(Spec, { name: 'Popover', meta: 'a bead faces the trigger' },
+          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, last[0] || '\u00a0'))),
+      h(Spec, { name: 'Popover' },
         h(M.Popover, { title: 'Filter batches', trigger: h(M.Button, { variant: 'quiet' }, 'Filter') },
           h('div', { className: 'pop-body' }, h(M.Checkbox, { defaultChecked: true }, 'Sealed'), h(M.Checkbox, null, 'Still pouring'), h(M.Checkbox, null, 'Discarded')))),
-      h(Spec, { name: 'Tooltip', meta: 'flips to stay on screen', stage: { paddingTop: 48 } },
+      h(Spec, { name: 'Tooltip', stage: { paddingTop: 48 } },
         h('div', { className: 'tips', onPointerLeave: function () { tip[1]('seal'); }, onBlur: function () { tip[1]('seal'); }, onKeyDown: function (e) { if (e.key === 'Escape') tip[1](''); } },
           [['add', 'Add a batch', 'Add', plus], ['seal', 'Seal the vessel', 'Seal', check], ['del', 'Discard the batch', 'Discard', cross]].map(function (b) {
             return h('span', { key: b[0], onPointerEnter: function () { tip[1](b[0]); }, onFocus: function () { tip[1](b[0]); } },
               h(M.Tooltip, { content: b[1], open: tip[0] === b[0] }, h(M.Button, { shape: 'circle', 'aria-label': b[2] }, b[3])));
           }))),
-      h(Spec, { name: 'Dialog', meta: 'pours open from a drop' },
+      h(Spec, { name: 'Dialog' },
         h(M.Dialog, { role: 'alertdialog', trigger: h(M.Button, null, 'Discard batch'), title: 'Discard batch Ga-2026-11?',
           actions: function (close) { return [h(M.Button, { key: 'k', variant: 'quiet', onClick: close }, 'Keep'), h(M.Button, { key: 'd', onClick: function () { close(); M.toast('Batch discarded'); } }, 'Discard')]; } },
           h('p', null, '2.4 kg returns to the reservoir. This cannot be undone.'))),
-      h(Spec, { name: 'Drawer', meta: 'a thread along its edge' },
+      h(Spec, { name: 'Drawer' },
         h(M.Drawer, { title: 'Batch Ga-2026-11', description: 'Poured at 06:00, 2.4 kg of gallium.', trigger: h(M.Button, { variant: 'quiet' }, 'Batch details'),
           actions: function (close) { return [h(M.Button, { key: 'c', variant: 'quiet', onClick: close }, 'Close'), h(M.Button, { key: 's', onClick: function () { close(); M.toast.success('Batch sealed'); } }, 'Seal batch')]; } },
           h('div', { style: { display: 'grid', gap: 18 } },
             h(M.Stepper, { 'aria-label': 'Batch progress', orientation: 'vertical', current: 2, steps: [{ label: 'Melt', description: '29.8 °C reached' }, { label: 'Pour', description: 'Into vessel 3' }, { label: 'Cool', description: 'About 12 minutes' }, { label: 'Seal' }] }),
             h(M.Textarea, { label: 'Notes', rows: 3 })))),
-      h(Spec, { name: 'Toast', meta: 'toast() queues and morphs' },
+      h(Spec, { name: 'Toast' },
         h('div', { className: 'stack' },
           h(M.Toast, { open: toast[0], onDismiss: function () { toast[1](false); }, action: h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](false); } }, 'Undo') }, 'Batch sealed'),
           h('div', { className: 'ga-row' },
-            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Drain it' : 'Pour it again'),
-            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { M.toast.promise(wait(1800), { loading: 'Saving batch', success: 'Batch saved', error: 'Save failed' }); } }, 'Save with toast()')))),
-      h(Spec, { name: 'Alert', meta: 'oxide washes, words first' },
+            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Hide toast' : 'Show toast'),
+            h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { M.toast.promise(wait(1800), { loading: 'Saving batch', success: 'Batch saved', error: 'Save failed' }); } }, 'Save batch')))),
+      h(Spec, { name: 'Alert', meta: 'warning · error' },
         h('div', { className: 'fill col' },
           h(M.Alert, { tone: 'warning', title: 'Cooling' }, 'Wait two minutes before sealing.'),
           h(M.Alert, { tone: 'error', title: 'Pour failed', action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Retry') }, 'The crucible is cold.'))),
       h(Spec, { name: 'Progress', meta: 'determinate · indeterminate' },
         h('div', { className: 'fill col', style: { gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
-      h(Spec, { name: 'Spinner', meta: 'drops merge and split' },
+      h(Spec, { name: 'Spinner' },
         h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
-      h(Spec, { name: 'Skeleton', meta: 'matte, a slow shimmer' },
+      h(Spec, { name: 'Skeleton' },
         h('div', { className: 'skel' }, h(M.Skeleton, { variant: 'circle', width: 48 }), h(M.Skeleton, { lines: 3 }))),
-      h(Spec, { name: 'Badge', meta: 'oxide tones, gallium dot', stageClass: 'badges' },
+      h(Spec, { name: 'Badge', stageClass: 'badges' },
         h(M.Badge, null, 'Idle'), h(M.Badge, { tone: 'patina' }, 'Sealed'), h(M.Badge, { tone: 'brass' }, 'Settling'), h(M.Badge, { tone: 'rust' }, 'Leak')),
-      h(Spec, { name: 'Avatar', meta: 'initials when there is no picture' },
+      h(Spec, { name: 'Avatar', meta: 'initials · status' },
         h('div', { className: 'avatars' },
           h(M.Avatar, { alt: 'Mira Okafor', status: 'online', size: 'lg' }), h(M.Avatar, { alt: 'Tomas Reyes', status: 'away', size: 'lg' }),
           h(M.Avatar, { alt: 'Lena Park', status: 'busy', size: 'lg' }), h(M.Avatar, { alt: 'Ivo Brandt', status: 'offline', size: 'lg', shape: 'rounded' }))));
@@ -384,33 +373,39 @@ import '@sheikh566/gallium/gallium.css';
     var step = React.useState(1), crumb = React.useState('');
     var go = function (l) { return function () { crumb[1](l); }; };
     return h(React.Fragment, null,
-      h(Spec, { name: 'Tabs', meta: 'a thread slides under the tab', stage: { alignItems: 'flex-start' } },
+      h(Spec, { name: 'Tabs', stage: { alignItems: 'flex-start' } },
         h('div', { className: 'fill' }, h(M.Tabs, { 'aria-label': 'Batch stages', tabs: [
           { value: 'melt', label: 'Melt', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'Gallium melts at 29.8 °C, so a warm hand will do.') },
           { value: 'pour', label: 'Pour', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'Pour slowly into a dry vessel; it wets glass.') },
           { value: 'cool', label: 'Cool', content: h('p', { className: 'text-caption', style: { margin: 0 } }, 'It expands about 3% as it freezes. Leave room.') }] }))),
-      h(Spec, { name: 'Accordion', meta: 'beads swell on open', stage: { alignItems: 'flex-start' } },
+      h(Spec, { name: 'Accordion', stage: { alignItems: 'flex-start' } },
         h('div', { className: 'fill' }, h(M.Accordion, { headingLevel: 5, defaultValue: ['store'], items: [
           { value: 'store', title: 'Storage', content: 'Plastic, never aluminium.' },
           { value: 'ship', title: 'Shipping', content: 'Double-sealed, upright.' },
           { value: 'clean', title: 'Cleaning', content: 'Wipe with a dry cloth.' }] }))),
-      h(Spec, { name: 'Card', meta: 'matte, one optional drop' },
+      h(Spec, { name: 'Card' },
         h('div', { className: 'fill' }, h(M.Card, { headingLevel: 5, accent: true, title: 'Batch Ga-2026-11', description: '2.4 kg · vessel 3', actions: h(M.Button, { size: 'sm', variant: 'quiet' }, 'Open') }, 'Sealed and cooling.'))),
-      h(Spec, { name: 'Breadcrumbs', meta: 'collapses the middle' },
+      h(Spec, { name: 'Breadcrumbs' },
         h('div', { className: 'stack' },
           h(M.Breadcrumbs, { maxItems: 3, items: [{ label: 'Foundry', onClick: go('Foundry') }, { label: 'Batches', onClick: go('Batches') }, { label: '2026', onClick: go('2026') }, { label: 'November', onClick: go('November') }, { label: 'Ga-11' }] }),
-          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, crumb[0] ? 'Went to ' + crumb[0] : 'Press the ellipsis to see more.'))),
-      h(Spec, { name: 'Pagination', meta: 'one bead on the page' },
+          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, crumb[0] ? 'Went to ' + crumb[0] : '\u00a0'))),
+      h(Spec, { name: 'Pagination' },
         h(M.Pagination, { count: 20, defaultPage: 8, siblings: 0, 'aria-label': 'Batches' })),
-      h(Spec, { name: 'Stepper', meta: 'a thread fills as you go' },
+      h(Spec, { name: 'Stepper' },
         h('div', { className: 'fill col', style: { gap: 18 } },
           h(M.Stepper, { 'aria-label': 'Pour', current: step[0], onStepClick: step[1], steps: [{ label: 'Melt' }, { label: 'Pour' }, { label: 'Cool' }, { label: 'Seal' }] }),
           h(M.Button, { size: 'sm', variant: 'quiet', style: { justifySelf: 'center' }, onClick: function () { step[1](step[0] >= 4 ? 0 : step[0] + 1); } }, step[0] >= 4 ? 'Start over' : 'Next step'))),
-      h(Spec, { name: 'Pool', meta: 'a hero surface', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
+      h(Spec, { name: 'Pool', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
         h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
   mount('g-layout', h(Layout));
+
+  function code(t) { return h('code', null, t); }
+  mount('notes', h(M.Accordion, { headingLevel: 3, type: 'multiple', items: [
+    { value: 'theme', title: 'Theming', content: h('p', null, code('env-zenith'), ' sets how bright the metal reads, and with it label contrast, which stays at 7:1 or better in both themes. ', code('gallium-f0'), ' sets the alloy.') },
+    { value: 'a11y', title: 'Accessibility', content: h('p', null, 'Native inputs and a native dialog sit under the metal, so forms, focus and screen readers work as usual. Focus rings are drawn above the metal. With reduced motion on, springs snap and the reflection holds still.') },
+    { value: 'gl', title: 'WebGL2', content: h('p', null, 'One offscreen context serves the whole page and is copied into each component\u2019s canvas. It recovers from context loss, skips surfaces that are off screen, and caps each surface at about 1.8 megapixels.') }] }));
 
   mount('glyph-row', h(React.Fragment, null, ['sparkle', 'twinkle', 'star', 'burst', 'heart', 'petals', 'trefoil', 'chevron', 'blob', 'knot', 'ring', 'drop'].map(function (s, i) {
     return h('figure', { key: s }, h(M.Glyph, { shape: s, size: 84, seed: i + 3, label: s }), h('figcaption', null, s));

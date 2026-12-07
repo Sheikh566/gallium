@@ -31,10 +31,33 @@ export class Spring {
   }
 }
 
-/** Stiffness and damping for the leading and trailing edge of a moving bead, and for a press. */
+/** Stiffness and damping for the leading and trailing edge of a moving bead, for a press, and for the reflected room.
+ * They start at these defaults and take the --spring-* tokens from the root element (see readSprings). */
 export const LEAD: [number, number] = [420, 0.52];
 export const TRAIL: [number, number] = [150, 0.42];
 export const PRESS: [number, number] = [300, 0.36];
+export const ROOM: [number, number] = [28, 0.9];
+
+const SPRING_TOKENS: Array<[string, [number, number], [number, number]]> = [
+  ['--spring-lead', LEAD, [420, 0.52]], ['--spring-trail', TRAIL, [150, 0.42]],
+  ['--spring-press', PRESS, [300, 0.36]], ['--spring-room', ROOM, [28, 0.9]]
+];
+let springsRead = false;
+
+/** Reads the --spring-* tokens ("stiffness damping", e.g. "420 0.52") from the root element: once, when the first
+ * component renders in the browser, and again when forced (theme changes, refreshTheme). A missing or malformed value
+ * falls back to the default. Springs already built keep their values; new ones and later retargets use the new ones. */
+export function readSprings(force?: boolean): void {
+  if (typeof document === 'undefined' || (springsRead && !force)) return;
+  springsRead = true;
+  const cs = getComputedStyle(document.documentElement);
+  for (const [name, out, def] of SPRING_TOKENS) {
+    const v = cs.getPropertyValue(name).trim().split(/\s+/).map(Number);
+    const ok = v.length === 2 && v[0] > 0 && v[1] > 0 && isFinite(v[0]) && isFinite(v[1]);
+    out[0] = ok ? Math.min(5000, Math.max(1, v[0])) : def[0];
+    out[1] = ok ? Math.min(2, Math.max(0.05, v[1])) : def[1];
+  }
+}
 
 export interface Ripple { x: number; y: number; born: number; amp: number }
 

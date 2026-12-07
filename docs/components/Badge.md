@@ -1,11 +1,23 @@
-Badge is a small matte status chip with a gallium bead for its dot.
+Badge is a small status label for lists, tables and headers.
 
-The bead reflects the chip's own wash, so a rust badge has a rust-tinted rim. Tones are oxides: `patina` (success), `brass` (warning), `rust` (error), plus `neutral`.
+## Usage
+```jsx
+<>
+  <Badge>Idle</Badge>
+  <Badge tone="patina">Sealed</Badge>
+  <Badge tone="brass">Settling</Badge>
+  <Badge tone="rust">Leak</Badge>
+</>
+```
 
 ## Props
-- `tone`: `"neutral"` (default), `"patina"`, `"brass"`, `"rust"`.
-- `children`: one or two words. The word carries the meaning, so colour is never the only signal.
+- `tone`: `"neutral"` (default), `"patina"` (success), `"brass"` (warning) or `"rust"` (error).
+- `children` (required): one or two words. The word carries the meaning, so colour is never the only signal.
 - `ref` and other attributes go on the chip. `data-tone` repeats the tone.
 
-## Use
-- Status in lists, tables and headers. Not a button and not a count.
+## Guidelines
+- Use it for status in lists, tables and headers.
+- Badge does not take clicks and is not meant for counts. Use a Button for an action.
+
+## Metal
+The chip is matte. Its dot is a small gallium bead that reflects the chip's `*-wash` background, so a rust badge's bead has a rust-tinted rim. Without WebGL2 the bead is a flat `env-zenith` dot.

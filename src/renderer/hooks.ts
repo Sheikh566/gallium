@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { E, init, wake, add, remove, onStatus } from './engine';
 import { RM, onMotionChange } from './motion';
+import { readSprings } from './spring';
 import type { Item, Model } from './types';
 
 const R = React;
@@ -9,7 +10,8 @@ export const h = React.createElement;
 /** useLayoutEffect in the browser, useEffect on the server (where neither runs, but useLayoutEffect warns). */
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? R.useLayoutEffect : R.useEffect;
 
-export function useConst<T>(fn: () => T): T { return R.useState(fn)[0]; }
+// Components build their springs in a useConst factory, so the spring tokens are read before the first one exists.
+export function useConst<T>(fn: () => T): T { return R.useState(() => { readSprings(); return fn(); })[0]; }
 export function useLatest<T>(v: T): { current: T } { const r = R.useRef(v); r.current = v; return r; }
 
 /** React.useId where it exists (React 18+), else a fixed fallback. */

@@ -13,6 +13,7 @@ import { Button } from '../src/components/Button';
 import { Menu } from '../src/components/Menu';
 import { Slider } from '../src/components/Slider';
 import { E } from '../src/renderer/engine';
+import { LEAD, ROOM, readSprings } from '../src/renderer/spring';
 import type { Mode } from './a11y.suite';
 
 export function reviewSuite(mode: Mode) {
@@ -181,6 +182,25 @@ export function reviewSuite(mode: Mode) {
       const input = screen.getByRole('slider');
       fireEvent.change(input, { target: { value: '80' } });
       await waitFor(() => expect(onChangeEnd).toHaveBeenCalledWith(60));
+    });
+
+    it('reads the spring tokens from the root, and falls back to the default on a bad value', () => {
+      const root = document.documentElement;
+      try {
+        root.style.setProperty('--spring-lead', '500 0.6');
+        root.style.setProperty('--spring-room', '40 0.8');
+        readSprings(true);
+        expect(LEAD).toEqual([500, 0.6]);
+        expect(ROOM).toEqual([40, 0.8]);
+        root.style.setProperty('--spring-lead', 'fast');
+        readSprings(true);
+        expect(LEAD).toEqual([420, 0.52]);
+      } finally {
+        root.style.removeProperty('--spring-lead');
+        root.style.removeProperty('--spring-room');
+        readSprings(true);
+      }
+      expect(ROOM).toEqual([28, 0.9]);
     });
 
     if (mode === 'webgl') {

@@ -871,7 +871,7 @@ declare function useGallium(): Resolved;
 declare function supported(): boolean;
 /** Stop (false) or resume (true) the reflected room following the pointer. */
 declare function setRoomTracking(on: boolean): void;
-/** Re-reads the env-* and ground tokens after a runtime change. */
+/** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 declare function refreshTheme(): void;
 
 export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
