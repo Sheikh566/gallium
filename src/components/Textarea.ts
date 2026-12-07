@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useIdSafe, useForkRef, useIsoLayoutEffect } from '../renderer/hooks';
+import { h, useIdSafe, useForkRef, useIsoLayoutEffect, useFormReset } from '../renderer/hooks';
 import { cx, omit, chain } from '../renderer/util';
 import { useGallium, fill } from '../provider';
 import type { TextareaProps } from '../types';
@@ -45,12 +45,20 @@ export const Textarea = R.forwardRef<HTMLTextAreaElement, TextareaProps>(functio
   // "Near the limit": the last tenth, at least 10 characters.
   const near = !!limit && left <= Math.max(10, Math.round(limit * 0.1));
   const wasAuto = R.useRef(!!p.autoResize);
+  const [resets, setResets] = R.useState(0);
   useIsoLayoutEffect(() => {
     const el = ta.current; if (!el) return;
     if (p.autoResize) fit(el, maxRows);
     else if (wasAuto.current) { el.style.height = ''; el.style.overflowY = ''; } // turned off: height back to rows and the user
     wasAuto.current = !!p.autoResize;
-  }, [p.autoResize, p.value, maxRows]);
+  }, [p.autoResize, p.value, maxRows, resets]);
+  // After a form reset the native value is back to its default: count it again, and re-render, which puts a controlled
+  // value back and refits the height in the effect above.
+  useFormReset(ta, () => {
+    const el = ta.current; if (!el) return;
+    if (!ctrl) setTyped(el.value.length);
+    setResets((n) => n + 1);
+  }, [p.form, p.name]);
   function onInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     if (!ctrl) setTyped(e.target.value.length);
     if (p.autoResize) fit(e.target, maxRows);

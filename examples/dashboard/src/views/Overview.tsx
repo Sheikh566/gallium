@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Pool, Card, Alert, Button, Segmented, ToggleGroup, Badge, Progress, Avatar, Tooltip, toast } from '@sheikh566/gallium';
+import { Pool, Card, Alert, Button, Segmented, ScrollArea, Badge, Progress, Avatar, Tooltip, toast } from '@sheikh566/gallium';
 import { LineChart, BarChart, Sparkline } from '../charts';
-import { activity, batches, operators, outputByVessel, sparks, statusLabel, statusTone, temperatureSeries, fmtKg } from '../data';
+import { activity, batches, latestMelt, operators, outputByVessel, sparks, statusLabel, statusTone, temperatureSeries, fmtKg } from '../data';
 import { IconArrowDown, IconArrowUp, IconChart, IconDownload, IconTable } from '../icons';
 import { NewBatchDialog } from '../NewBatchDialog';
 
 type Range = '6h' | '24h' | '7d';
+const TARGET: [number, number] = [29.5, 31];
 
 function StatTile({ label, value, delta, good, trend }: { label: string; value: string; delta: string; good: boolean; trend: number[] }) {
   const up = delta.startsWith('+');
@@ -19,23 +20,23 @@ function StatTile({ label, value, delta, good, trend }: { label: string; value: 
       <div className={`stat-delta ${good ? 'is-good' : 'is-bad'}`}>
         {up ? <IconArrowUp width={16} height={16} /> : <IconArrowDown width={16} height={16} />}
         <span className="text-data">{delta}</span>
-        <span className="text-caption">vs yesterday</span>
+        <span className="text-caption">vs yesterday<span className="sr-only">, {good ? 'better' : 'worse'}</span></span>
       </div>
     </Card>
   );
 }
 
+// One required choice, so a Segmented (a ToggleGroup could be released to nothing).
 function ViewToggle({ value, onChange, label }: { value: 'chart' | 'table'; onChange: (v: 'chart' | 'table') => void; label: string }) {
   return (
-    <ToggleGroup
-      type="single"
+    <Segmented
       size="sm"
       aria-label={`${label} view`}
-      value={[value]}
-      onChange={(v) => v[0] && onChange(v[0] as 'chart' | 'table')}
+      value={value}
+      onChange={(v) => onChange(v as 'chart' | 'table')}
       options={[
-        { value: 'chart', label: <IconChart width={18} height={18} />, 'aria-label': 'Chart' },
-        { value: 'table', label: <IconTable width={18} height={18} />, 'aria-label': 'Table' }
+        { value: 'chart', label: <><IconChart width={18} height={18} aria-hidden="true" /><span className="sr-only">Chart</span></> },
+        { value: 'table', label: <><IconTable width={18} height={18} aria-hidden="true" /><span className="sr-only">Table</span></> }
       ]}
     />
   );
@@ -47,8 +48,8 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
   const [outView, setOutView] = useState<'chart' | 'table'>('chart');
   const [alertOpen, setAlertOpen] = useState(true);
   const series = useMemo(() => temperatureSeries(range), [range]);
-  const latest = series[series.length - 1].v;
-  const active = batches.filter((b) => b.status === 'pouring' || b.status === 'cooling').slice(0, 4);
+  const allActive = batches.filter((b) => b.status === 'pouring' || b.status === 'cooling');
+  const active = allActive.slice(0, 4);
 
   return (
     <div className="page">
@@ -69,6 +70,7 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
 
       {alertOpen && (
         <Alert
+          role="status"
           tone="warning"
           title="Ladle 4 is above range"
           action={<Button variant="quiet" size="sm" onClick={() => onNavigate('vessels')}>Inspect vessel</Button>}
@@ -82,8 +84,8 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
         <div className="hero-pool">
           <Pool droplets={4} seed={7}>
             <div className="text-label">Melt temperature</div>
-            <div className="text-display">{latest.toFixed(1)} °C</div>
-            <div className="text-data">target 29.5 to 31.0 °C</div>
+            <div className="text-display">{latestMelt.v.toFixed(1)} °C</div>
+            <div className="text-data">target {TARGET[0].toFixed(1)} to {TARGET[1].toFixed(1)} °C</div>
           </Pool>
         </div>
         <div className="stats">
@@ -111,7 +113,7 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
               <ViewToggle label="Melt temperature" value={tempView} onChange={setTempView} />
             </div>
           </div>
-          <LineChart data={series} label="Melt temperature" unit="°C" band={[29.5, 31]} showTable={tempView === 'table'} longRange={range === '7d'} />
+          <LineChart data={series} label="Melt temperature" unit="°C" band={TARGET} showTable={tempView === 'table'} longRange={range === '7d'} />
         </Card>
 
         <Card className="panel">
@@ -133,11 +135,12 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
           <div className="panel-head">
             <div>
               <h2 className="panel-title">Active batches</h2>
-              <p className="text-caption muted">{active.length} in progress</p>
+              <p className="text-caption muted">{allActive.length} in progress</p>
             </div>
             <Button variant="quiet" size="sm" onClick={() => onNavigate('batches')}>View all</Button>
           </div>
-          <table className="table">
+          <ScrollArea className="table-scroll" scrollbars="horizontal">
+          <table className="table table-active">
             <thead>
               <tr>
                 <th scope="col">Batch</th>
@@ -161,6 +164,7 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
               ))}
             </tbody>
           </table>
+          </ScrollArea>
         </Card>
 
         <Card className="panel">
@@ -187,14 +191,17 @@ export function Overview({ onNavigate }: { onNavigate: (v: 'batches' | 'vessels'
           <div className="panel-head">
             <h2 className="panel-title">Activity</h2>
           </div>
-          <ol className="feed">
-            {activity.map((a, i) => (
-              <li key={i}>
-                <span className="feed-time text-data">{a.when}</span>
-                <span className="text-body"><strong>{a.who}</strong> {a.what} <span className="text-data">{a.target}</span></span>
-              </li>
-            ))}
-          </ol>
+          {/* type="auto": the bar shows whenever the feed overflows, so touch screens see that it scrolls. */}
+          <ScrollArea className="feed-scroll" type="auto" aria-label="Activity, newest first">
+            <ol className="feed">
+              {activity.map((a, i) => (
+                <li key={i}>
+                  <span className="feed-time text-data">{a.when}</span>
+                  <span className="text-body"><strong>{a.who}</strong> {a.what} <span className="text-data">{a.target}</span></span>
+                </li>
+              ))}
+            </ol>
+          </ScrollArea>
         </Card>
       </section>
     </div>

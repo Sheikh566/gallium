@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useIdSafe, useForkRef } from '../renderer/hooks';
+import { h, useIdSafe, useForkRef, useFormReset, useLatest } from '../renderer/hooks';
 import { cx, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { NumberInputProps } from '../types';
@@ -64,6 +64,8 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
   const value = ctrl ? (p.value == null ? null : p.value) : st[0];
   const [draft, setDraft] = R.useState<string | null>(null);
   const inp = R.useRef<HTMLInputElement>(null), fork = useForkRef(inp, ref);
+  const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R.useState(0)[1];
+  useFormReset(inp, () => { if (!ctrl) st[1](dflt.current); setDraft(null); bump((n) => n + 1); }, [p.form, p.name]);
   const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
   const min = p.min, max = p.max, locked = !!(p.disabled || p.readOnly);
   const nf = R.useMemo(() => {

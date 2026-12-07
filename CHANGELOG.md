@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- New tokens `--chart-1` to `--chart-6` in `tokens.css` and `tokens.json`: six series colours for charts drawn beside Gallium, in an order checked for colour-blind readers in both themes. A new guide, `docs/charts.md`, covers them with axes, labels and table views.
+- New `ScrollArea`: native scrolling with Gallium scrollbars. Each bar is a bead that follows the scroll on the lead and trail springs, stretches when the scroll is fast, and can be dragged; a press on the groove pages. `type` sets when the bars show (`hover`, `scroll`, `auto`, `always`), and `scrollbars` picks the axes.
+- Checkbox, NumberInput, RadioGroup, Segmented, Slider, Textarea and ToggleGroup now follow `form.reset()` back to their default, as Select and Toggle already did. Before, the native value reset but the drawn state and the hidden inputs kept the old value. A controlled Textarea goes back to its `value`, and an indeterminate Checkbox stays indeterminate. A control whose `form` attribute names no form ignores the reset of a form around it, as a native control does.
+- Fields in one row line up. A TextField, Select, NumberInput or Textarea stretched to a taller neighbour (one with a hint, say) kept its label at 16px instead of spreading the extra height between label and box, which pushed the box down. Slider, RadioGroup and Progress get the same fix.
+- A labelled Slider's groove now sits level with the middle of a field box beside it (4px lower than before).
+- An Alert narrower than 480px puts its action under the text instead of squeezing the text beside it. The close button now sits in the top corner, out of the flow, and a dismissible Alert keeps 48px clear at its end for it.
+- A Card's content can now shrink below its widest child. Before, a wide table kept the whole card at the table's width and ran past it on phones; now it scrolls inside the card.
+- A matte Dialog with long content now scrolls the content between the title and the actions, so the actions stay on screen. Before, the whole surface scrolled and the actions could sit below the bottom edge.
+- The content of a Drawer and a matte Dialog shows a hairline at its top edge once it has scrolled.
+- A disabled TextField, Select, NumberInput, Textarea or Slider now dims as one piece, label and note included, like Checkbox, Radio, Toggle and Segmented. Before, a Slider dimmed only its marks and a NumberInput only its box.
+- When a Dialog or Drawer closes and the element that opened it is gone, focus no longer stays on a button inside the closed modal. It moves to the page, so `onClosed` can send it somewhere useful.
+- Menu items always align to the start. Before, they took `text-align` from where the menu sat, so a menu in a right-aligned table cell had right-aligned items.
+
 ## 0.3.1 - 2026-12-07
 
 - The `--spring-lead`, `--spring-trail`, `--spring-press` and `--spring-room` tokens now drive the shared springs. Gallium reads them from `:root` when the first component renders and again on a theme change or `refreshTheme()`. A malformed value falls back to the default.

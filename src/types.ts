@@ -1,5 +1,5 @@
 // Public prop types. They are the API documentation: each component's guide in docs/components/ says more.
-import type { ReactNode, ReactElement, ElementType, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, LabelHTMLAttributes, CSSProperties } from 'react';
+import type { ReactNode, ReactElement, ElementType, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, LabelHTMLAttributes, CSSProperties, Ref } from 'react';
 
 /*
   Refs and other attributes, for every component:
@@ -497,6 +497,25 @@ export interface TabItem {
   content: ReactNode;
   disabled?: boolean;
 }
+export interface ScrollAreaProps extends Div {
+  children?: ReactNode;
+  /**
+   * When the bars show. "hover" (default): while the pointer is over the area, while it scrolls, while it is dragged
+   * and while focus is inside. "scroll": while it scrolls or is dragged. "auto": whenever the content overflows.
+   * "always": always, with a full-length thumb when nothing overflows.
+   */
+  type?: 'hover' | 'scroll' | 'auto' | 'always';
+  /** Which bars to draw, and which way the area scrolls. Default "vertical". */
+  scrollbars?: 'vertical' | 'horizontal' | 'both';
+  /** ms the bars stay after scrolling or hovering ends. Default 600. */
+  hideDelay?: number;
+  /** The scrolling element, for scrollTo() and the scroll position. ref reaches the outer element. */
+  viewportRef?: Ref<HTMLDivElement>;
+  alloy?: Alloy;
+  /** Names the scrolling area. With it (or aria-labelledby) the viewport becomes a region landmark. */
+  'aria-label'?: string;
+}
+
 export interface TabsProps extends Div {
   tabs: TabItem[];
   value?: string;

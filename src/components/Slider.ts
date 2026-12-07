@@ -1,7 +1,7 @@
 import { useGallium } from '../provider';
 import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
 import type { SliderMark, SliderProps, SliderRangeProps, SliderSingleProps } from '../types';
@@ -37,6 +37,10 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
   const marks: SliderMark[] = (p.marks || []).map((m) => typeof m === 'number' ? { value: m } : m).filter((m) => m.value >= min && m.value <= max);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const inputs = R.useRef<Array<HTMLInputElement | null>>([]);
+  const dflt = useLatest<Val>(p.defaultValue != null ? p.defaultValue : min), bump = R.useState(0)[1];
+  // The first native range input: its .form is the browser's own answer, form attribute and all.
+  const first = R.useMemo(() => ({ get current() { return inputs.current[0]; } }), []);
+  useFormReset(first, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name]);
   const M = useConst(() => {
     const M: any = {
       bleed: 18, rip: [], seed: (nextSeed() * 3.9) % 83, r: 11, fracs, n: fracs.length, first: true,

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -36,6 +36,8 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
   const alloy = p.alloy || g.alloy;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
   const pr = useLatest({ alloy, disabled: !!p.disabled });
+  const dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
+  useFormReset(host, () => { if (!ctrl) st[1](clean(dflt.current)); bump((n) => n + 1); }, [p.form, p.name], p.form);
   const M = useConst(() => {
     const M: any = {
       bleed: 20, rip: [], seed: (nextSeed() * 5.9) % 71, init: false, key: '',

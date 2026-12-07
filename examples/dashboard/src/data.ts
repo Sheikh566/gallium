@@ -57,14 +57,18 @@ export const vessels: Vessel[] = [
 ];
 
 const statuses: BatchStatus[] = ['pouring', 'cooling', 'sealed', 'sealed', 'sealed', 'held', 'cooling', 'sealed', 'discarded'];
+// Batches the activity feed talks about keep the status it describes.
+const fixedStatus: Record<number, BatchStatus> = { 43: 'sealed', 42: 'sealed', 39: 'discarded' };
 
 export const batches: Batch[] = (() => {
   const r = rng(31);
   const out: Batch[] = [];
   for (let i = 0; i < 46; i++) {
-    const status = i < 3 ? (['pouring', 'pouring', 'cooling'] as BatchStatus[])[i] : statuses[Math.floor(r() * statuses.length)];
     const n = 46 - i;
-    const hour = 23 - Math.floor(i / 2);
+    const drawn = i < 3 ? (['pouring', 'pouring', 'cooling'] as BatchStatus[])[i] : statuses[Math.floor(r() * statuses.length)];
+    const status = fixedStatus[n] ?? drawn;
+    // Two batches an hour, counting back from the last reading at 14:40 into yesterday.
+    const hour = 14 - Math.floor(i / 2);
     const h = ((hour % 24) + 24) % 24;
     out.push({
       id: `Ga-2026-${String(n).padStart(3, '0')}`,
@@ -74,38 +78,47 @@ export const batches: Batch[] = (() => {
       status,
       progress: status === 'pouring' ? Math.round(20 + r() * 60) : status === 'cooling' ? Math.round(70 + r() * 25) : 100,
       operator: operators[Math.floor(r() * 4)].name,
-      started: `${String(h).padStart(2, '0')}:${r() > 0.5 ? '30' : '00'}`,
+      started: i === 0 ? '14:32' : `${String(h).padStart(2, '0')}:${r() > 0.5 ? '30' : '00'}`,
       purity: Math.round((99.9 + r() * 0.0999) * 1000) / 1000
     });
   }
   return out;
 })();
 
-/** Melt temperature for line 2, one reading per interval. */
-export function temperatureSeries(range: '6h' | '24h' | '7d') {
-  const points = range === '6h' ? 36 : range === '24h' ? 48 : 56;
-  const stepMin = range === '6h' ? 10 : range === '24h' ? 30 : 180;
-  const r = rng(range === '6h' ? 7 : range === '24h' ? 11 : 19);
+/** Melt temperature for line 2: one reading every 10 minutes for the past week, ending at the last reading (14:40). */
+const meltReadings = (() => {
+  const r = rng(11);
   const now = new Date('2026-12-07T14:40:00');
   const out: { t: Date; v: number }[] = [];
   let v = 29.6;
-  for (let i = points - 1; i >= 0; i--) {
-    v += (r() - 0.5) * 0.35 + (29.9 - v) * 0.12;
+  // One more than a week of 10-minute steps, so the 7 d range has a point at both ends.
+  for (let i = 7 * 24 * 6; i >= 0; i--) {
+    v += (r() - 0.5) * 0.3 + (29.9 - v) * 0.08;
     // A short excursion near the end, which the alert talks about.
     const spike = i > 2 && i < 7 ? (7 - i) * 0.22 : 0;
-    out.push({ t: new Date(now.getTime() - i * stepMin * 60000), v: Math.round((v + spike) * 100) / 100 });
+    out.push({ t: new Date(now.getTime() - i * 600000), v: Math.round((v + spike) * 100) / 100 });
   }
+  return out;
+})();
+
+/** The latest melt reading. Every range below ends on it, so the hero never changes with the chart. */
+export const latestMelt = meltReadings[meltReadings.length - 1];
+
+/** The same readings for a chart range: 6 h every 10 minutes, 24 h every 30, 7 d every 3 hours. */
+export function temperatureSeries(range: '6h' | '24h' | '7d') {
+  const every = range === '6h' ? 1 : range === '24h' ? 3 : 18;
+  const points = range === '6h' ? 37 : range === '24h' ? 49 : 57;
+  const out: { t: Date; v: number }[] = [];
+  for (let k = points - 1; k >= 0; k--) out.push(meltReadings[meltReadings.length - 1 - k * every]);
   return out;
 }
 
-/** Kilograms poured per vessel, today. */
+/** Kilograms poured per vessel, today: the four that pour, adding up to the 412 kg on the stat tile. */
 export const outputByVessel = [
-  { label: 'V-01', value: 118.4 },
-  { label: 'V-02', value: 96.2 },
-  { label: 'V-03', value: 84.7 },
-  { label: 'V-04', value: 61.3 },
-  { label: 'V-05', value: 38.9 },
-  { label: 'V-06', value: 12.5 }
+  { label: 'V-01', value: 141.2 },
+  { label: 'V-02', value: 112.6 },
+  { label: 'V-03', value: 96.9 },
+  { label: 'V-04', value: 61.3 }
 ];
 
 /** 12 hourly points for the stat tile sparklines. */
@@ -120,7 +133,12 @@ export const activity = [
   { who: 'System', what: 'flagged high temperature on', target: 'Ladle 4', when: '14:18' },
   { who: 'Mei Tanaka', what: 'approved purity for', target: 'Ga-2026-043', when: '13:55' },
   { who: 'Amara Okafor', what: 'sealed', target: 'Ga-2026-042', when: '13:20' },
-  { who: 'Diego Ruiz', what: 'discarded', target: 'Ga-2026-039', when: '12:47' }
+  { who: 'Diego Ruiz', what: 'discarded', target: 'Ga-2026-039', when: '12:47' },
+  { who: 'Priya Nair', what: 'sent a sample to assay from', target: 'Ga-2026-041', when: '12:31' },
+  { who: 'Jonas Weber', what: 'started pouring', target: 'Ga-2026-041', when: '12:00' },
+  { who: 'System', what: 'lost the sensor on', target: 'Mould line', when: '11:58' },
+  { who: 'Mei Tanaka', what: 'held', target: 'Ga-2026-040', when: '11:40' },
+  { who: 'Amara Okafor', what: 'started shift B on', target: 'Line 2', when: '06:00' }
 ];
 
 export const statusTone: Record<BatchStatus, 'neutral' | 'patina' | 'brass' | 'rust'> = {

@@ -5,7 +5,7 @@ import {
   Select,
   RadioGroup,
   NumberInput,
-  Toggle,
+  Field,
   Slider,
   Checkbox,
   Accordion,
@@ -16,18 +16,26 @@ import {
 } from '@sheikh566/gallium';
 import { operators } from '../data';
 
-function save(e: React.FormEvent<HTMLFormElement>, what: string) {
-  e.preventDefault();
-  toast.promise(new Promise((r) => setTimeout(r, 1200)), {
-    loading: `Saving ${what}`,
-    success: `${what[0].toUpperCase()}${what.slice(1)} saved`,
-    error: 'Could not save'
-  });
+// Submits for 1.2 s: the button shows its loading state and the toast follows the promise.
+function useSave(what: string) {
+  const [saving, setSaving] = useState(false);
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    const done = new Promise((r) => setTimeout(r, 1200)).finally(() => setSaving(false));
+    toast.promise(done, {
+      loading: `Saving ${what}`,
+      success: `${what[0].toUpperCase()}${what.slice(1)} saved`,
+      error: 'Could not save'
+    });
+  }
+  return { saving, onSubmit };
 }
 
 function Plant() {
+  const { saving, onSubmit } = useSave('plant settings');
   return (
-    <form className="settings-form" onSubmit={(e) => save(e, 'plant settings')}>
+    <form className="settings-form" onSubmit={onSubmit}>
       <TextField label="Plant name" name="plant" defaultValue="Rotterdam Line 2" required />
       <Select
         label="Time zone"
@@ -40,23 +48,22 @@ function Plant() {
           { value: 'America/Chicago', label: 'Chicago', hint: 'UTC−6' }
         ]}
       />
-      <div className="labelled">
-        <span className="text-label" aria-hidden="true">Temperature unit</span>
+      <Field label="Temperature unit">
         <RadioGroup
-        aria-label="Temperature unit"
-        name="unit"
-        defaultValue="c"
-        direction="row"
-        options={[
-          { value: 'c', label: 'Celsius', hint: '29.8 °C' },
-          { value: 'f', label: 'Fahrenheit', hint: '85.6 °F' }
-        ]}
+          aria-label="Temperature unit"
+          name="unit"
+          defaultValue="c"
+          direction="row"
+          options={[
+            { value: 'c', label: 'Celsius', hint: '29.8 °C' },
+            { value: 'f', label: 'Fahrenheit', hint: '85.6 °F' }
+          ]}
         />
-      </div>
+      </Field>
       <NumberInput label="Shift length" name="shift" defaultValue={8} min={4} max={12} step={0.5} format={{ style: 'unit', unit: 'hour' }} />
       <div className="form-actions">
-        <Button type="reset" variant="quiet">Reset</Button>
-        <Button type="submit">Save changes</Button>
+        <Button type="reset" variant="quiet" disabled={saving}>Reset</Button>
+        <Button type="submit" loading={saving}>Save changes</Button>
       </div>
     </form>
   );
@@ -64,9 +71,11 @@ function Plant() {
 
 function Alerts() {
   const [enabled, setEnabled] = useState(true);
+  const { saving, onSubmit } = useSave('alert rules');
   return (
-    <form className="settings-form" onSubmit={(e) => save(e, 'alert rules')}>
-      <Toggle name="alerts" checked={enabled} onChange={setEnabled}>Temperature alerts</Toggle>
+    <form className="settings-form" onSubmit={onSubmit}>
+      {/* A Checkbox, not a Toggle: nothing applies until Save rules. */}
+      <Checkbox name="alerts" checked={enabled} onChange={setEnabled}>Send temperature alerts</Checkbox>
       <Slider
         label="Safe range"
         name="range"
@@ -82,11 +91,13 @@ function Alerts() {
       <NumberInput label="Notify after" name="delay" hint="Ignore spikes shorter than this" defaultValue={3} min={0} max={30} format={{ style: 'unit', unit: 'minute' }} disabled={!enabled} />
       <fieldset className="checks" disabled={!enabled}>
         <legend className="text-label">Send alerts to</legend>
-        <Checkbox name="ch" value="console" defaultChecked>This console</Checkbox>
-        <Checkbox name="ch" value="email" defaultChecked>Email to shift lead</Checkbox>
-        <Checkbox name="ch" value="sms">SMS to on-call</Checkbox>
+        {/* disabled on each Checkbox too: the fieldset disables the native boxes, but only the prop dims the metal. */}
+        <Checkbox name="ch" value="console" defaultChecked disabled={!enabled}>This console</Checkbox>
+        <Checkbox name="ch" value="email" defaultChecked disabled={!enabled}>Email to shift lead</Checkbox>
+        <Checkbox name="ch" value="sms" disabled={!enabled}>SMS to on-call</Checkbox>
       </fieldset>
       <Accordion
+        headingLevel={2}
         type="multiple"
         items={[
           {
@@ -102,7 +113,7 @@ function Alerts() {
         ]}
       />
       <div className="form-actions">
-        <Button type="submit">Save rules</Button>
+        <Button type="submit" loading={saving}>Save rules</Button>
       </div>
     </form>
   );
@@ -120,7 +131,7 @@ function Team() {
               <div className="text-caption muted">{o.status === 'offline' ? 'Off shift' : 'On shift'}</div>
             </div>
             <Select
-              label="Role"
+              label={`Role for ${o.name}`}
               size="sm"
               className="team-role"
               defaultValue={o.role}
@@ -158,6 +169,7 @@ export function Settings() {
       <Card className="panel settings-card">
         <Tabs
           aria-label="Settings sections"
+          keepMounted
           tabs={[
             { value: 'plant', label: 'Plant', content: <Plant /> },
             { value: 'alerts', label: 'Alerts', content: <Alerts /> },

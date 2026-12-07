@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import type { SegmentedOption, SegmentedProps } from '../types';
@@ -76,6 +76,8 @@ export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function S
     if (to >= 0) choose(to, true);
   }
   const fork = useForkRef(host, ref);
+  const dflt = useLatest(p.defaultValue !== undefined ? p.defaultValue : (firstOn || opts[0] || { value: undefined }).value), bump = R.useState(0)[1];
+  useFormReset(host, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name], p.form);
   const rest = omit(p, ['options', 'value', 'defaultValue', 'onChange', 'size', 'className', 'name', 'form', 'required', 'invalid', 'disabled', 'onKeyDown']);
   return h('div', Object.assign(rest, {
     ref: fork, role: 'radiogroup', onKeyDown: chain(onKey, p.onKeyDown), 'aria-disabled': p.disabled || undefined,

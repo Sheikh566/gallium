@@ -9,7 +9,7 @@
 
 [![Gallium components reacting to the pointer: the reflected room turns, a segmented bead runs between options, toggles switch and a slider thumb is dragged](demo/hero.gif)](https://sheikh566.github.io/gallium/)
 
-**Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 33 components. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.
+**Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 34 components. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.
 
 The name comes from element 31, which melts at 29.76 °C.
 
@@ -115,10 +115,11 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | [`Breadcrumbs`](docs/components/Breadcrumbs.md) | A trail of links. Long trails collapse the middle into an ellipsis button. |
 | [`Pagination`](docs/components/Pagination.md) | Page buttons or links, with a bead on the current page. |
 | [`Stepper`](docs/components/Stepper.md) | Step markers for a process; a metal line fills between them as it moves on. |
+| [`ScrollArea`](docs/components/ScrollArea.md) | Native scrolling with gallium bead scrollbars that stretch as they follow the scroll. |
 | [`Pool`](docs/components/Pool.md) | A hero surface with a lumpy rim and droplets that lean toward the pointer. |
 | [`Glyph`](docs/components/Glyph.md) | Twelve inflated chrome shapes: sparkle, twinkle, star, burst, heart, petals, trefoil, chevron, blob, knot, ring, drop. |
 
-Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md).
+Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md). Colours and rules for charts drawn beside Gallium are in [`docs/charts.md`](docs/charts.md).
 
 ## Conventions
 
@@ -156,6 +157,7 @@ The metal reflects a studio set by these CSS tokens:
 - `--ground`: the page colour, which tells the renderer whether the theme is dark. The studio floor takes the nearest opaque background behind a component, else `--ground`.
 - `--spring-lead`, `--spring-trail`, `--spring-press`, `--spring-room`: "stiffness damping" pairs for a moving bead's two ends, a press, and the reflected room. Set them on `:root`.
 - `--focus-offset`, `--focus-offset-tight`, `--focus-offset-metal`: how far focus rings sit outside a control (3px, 2px, 4px).
+- `--chart-1` to `--chart-6`: series colours for charts you draw yourself, in a fixed order checked for colour-blind readers in both themes. See [`docs/charts.md`](docs/charts.md).
 
 `tokens.css` ships Daylight and Night. It follows `prefers-color-scheme`; pin a theme with `data-theme="light"` or `"dark"` on `<html>`. The renderer rereads tokens when the colour scheme or the `data-theme`, `class` or `style` of `<html>` changes. After any other token change, call `refreshTheme()`.
 
@@ -222,7 +224,7 @@ src/        TypeScript sources
 test/       Vitest unit tests and Testing Library + axe tests (run with and without WebGL2)
 dist/       index.mjs (ES module), gallium.js (browser script), index.d.ts and gallium.d.ts (types): built from src/
             gallium.css, fonts.css, tokens.css, tokens.json: hand-written, edited in place
-docs/       brand-book.md and one guide per component
+docs/       brand-book.md, charts.md and one guide per component
 demo/       index.html, the live showcase (open it directly or serve the folder); it loads dist/gallium.js
 ```
 

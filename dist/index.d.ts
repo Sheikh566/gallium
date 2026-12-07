@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { HTMLAttributes, ReactNode, ButtonHTMLAttributes, ElementType, LabelHTMLAttributes, ReactElement, InputHTMLAttributes } from 'react';
+import { HTMLAttributes, ReactNode, ButtonHTMLAttributes, ElementType, LabelHTMLAttributes, ReactElement, InputHTMLAttributes, Ref } from 'react';
 
 /** Props for a form control that submits with a native <form>. */
 interface FormControlProps {
@@ -471,6 +471,24 @@ interface TabItem {
     content: ReactNode;
     disabled?: boolean;
 }
+interface ScrollAreaProps extends Div {
+    children?: ReactNode;
+    /**
+     * When the bars show. "hover" (default): while the pointer is over the area, while it scrolls, while it is dragged
+     * and while focus is inside. "scroll": while it scrolls or is dragged. "auto": whenever the content overflows.
+     * "always": always, with a full-length thumb when nothing overflows.
+     */
+    type?: 'hover' | 'scroll' | 'auto' | 'always';
+    /** Which bars to draw, and which way the area scrolls. Default "vertical". */
+    scrollbars?: 'vertical' | 'horizontal' | 'both';
+    /** ms the bars stay after scrolling or hovering ends. Default 600. */
+    hideDelay?: number;
+    /** The scrolling element, for scrollTo() and the scroll position. ref reaches the outer element. */
+    viewportRef?: Ref<HTMLDivElement>;
+    alloy?: Alloy;
+    /** Names the scrolling area. With it (or aria-labelledby) the viewport becomes a region landmark. */
+    'aria-label'?: string;
+}
 interface TabsProps extends Div {
     tabs: TabItem[];
     value?: string;
@@ -755,6 +773,12 @@ declare const Toaster: React.ForwardRefExoticComponent<ToasterProps & React.RefA
 /** Tabs: a tab list over one visible panel (WAI-ARIA Tabs pattern). Arrow keys, Home and End skip disabled tabs and wrap. */
 declare const Tabs: React.ForwardRefExoticComponent<TabsProps & React.RefAttributes<HTMLDivElement>>;
 
+/**
+ * A scrolling area with Gallium bars over native scrolling: the wheel, touch, keys and scroll snapping stay the
+ * browser's. The native bar is hidden; each Gallium bar is a bead that follows the scroll and can be dragged.
+ */
+declare const ScrollArea: React.ForwardRefExoticComponent<ScrollAreaProps & React.RefAttributes<HTMLDivElement>>;
+
 /** A row of toggle buttons (aria-pressed): several pressed at once, or at most one with type "single". */
 declare const ToggleGroup: React.ForwardRefExoticComponent<ToggleGroupProps & React.RefAttributes<HTMLDivElement>>;
 
@@ -874,5 +898,5 @@ declare function setRoomTracking(on: boolean): void;
 /** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 declare function refreshTheme(): void;
 
-export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
-export type { AccordionItem, AccordionProps, AlertProps, Alloy, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, DialogProps, DrawerProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };
+export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, ScrollArea, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
+export type { AccordionItem, AccordionProps, AlertProps, Alloy, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, DialogProps, DrawerProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, ScrollAreaProps, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };

@@ -29,7 +29,11 @@ function dialogBody(p: DialogProps, shell: Shell): ReactElement {
   return h('div', { className: 'ga-dialog__body' },
     p.title ? h('h2', { id: ids.title, className: 'ga-dialog__title' }, p.title) : null,
     p.description ? h('p', { id: ids.desc, className: 'ga-dialog__desc' }, p.description) : null,
-    p.children != null && p.children !== false ? h('div', { id: ids.content, className: 'ga-dialog__content' }, shell.slot(p.children)) : null,
+    p.children != null && p.children !== false ? h('div', {
+      id: ids.content, className: 'ga-dialog__content',
+      // Marks scrolled content for the hairline under the title (matte). Set on the element, so scrolling never re-renders.
+      onScroll: (e: React.UIEvent<HTMLDivElement>) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
+    }, shell.slot(p.children)) : null,
     p.actions ? h('div', { className: 'ga-dialog__actions' }, shell.slot(p.actions)) : null);
 }
 

@@ -2,18 +2,34 @@ import { useEffect, useState } from 'react';
 import { Card, Badge, Toggle, Slider, Progress, Skeleton, Spinner, Button, toast } from '@sheikh566/gallium';
 import { vessels as initial, fmtC, type Vessel } from '../data';
 
-const stateBadge: Record<Vessel['state'], { tone: 'neutral' | 'patina' | 'brass' | 'rust'; label: string }> = {
-  running: { tone: 'patina', label: 'Running' },
+type Condition = 'running' | 'idle' | 'above' | 'below' | 'fault';
+const conditionBadge: Record<Condition, { tone: 'neutral' | 'patina' | 'brass' | 'rust'; label: string }> = {
+  running: { tone: 'patina', label: 'In range' },
   idle: { tone: 'neutral', label: 'Idle' },
-  warning: { tone: 'brass', label: 'Above range' },
+  above: { tone: 'brass', label: 'Above range' },
+  below: { tone: 'brass', label: 'Below range' },
   fault: { tone: 'rust', label: 'Sensor fault' }
 };
+/** How far a reading may stray from its target before the vessel is out of range, in °C. */
+const TOLERANCE = 0.5;
+
+// Read from the reading and the target, so moving the target slider updates the badge and the accent.
+function condition(v: Vessel): Condition {
+  if (v.state === 'fault') return 'fault';
+  if (!v.heating) return 'idle';
+  if (v.tempC > v.targetC + TOLERANCE) return 'above';
+  if (v.tempC < v.targetC - TOLERANCE) return 'below';
+  return 'running';
+}
 
 function VesselCard({ v, onChange }: { v: Vessel; onChange: (v: Vessel) => void }) {
-  const badge = stateBadge[v.state];
+  const c = condition(v);
+  const badge = conditionBadge[c];
   return (
     <Card
       className="vessel"
+      headingLevel={2}
+      accent={c === 'above' || c === 'below'}
       title={v.name}
       description={`${v.id} · ${v.capacityKg} kg capacity`}
       actions={
@@ -29,7 +45,7 @@ function VesselCard({ v, onChange }: { v: Vessel; onChange: (v: Vessel) => void 
         {v.state === 'fault' ? (
           <span className="vessel-wait">
             <Spinner size={24} label="Reconnecting sensor" />
-            <span className="text-caption muted">Reconnecting</span>
+            <span className="text-caption muted" aria-hidden="true">Reconnecting</span>
           </span>
         ) : (
           <span className="text-data-lg">{fmtC(v.tempC)}</span>
@@ -56,7 +72,7 @@ function VesselCard({ v, onChange }: { v: Vessel; onChange: (v: Vessel) => void 
         checked={v.heating}
         disabled={v.state === 'fault'}
         onChange={(on) => {
-          onChange({ ...v, heating: on, state: on ? (v.state === 'idle' ? 'running' : v.state) : v.state === 'running' ? 'idle' : v.state });
+          onChange({ ...v, heating: on });
           toast(`${v.id} heating ${on ? 'on' : 'off'}`, { id: `heat-${v.id}` });
         }}
       >
@@ -92,11 +108,19 @@ export function Vessels() {
       <div className="vessel-grid" aria-busy={loading}>
         {loading
           ? items.map((v) => (
-              <Card key={v.id} className="vessel">
-                <Skeleton width="50%" height={20} />
-                <Skeleton lines={2} />
-                <Skeleton variant="rect" height={64} />
-                <Skeleton width="40%" />
+              // The same rows at the same heights as a loaded card, so nothing moves when the data arrives.
+              <Card key={v.id} className="vessel" actions={<Skeleton variant="rect" width={88} height={34} />}>
+                <div className="vessel-skel-head">
+                  <Skeleton width="45%" height={20} />
+                  <Skeleton width="60%" />
+                </div>
+                <div className="vessel-top">
+                  <Skeleton variant="rect" width={96} height={24} />
+                  <Skeleton variant="rect" width={64} height={24} />
+                </div>
+                <Skeleton variant="rect" height={42} />
+                <Skeleton variant="rect" height={54} />
+                <div className="vessel-skel-toggle"><Skeleton variant="rect" width={128} height={28} /></div>
               </Card>
             ))
           : items.map((v) => (

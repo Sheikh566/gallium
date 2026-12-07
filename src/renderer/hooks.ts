@@ -59,14 +59,24 @@ export function useReducedMotion(): boolean {
 
 /**
  * Calls fn after the form that owns el is reset (the reset event fires before the controls reset, so fn runs on the next
- * tick), unless a listener cancels the reset. For controls whose value lives in React state over a hidden native input.
+ * tick), unless a listener cancels the reset. For controls whose value lives in React state. The form is el's own form
+ * when el is a native control; for any other element, the form named by formId, else the nearest <form> around it.
  */
-export function useFormReset(el: { current: HTMLInputElement | HTMLSelectElement | null }, fn: () => void, deps: unknown[]): void {
+export function useFormReset(el: { current: Element | null }, fn: () => void, deps: unknown[], formId?: string): void {
   const cb = useLatest(fn);
   R.useEffect(() => {
-    const f = el.current && el.current.form; if (!f) return;
+    const n = el.current as (Element & { form?: HTMLFormElement | null }) | null; if (!n) return;
+    let f: HTMLFormElement | null;
+    if (n.form !== undefined) f = n.form;
+    else if (formId) {
+      // A form attribute that names no form means no form at all, as for a native control; look it up in the element's
+      // own tree, so a control inside a shadow root finds a form in that root.
+      const root = n.getRootNode() as Document | ShadowRoot, named = root.getElementById ? root.getElementById(formId) : null;
+      f = named && named.tagName === 'FORM' ? named as HTMLFormElement : null;
+    } else f = n.closest('form');
+    if (!f) return;
     let t: ReturnType<typeof setTimeout> | undefined;
-    function onReset(e: Event) { t = setTimeout(() => { if (!e.defaultPrevented) cb.current(); }, 0); }
+    function onReset(e: Event) { if (t) clearTimeout(t); t = setTimeout(() => { if (!e.defaultPrevented) cb.current(); }, 0); }
     f.addEventListener('reset', onReset);
     return () => { f.removeEventListener('reset', onReset); if (t) clearTimeout(t); };
   }, deps);

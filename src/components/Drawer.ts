@@ -104,7 +104,11 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
             h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': true, focusable: 'false' },
               h('path', { d: 'M4 4l8 8M12 4l-8 8', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', fill: 'none' })))),
         p.description ? h('p', { id: ids.desc, className: 'ga-drawer__desc' }, p.description) : null,
-        kids ? h('div', { id: ids.content, className: 'ga-drawer__content' }, shell.slot(p.children)) : null,
+        kids ? h('div', {
+          id: ids.content, className: 'ga-drawer__content',
+          // A hairline under the head once the content scrolls under it. Set on the element, so scrolling never re-renders.
+          onScroll: (e: React.UIEvent<HTMLDivElement>) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
+        }, shell.slot(p.children)) : null,
         p.actions ? h('div', { className: 'ga-drawer__actions' }, shell.slot(p.actions)) : null),
       h('div', { ref: host, className: cx('ga-drawer__edge', !live && 'ga-flat'), 'aria-hidden': true }, metalCanvas(cvs)))));
 });

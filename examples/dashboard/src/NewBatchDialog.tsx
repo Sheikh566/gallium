@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog, Button, TextField, Select, NumberInput, Slider, Textarea, Checkbox, toast } from '@sheikh566/gallium';
 import { vessels } from './data';
 import { IconPlus } from './icons';
@@ -8,12 +8,16 @@ export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?:
   const [open, setOpen] = useState(false);
   const [vessel, setVessel] = useState('');
   const [error, setError] = useState<string | undefined>();
+  // A new key after each close gives the next opening a fresh form.
+  const [formKey, setFormKey] = useState(0);
+  const vesselRef = useRef<HTMLButtonElement>(null);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     if (!data.get('vessel')) {
       setError('Choose a vessel to pour from');
+      vesselRef.current?.focus();
       return;
     }
     const id = String(data.get('batch'));
@@ -28,10 +32,8 @@ export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?:
   return (
     <Dialog
       open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) { setError(undefined); setVessel(''); }
-      }}
+      onOpenChange={setOpen}
+      onClosed={() => { setError(undefined); setVessel(''); setFormKey((k) => k + 1); }}
       trigger={<Button iconStart={<IconPlus />}>{triggerLabel}</Button>}
       surface="matte"
       size="lg"
@@ -44,9 +46,10 @@ export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?:
         </>
       )}
     >
-      <form id="new-batch" className="form-grid" onSubmit={submit}>
+      <form key={formKey} id="new-batch" className="form-grid" onSubmit={submit}>
         <TextField label="Batch" name="batch" defaultValue="Ga-2026-047" hint="Assigned automatically" readOnly />
         <Select
+          ref={vesselRef}
           label="Vessel"
           name="vessel"
           placeholder="Choose a vessel"

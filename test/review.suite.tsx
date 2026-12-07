@@ -12,6 +12,9 @@ import { Popover } from '../src/components/Popover';
 import { Button } from '../src/components/Button';
 import { Menu } from '../src/components/Menu';
 import { Slider } from '../src/components/Slider';
+import { Checkbox } from '../src/components/Checkbox';
+import { RadioGroup } from '../src/components/RadioGroup';
+import { Textarea } from '../src/components/Textarea';
 import { E } from '../src/renderer/engine';
 import { LEAD, ROOM, readSprings } from '../src/renderer/spring';
 import type { Mode } from './a11y.suite';
@@ -152,6 +155,81 @@ export function reviewSuite(mode: Mode) {
       act(() => { form.reset(); });
       await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false'));
       expect(new FormData(form).get('t')).toBeNull();
+    });
+
+    it('every stateful form control follows form reset back to its default', async () => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <form>
+          <Checkbox name="c">Assay</Checkbox>
+          <NumberInput label="Mass" name="n" defaultValue={2.4} step={0.1} />
+          <RadioGroup aria-label="Unit" name="r" options={['C', 'F']} defaultValue="C" />
+          <Textarea label="Notes" name="t" showCount maxLength={50} />
+          <Segmented aria-label="Shift" name="s" options={['A', 'B']} defaultValue="A" />
+          <Slider label="Temp" name="sl" min={0} max={10} defaultValue={3} />
+          <ToggleGroup aria-label="Days" name="g" type="multiple" options={['Mon', 'Tue']} defaultValue={['Mon']} />
+        </form>
+      );
+      const form = container.querySelector('form')!;
+      const data = () => { const d = new FormData(form); return { c: d.get('c'), n: d.get('n'), r: d.get('r'), t: d.get('t'), s: d.get('s'), sl: d.get('sl'), g: d.getAll('g') }; };
+      const start = data();
+      await user.click(screen.getByRole('checkbox'));
+      fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+      await user.click(screen.getByRole('radio', { name: 'F' }));
+      await user.type(screen.getByRole('textbox', { name: 'Notes' }), 'Mould set 4');
+      await user.click(screen.getByRole('radio', { name: 'B' }));
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+      await user.click(screen.getByRole('button', { name: 'Tue' }));
+      expect(data()).not.toEqual(start);
+      expect(screen.getByText('11/50')).toBeTruthy();
+      act(() => { form.reset(); });
+      await waitFor(() => expect(data()).toEqual(start));
+      expect(start).toEqual({ c: null, n: '2.4', r: 'C', t: '', s: 'A', sl: '3', g: ['Mon'] });
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      // The drawn state, not only the native one: data-state comes from React state.
+      expect(container.querySelector('.ga-check')).toHaveAttribute('data-state', 'unchecked');
+      expect(screen.getByRole('radio', { name: 'C' }).closest('label')).toHaveAttribute('data-state', 'checked');
+      expect(screen.getByRole('spinbutton')).toHaveValue('2.4');
+      expect(screen.getByRole('slider')).toHaveValue('3');
+      expect(screen.getByRole('radio', { name: 'C' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('button', { name: 'Tue' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByText('0/50')).toBeTruthy();
+    });
+
+    it('a Segmented outside its form follows that form reset through the form attribute', async () => {
+      const user = userEvent.setup();
+      const { container } = render(<div><form id="f1" /><Segmented aria-label="Shift" name="s" form="f1" options={['A', 'B']} defaultValue="A" /></div>);
+      const form = container.querySelector('form')!;
+      await user.click(screen.getByRole('radio', { name: 'B' }));
+      expect(new FormData(form).get('s')).toBe('B');
+      act(() => { form.reset(); });
+      await waitFor(() => expect(new FormData(form).get('s')).toBe('A'));
+    });
+
+    it('a Segmented whose form attribute names no form ignores the reset of the form around it', async () => {
+      const user = userEvent.setup();
+      const { container } = render(<form><Segmented aria-label="Shift" name="s" form="nowhere" options={['A', 'B']} defaultValue="A" /></form>);
+      await user.click(screen.getByRole('radio', { name: 'B' }));
+      act(() => { container.querySelector('form')!.reset(); });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByRole('radio', { name: 'B' })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('form reset keeps an indeterminate Checkbox indeterminate and a controlled Textarea on its value', async () => {
+      const { container } = render(
+        <form>
+          <Checkbox name="all" indeterminate>All batches</Checkbox>
+          <Textarea label="Notes" name="t" value="Pour at 14:32" onChange={() => {}} />
+        </form>
+      );
+      const box = screen.getByRole('checkbox') as HTMLInputElement, notes = screen.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement;
+      expect(box.indeterminate).toBe(true);
+      // The native reset clears the flag and puts back the textarea's first text, whatever React holds.
+      notes.defaultValue = 'stale';
+      act(() => { container.querySelector('form')!.reset(); });
+      await waitFor(() => expect(box.indeterminate).toBe(true));
+      await waitFor(() => expect(notes.value).toBe('Pour at 14:32'));
     });
 
     it('a cancelled form reset leaves Select alone', async () => {

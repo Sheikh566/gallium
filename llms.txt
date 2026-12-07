@@ -39,10 +39,12 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 - [Badge](docs/components/Badge.md), [Avatar](docs/components/Avatar.md): status chip; picture or initials.
 - [Tabs](docs/components/Tabs.md), [Accordion](docs/components/Accordion.md), [Card](docs/components/Card.md): tabbed panels, collapsible sections, content container.
 - [Breadcrumbs](docs/components/Breadcrumbs.md), [Pagination](docs/components/Pagination.md), [Stepper](docs/components/Stepper.md): navigation and step progress.
+- [ScrollArea](docs/components/ScrollArea.md): a scrolling box with Gallium scrollbars over native scrolling.
 - [Pool](docs/components/Pool.md): hero surface. [Glyph](docs/components/Glyph.md): twelve chrome shapes.
 - [GalliumProvider](docs/components/GalliumProvider.md): defaults and strings.
 
 ## Optional
 - [README](README.md): install, theming tokens, accessibility, browser support, how the renderer works.
 - [Brand book](docs/brand-book.md): principles, colour, type, spacing, motion.
+- [Charts](docs/charts.md): `--chart-1` to `--chart-6` series colours and rules for charts drawn with SVG or a chart library beside Gallium.
 - [Changelog](CHANGELOG.md): release notes and changes that can affect existing code.

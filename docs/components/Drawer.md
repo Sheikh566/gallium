@@ -17,7 +17,7 @@ Drawer is a modal panel that slides in from an edge of the viewport for details,
 - `open` and `onOpenChange(open)`, or `trigger` and `defaultOpen`: controlled or uncontrolled, as for [Dialog](Dialog.md). `onClose()` is called with `onOpenChange(false)`.
 - `title`: the heading (an `h2`), which also names it. Without it, pass `aria-label`.
 - `description`: one sentence under the title, wired with `aria-describedby`.
-- `children`: the content. It scrolls inside the panel.
+- `children`: the content. It scrolls inside the panel, with a hairline under the head once it has scrolled.
 - `actions`: buttons at the end of the panel.
 - `children` and `actions` may be functions that receive `close()`.
 - `size`: width for start and end drawers (default 400px), height for top and bottom ones (default: as tall as the content). Either way it stays 48px short of the viewport.

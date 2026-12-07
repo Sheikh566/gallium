@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   TextField,
   Select,
   ToggleGroup,
   Checkbox,
+  Field,
   Badge,
   Menu,
   Button,
@@ -14,14 +15,35 @@ import {
   Textarea,
   Progress,
   Avatar,
-  toast
+  Glyph,
+  toast,
+  ScrollArea
 } from '@sheikh566/gallium';
 import { batches as allBatches, statusLabel, statusTone, vessels, fmtC, fmtKg, type Batch, type BatchStatus } from '../data';
 import { IconDots, IconSearch } from '../icons';
 import { NewBatchDialog } from '../NewBatchDialog';
 
 const PAGE = 10;
-const stepIndex: Record<BatchStatus, number> = { pouring: 0, cooling: 1, held: 2, sealed: 4, discarded: 1 };
+
+// The Drawer docs suggest a bottom sheet on phones.
+function useNarrow() {
+  const q = '(max-width: 720px)';
+  const [narrow, setNarrow] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+const stepIndex: Record<Exclude<BatchStatus, 'discarded'>, number> = { pouring: 0, cooling: 1, held: 2, sealed: 4 };
+const stages = (b: Batch) => [
+  { label: 'Poured', description: `${b.started} · ${b.vessel}` },
+  { label: 'Cooling', description: 'Below 25 °C before demoulding' },
+  { label: 'Assay', description: 'Sample to quality' },
+  { label: 'Sealed', description: 'Argon-flushed, labelled' }
+];
 
 export function Batches({ query, onQueryChange }: { query: string; onQueryChange: (q: string) => void }) {
   const [rows, setRows] = useState<Batch[]>(allBatches);
@@ -29,8 +51,17 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
   const [status, setStatus] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [detail, setDetail] = useState<Batch | null>(null);
-  const [confirm, setConfirm] = useState<string[] | null>(null);
+  // The open flags are separate from the content, so a Drawer or Dialog keeps its text while it closes.
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [confirm, setConfirm] = useState<string[]>([]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const detail = rows.find((b) => b.id === detailId) ?? null;
+  const narrow = useNarrow();
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  function openDetail(id: string) { setDetailId(id); setDetailOpen(true); }
+  function askDiscard(ids: string[]) { setConfirm(ids); setConfirmOpen(true); }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,6 +77,21 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
   const current = Math.min(page, pages);
   const visible = filtered.slice((current - 1) * PAGE, current * PAGE);
   const visibleSelected = visible.filter((b) => selected.has(b.id)).length;
+  // Bulk actions skip the batches they don't apply to, as the row menu does.
+  const chosen = rows.filter((b) => selected.has(b.id));
+  const sealable = chosen.filter((b) => b.status !== 'sealed' && b.status !== 'discarded').map((b) => b.id);
+  const discardable = chosen.filter((b) => b.status !== 'discarded').map((b) => b.id);
+
+  // A selection only covers rows the filters show, so a bulk action never reaches a hidden batch.
+  useEffect(() => {
+    setSelected((s) => {
+      const shown = new Set(filtered.map((b) => b.id));
+      const kept = [...s].filter((id) => shown.has(id));
+      return kept.length === s.size ? s : new Set(kept);
+    });
+  }, [filtered]);
+  // The search can also change from the top bar: start again from the first page.
+  useEffect(() => { setPage(1); }, [query]);
 
   function toggle(id: string, on: boolean) {
     setSelected((s) => {
@@ -57,12 +103,24 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
   }
 
   function setStatusOf(ids: string[], next: BatchStatus) {
-    const before = rows;
-    setRows((rs) => rs.map((b) => (ids.includes(b.id) ? { ...b, status: next, progress: 100 } : b)));
+    // Undo restores only these batches, so it does not revert later changes to others.
+    const before = new Map(rows.filter((b) => ids.includes(b.id)).map((b) => [b.id, { status: b.status, progress: b.progress }]));
+    setRows((rs) => rs.map((b) => (ids.includes(b.id) ? { ...b, status: next, progress: next === 'sealed' ? 100 : b.progress } : b)));
     setSelected(new Set());
     const what = ids.length === 1 ? ids[0] : `${ids.length} batches`;
     const verb = next === 'sealed' ? 'Sealed' : 'Discarded';
-    toast.success(`${verb} ${what}`, { action: { label: 'Undo', onClick: () => setRows(before) } });
+    toast.success(`${verb} ${what}`, {
+      action: { label: 'Undo', onClick: () => setRows((rs) => rs.map((b) => (before.has(b.id) ? { ...b, ...before.get(b.id)! } : b))) }
+    });
+  }
+
+  async function copyId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      toast(`Copied ${id}`);
+    } catch {
+      toast.error('Could not copy to the clipboard');
+    }
   }
 
   return (
@@ -70,10 +128,10 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
       <div className="page-head">
         <div>
           <h1 className="text-title">Batches</h1>
-          <p className="text-body muted">{filtered.length} of {rows.length} batches · today and yesterday</p>
+          <p className="text-body muted" role="status">{filtered.length} of {rows.length} batches · today and yesterday</p>
         </div>
         <div className="page-actions">
-          <NewBatchDialog triggerLabel="New batch" />
+          <NewBatchDialog />
         </div>
       </div>
 
@@ -84,38 +142,27 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
           prefix={<IconSearch />}
           placeholder="Batch, vessel or operator"
           value={query}
-          onChange={(e) => { onQueryChange(e.target.value); setPage(1); }}
+          onChange={(e) => onQueryChange(e.target.value)}
         />
         <Select
           label="Vessel"
-          size="sm"
           className="filter-vessel"
           value={vessel}
           onChange={(v) => { setVessel(v); setPage(1); }}
           options={[{ value: 'all', label: 'All vessels' }, ...vessels.map((v) => ({ value: v.id, label: `${v.id} ${v.name}` }))]}
         />
-        <div className="filter-status">
-          <span className="text-label" id="status-filter-label">Status</span>
+        <Field label="Status" className="filter-status">
           <ToggleGroup
             aria-label="Status"
-            size="sm"
             value={status}
             onChange={(v) => { setStatus(v); setPage(1); }}
             options={(['pouring', 'cooling', 'sealed', 'held', 'discarded'] as BatchStatus[]).map((s) => ({ value: s, label: statusLabel[s] }))}
           />
-        </div>
+        </Field>
       </div>
 
-      {selected.size > 0 && (
-        <div className="bulkbar" role="region" aria-label="Selection">
-          <span className="text-body-strong">{selected.size} selected</span>
-          <Button size="sm" onClick={() => setStatusOf([...selected], 'sealed')}>Seal batches</Button>
-          <Button size="sm" variant="quiet" onClick={() => setConfirm([...selected])}>Discard</Button>
-          <Button size="sm" variant="quiet" onClick={() => setSelected(new Set())}>Clear</Button>
-        </div>
-      )}
-
-      <div className="table-card">
+      <div className="table-card" ref={tableRef}>
+        <ScrollArea className="table-scroll" scrollbars="horizontal">
         <table className="table table-rows">
           <thead>
             <tr>
@@ -134,12 +181,17 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
               <th scope="col" className="num">Mass</th>
               <th scope="col" className="num">Temp</th>
               <th scope="col" className="num">Started</th>
-              <th scope="col"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="col-actions"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
-              <tr><td colSpan={9} className="empty">No batches match these filters.</td></tr>
+              <tr>
+                <td colSpan={9} className="empty">
+                  <Glyph shape="drop" size={56} />
+                  <span>No batches match these filters.</span>
+                </td>
+              </tr>
             )}
             {visible.map((b) => (
               <tr key={b.id} data-selected={selected.has(b.id) || undefined}>
@@ -147,7 +199,7 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
                   <Checkbox aria-label={`Select ${b.id}`} checked={selected.has(b.id)} onChange={(on) => toggle(b.id, on)} />
                 </td>
                 <td>
-                  <button className="link-btn text-data" onClick={() => setDetail(b)}>{b.id}</button>
+                  <button type="button" className="link-btn text-data" onClick={() => openDetail(b.id)}>{b.id}</button>
                 </td>
                 <td>{b.vessel}</td>
                 <td><Badge tone={statusTone[b.status]}>{statusLabel[b.status]}</Badge></td>
@@ -166,11 +218,11 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
                     align="end"
                     trigger={<Button variant="quiet" shape="circle" size="sm" aria-label={`Actions for ${b.id}`}><IconDots /></Button>}
                     items={[
-                      { label: 'Open details', onSelect: () => setDetail(b) },
+                      { label: 'Open details', onSelect: () => openDetail(b.id) },
                       { label: 'Seal batch', disabled: b.status === 'sealed' || b.status === 'discarded', onSelect: () => setStatusOf([b.id], 'sealed') },
-                      { label: 'Copy batch id', hint: '⌘C', onSelect: () => { navigator.clipboard?.writeText(b.id); toast(`Copied ${b.id}`); } },
+                      { label: 'Copy batch id', onSelect: () => copyId(b.id) },
                       { separator: true },
-                      { label: 'Discard batch', tone: 'rust', disabled: b.status === 'discarded', onSelect: () => setConfirm([b.id]) }
+                      { label: 'Discard batch', tone: 'rust', disabled: b.status === 'discarded', onSelect: () => askDiscard([b.id]) }
                     ]}
                   />
                 </td>
@@ -178,6 +230,7 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
             ))}
           </tbody>
         </table>
+        </ScrollArea>
         <div className="table-foot">
           <span className="text-caption muted">
             {filtered.length === 0 ? 'No results' : `${(current - 1) * PAGE + 1}–${Math.min(current * PAGE, filtered.length)} of ${filtered.length}`}
@@ -186,12 +239,28 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
         </div>
       </div>
 
+      {/* Below the table and sticky to the bottom of the screen, so selecting a row never moves the table. */}
+      {selected.size > 0 && (
+        <div className="bulkbar" role="region" aria-label="Selection">
+          <span className="text-body-strong">{selected.size} selected</span>
+          <div className="bulkbar-actions">
+            <Button size="sm" disabled={sealable.length === 0} onClick={() => setStatusOf(sealable, 'sealed')}>
+              {sealable.length > 0 && sealable.length < selected.size ? `Seal ${sealable.length} ${sealable.length === 1 ? 'batch' : 'batches'}` : 'Seal batches'}
+            </Button>
+            <Button size="sm" variant="quiet" disabled={discardable.length === 0} onClick={() => askDiscard(discardable)}>Discard</Button>
+            <Button size="sm" variant="quiet" onClick={() => setSelected(new Set())}>Clear</Button>
+          </div>
+        </div>
+      )}
+
       <Drawer
-        open={detail != null}
-        onOpenChange={(o) => { if (!o) setDetail(null); }}
-        title={detail ? `Batch ${detail.id}` : 'Batch'}
+        open={detailOpen && detail != null}
+        onOpenChange={setDetailOpen}
+        onClosed={() => setDetailId(null)}
+        title={detail ? <>Batch <span className="nowrap">{detail.id}</span></> : 'Batch'}
         description={detail ? `${fmtKg(detail.massKg)} from ${detail.vessel}, started ${detail.started}.` : undefined}
-        size={440}
+        size={narrow ? undefined : 440}
+        side={narrow ? 'bottom' : 'end'}
         actions={(close) =>
           detail && (
             <>
@@ -213,14 +282,14 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
               <span className="text-caption muted">Purity {detail.purity.toFixed(3)} %</span>
             </div>
             <Stepper
+              aria-label="Batch stages"
               orientation="vertical"
-              current={stepIndex[detail.status]}
-              steps={[
-                { label: 'Poured', description: `${detail.started} · ${detail.vessel}` },
-                { label: 'Cooling', description: 'Below 25 °C before demoulding' },
-                { label: 'Assay', description: 'Sample to quality' },
-                { label: 'Sealed', description: 'Argon-flushed, labelled' }
-              ]}
+              current={detail.status === 'discarded' ? 2 : stepIndex[detail.status]}
+              steps={
+                detail.status === 'discarded'
+                  ? [stages(detail)[0], { label: 'Discarded', description: 'Metal returned to the reservoir' }]
+                  : stages(detail)
+              }
             />
             {detail.progress < 100 && <Progress label="Pour progress" value={detail.progress} format={(v) => `${Math.round(v)} %`} />}
             <dl className="kv">
@@ -236,14 +305,20 @@ export function Batches({ query, onQueryChange }: { query: string; onQueryChange
 
       <Dialog
         role="alertdialog"
-        open={confirm != null}
-        onOpenChange={(o) => { if (!o) setConfirm(null); }}
-        title={confirm && confirm.length === 1 ? `Discard batch ${confirm[0]}?` : `Discard ${confirm?.length ?? 0} batches?`}
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        // A bulk discard removes the bar that opened this dialog: focus goes to the select-all box instead of the page.
+        onClosed={() => {
+          if (!document.activeElement || document.activeElement === document.body) {
+            tableRef.current?.querySelector<HTMLInputElement>('thead input[type="checkbox"]')?.focus();
+          }
+        }}
+        title={confirm.length === 1 ? `Discard batch ${confirm[0]}?` : `Discard ${confirm.length} batches?`}
         description="The metal returns to the reservoir for remelting. The batch record is kept."
         actions={(close) => (
           <>
             <Button variant="quiet" onClick={close}>Keep</Button>
-            <Button onClick={() => { if (confirm) setStatusOf(confirm, 'discarded'); close(); }}>Discard</Button>
+            <Button onClick={() => { setStatusOf(confirm, 'discarded'); close(); }}>Discard</Button>
           </>
         )}
       />

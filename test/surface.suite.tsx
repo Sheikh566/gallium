@@ -137,6 +137,47 @@ export function surfaceSuite(mode: Mode) {
     });
   });
 
+  describe(`modal content scrolling (${mode})`, () => {
+    it('marks the content of a Drawer and a Dialog once it has scrolled, for the hairline under the head', () => {
+      render(<>
+        <Drawer open title="Batch details"><p>Mass 40 g</p></Drawer>
+        <Dialog open surface="matte" title="Notes"><p>Long content.</p></Dialog>
+      </>);
+      for (const id of ['Batch details', 'Notes']) {
+        const content = screen.getByRole('dialog', { name: id }).querySelector<HTMLElement>('.ga-drawer__content, .ga-dialog__content')!;
+        expect(content.hasAttribute('data-scrolled'), id).toBe(false);
+        content.scrollTop = 40;
+        fireEvent.scroll(content);
+        expect(content.hasAttribute('data-scrolled'), id).toBe(true);
+        content.scrollTop = 0;
+        fireEvent.scroll(content);
+        expect(content.hasAttribute('data-scrolled'), id).toBe(false);
+      }
+    });
+  });
+
+  describe(`modal focus without an opener (${mode})`, () => {
+    it('leaves no focus in a closed Dialog whose opener has unmounted, so onClosed can place it', async () => {
+      let seen: Element | null = null;
+      const onClosed = vi.fn(() => { seen = document.activeElement; });
+      const ui = (open: boolean, opener: boolean) => (
+        <>
+          {opener && <button type="button">Discard 2</button>}
+          <Dialog open={open} surface="matte" title="Discard 2 batches?" onClosed={onClosed}
+            actions={<button type="button">Keep</button>} />
+        </>
+      );
+      const { rerender } = render(ui(false, true));
+      screen.getByRole('button', { name: 'Discard 2' }).focus();
+      rerender(ui(true, true));
+      screen.getByRole('button', { name: 'Keep' }).focus();
+      rerender(ui(true, false));
+      rerender(ui(false, false));
+      await waitFor(() => expect(onClosed).toHaveBeenCalled());
+      expect(seen).toBe(document.body);
+    });
+  });
+
   describe(`Drawer (${mode})`, () => {
     const ui = (extra: Partial<React.ComponentProps<typeof Drawer>> = {}) => (
       <Drawer title="Batch details" description="Ga-2026-11, poured at 30 °C." trigger={<button type="button">Details</button>}

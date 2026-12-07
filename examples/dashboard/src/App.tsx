@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   GalliumProvider,
   Toaster,
@@ -12,6 +12,7 @@ import {
   Badge,
   toast
 } from '@sheikh566/gallium';
+import { batches } from './data';
 import { IconBell, IconFlask, IconGrid, IconLayers, IconSearch, IconSliders } from './icons';
 import { Overview } from './views/Overview';
 import { Batches } from './views/Batches';
@@ -21,12 +22,20 @@ import { Settings } from './views/Settings';
 type View = 'overview' | 'batches' | 'vessels' | 'settings';
 type Theme = 'auto' | 'light' | 'dark';
 
-const nav: { id: View; label: string; icon: ReactElement; count?: number }[] = [
+const activeBatches = batches.filter((b) => b.status === 'pouring' || b.status === 'cooling').length;
+
+const nav: { id: View; label: string; icon: ReactElement; count?: number; countLabel?: string }[] = [
   { id: 'overview', label: 'Overview', icon: <IconGrid /> },
-  { id: 'batches', label: 'Batches', icon: <IconLayers />, count: 3 },
+  { id: 'batches', label: 'Batches', icon: <IconLayers />, count: activeBatches, countLabel: 'active' },
   { id: 'vessels', label: 'Vessels', icon: <IconFlask /> },
   { id: 'settings', label: 'Settings', icon: <IconSliders /> }
 ];
+
+const notifications = [
+  { tone: 'brass', badge: 'Warning', title: 'Ladle 4 above range', meta: '34.6 °C · 14:18', unread: true },
+  { tone: 'rust', badge: 'Fault', title: 'Mould line sensor offline', meta: 'No reading since 13:02', unread: true },
+  { tone: 'patina', badge: 'Done', title: 'Ga-2026-043 passed assay', meta: '99.993 % · 13:55', unread: false }
+] as const;
 
 const titles: Record<View, string> = {
   overview: 'Overview',
@@ -35,65 +44,101 @@ const titles: Record<View, string> = {
   settings: 'Settings'
 };
 
+const views = Object.keys(titles) as View[];
+const parseView = (hash: string): View => (views.includes(hash.slice(1) as View) ? (hash.slice(1) as View) : 'overview');
+
+function readTheme(): Theme {
+  try {
+    const t = localStorage.getItem('theme');
+    return t === 'light' || t === 'dark' ? t : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+// Navigation goes through the hash, so Back and Forward step through the views.
+function go(v: View) {
+  if (location.hash !== `#${v}`) location.hash = v;
+}
+
 export function App() {
-  const [view, setView] = useState<View>(() => (location.hash.slice(1) as View) || 'overview');
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme) || 'auto');
+  const [view, setView] = useState<View>(() => parseView(location.hash));
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const main = useRef<HTMLElement>(null);
+  const firstView = useRef(true);
   const [query, setQuery] = useState('');
+  const [seen, setSeen] = useState(false);
+  const unread = seen ? 0 : notifications.filter((n) => n.unread).length;
 
   useEffect(() => {
     const html = document.documentElement;
     if (theme === 'auto') delete html.dataset.theme;
     else html.dataset.theme = theme;
-    localStorage.setItem('theme', theme);
+    try { localStorage.setItem('theme', theme); } catch { /* private mode: the choice lasts for this visit */ }
   }, [theme]);
 
   useEffect(() => {
+    // An unknown hash (#foo) becomes #overview without adding a history entry.
     if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
     document.title = `${titles[view]} · Foundry console`;
     window.scrollTo({ top: 0 });
+    // After a view change, focus goes to the new content so keyboard and screen-reader users start there.
+    if (firstView.current) firstView.current = false;
+    else main.current?.focus({ preventScroll: true });
   }, [view]);
 
   useEffect(() => {
-    const onHash = () => setView((location.hash.slice(1) as View) || 'overview');
+    const onHash = () => setView(parseView(location.hash));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   function search(e: React.FormEvent) {
     e.preventDefault();
-    setView('batches');
+    go('batches');
   }
 
   return (
     <GalliumProvider>
+      <a className="skip-link" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
+        Skip to content
+      </a>
       <div className="shell">
-        <aside className="sidebar" aria-label="Main">
-          <a className="brand" href="#overview" onClick={() => setView('overview')}>
-            <span className="brand-mark" aria-hidden="true" />
+        <aside className="sidebar">
+          <a className="brand" href="#overview">
+            {/* Matte: a flat mark at 32px. Gallium's metal glyphs start at 48px. */}
+            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M16 7c3.6 4.6 6 8.2 6 11a6 6 0 0 1-12 0c0-2.8 2.4-6.4 6-11z" fill="currentColor" />
+            </svg>
             <span>
               <span className="brand-name">Foundry</span>
               <span className="brand-sub text-caption">Line 2 · Rotterdam</span>
             </span>
           </a>
-          <nav className="nav">
+          <nav className="nav" aria-label="Primary">
             {nav.map((n) => (
               <a
                 key={n.id}
                 href={`#${n.id}`}
                 className="nav-item"
                 aria-current={view === n.id ? 'page' : undefined}
-                onClick={() => setView(n.id)}
               >
                 {n.icon}
                 <span>{n.label}</span>
-                {n.count != null && <span className="nav-count text-data">{n.count}</span>}
+                {n.count != null && (
+                  <span className="nav-count text-data">
+                    {n.count}
+                    <span className="sr-only"> {n.countLabel}</span>
+                  </span>
+                )}
               </a>
             ))}
           </nav>
           <div className="sidebar-foot">
             <div className="shift-card">
               <div className="text-label">Shift B</div>
-              <div className="text-caption">06:00 to 14:00 · 40 min left</div>
+              <div className="text-caption">06:00 to 18:00 · 3 h 20 min left</div>
             </div>
           </div>
         </aside>
@@ -102,12 +147,13 @@ export function App() {
           <header className="topbar">
             <Breadcrumbs
               items={[
-                { label: 'Rotterdam', href: '#overview' },
-                { label: 'Line 2', href: '#overview' },
+                { label: 'Rotterdam' },
+                ...(view === 'overview' ? [] : [{ label: 'Line 2', href: '#overview' }]),
                 { label: titles[view] }
               ]}
             />
-            <form className="topbar-search" role="search" onSubmit={search}>
+            {/* Batches has its own search field over the same query, so the top bar's steps aside there. */}
+            <form className="topbar-search" role="search" onSubmit={search} hidden={view === 'batches'}>
               <TextField
                 label="Search batches"
                 className="search-field"
@@ -132,66 +178,61 @@ export function App() {
               <Popover
                 title="Notifications"
                 align="end"
+                onOpenChange={(open) => { if (!open) setSeen(true); }}
                 trigger={
-                  <Button variant="quiet" shape="circle" aria-label="Notifications, 2 unread" className="bell">
-                    <IconBell />
-                    <span className="bell-dot" aria-hidden="true" />
+                  <Button variant="quiet" shape="circle" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="bell">
+                    <span className="bell-icon">
+                      <IconBell />
+                      {unread > 0 && <span className="bell-dot" aria-hidden="true" />}
+                    </span>
                   </Button>
                 }
               >
                 <ul className="notif-list">
-                  <li>
-                    <Badge tone="brass">Warning</Badge>
-                    <div>
-                      <div className="text-body-strong">Ladle 4 above range</div>
-                      <div className="text-caption">34.6 °C · 14:18</div>
-                    </div>
-                  </li>
-                  <li>
-                    <Badge tone="rust">Fault</Badge>
-                    <div>
-                      <div className="text-body-strong">Mould line sensor offline</div>
-                      <div className="text-caption">No reading since 13:02</div>
-                    </div>
-                  </li>
-                  <li>
-                    <Badge tone="patina">Done</Badge>
-                    <div>
-                      <div className="text-body-strong">Ga-2026-043 passed assay</div>
-                      <div className="text-caption">99.993 % · 13:55</div>
-                    </div>
-                  </li>
+                  {notifications.map((n) => (
+                    <li key={n.title} className={n.unread && !seen ? 'is-unread' : undefined}>
+                      <Badge tone={n.tone}>{n.badge}</Badge>
+                      <div>
+                        <div className="text-body-strong">{n.title}</div>
+                        <div className="text-caption">
+                          {n.meta}
+                          {n.unread && !seen && <span className="sr-only">, unread</span>}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               </Popover>
               <Menu
                 aria-label="Account"
                 align="end"
                 trigger={
-                  <button className="avatar-btn" aria-label="Account: Amara Okafor">
+                  <button type="button" className="avatar-btn" aria-label="Account: Amara Okafor">
                     <Avatar alt="" name="Amara Okafor" size="sm" status="online" />
                   </button>
                 }
                 items={[
                   { group: 'Amara Okafor · Shift lead' },
-                  { label: 'Profile', onSelect: () => toast('Profile is not part of this example') },
-                  { label: 'Settings', hint: ',', onSelect: () => setView('settings') },
+                  { label: 'Profile', onSelect: () => toast('Profiles are managed by the plant office') },
+                  { label: 'Settings', onSelect: () => go('settings') },
                   { separator: true },
                   { label: 'Hand over shift', onSelect: () => toast.success('Handover note sent to Jonas Weber') },
-                  { label: 'Sign out', tone: 'rust', onSelect: () => toast('Signed out (not really)') }
+                  { label: 'Sign out', tone: 'rust', onSelect: () => toast('Sign-out is turned off in this example') }
                 ]}
               />
             </div>
           </header>
 
-          <main className="content" id="content">
-            {view === 'overview' && <Overview onNavigate={setView} />}
+          <main className="content" id="content" ref={main} tabIndex={-1} aria-label={titles[view]}>
+            {view === 'overview' && <Overview onNavigate={go} />}
             {view === 'batches' && <Batches query={query} onQueryChange={setQuery} />}
             {view === 'vessels' && <Vessels />}
             {view === 'settings' && <Settings />}
           </main>
         </div>
       </div>
-      <Toaster placement="bottom-end" />
+      {/* Top centre: clear of the drawer's and the bulk bar's buttons, which sit at the bottom. */}
+      <Toaster placement="top-center" />
     </GalliumProvider>
   );
 }

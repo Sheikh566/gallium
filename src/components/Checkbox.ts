@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit } from '../renderer/util';
 import type { CheckboxProps } from '../types';
@@ -49,9 +49,13 @@ export const Checkbox = R.forwardRef<HTMLInputElement, CheckboxProps>(function C
     if (filled) M.swell.v += 1.6;
     M.wake && M.wake();
   }
-  R.useEffect(() => { if (inp.current) inp.current.indeterminate = ind; }, [ind]);
+  // Every render, not only when ind changes: a form reset clears the native flag without a prop change.
+  R.useEffect(() => { if (inp.current && inp.current.indeterminate !== ind) inp.current.indeterminate = ind; });
   const live = useMetal(host, cvs, M, [p.disabled]);
   const fork = useForkRef(inp, ref);
+  const dflt = useLatest(!!p.defaultChecked), bump = R.useState(0)[1];
+  // Re-render after the reset either way, so the native box shows the state again.
+  useFormReset(inp, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name]);
   const rest = omit(p, ['checked', 'defaultChecked', 'onChange', 'indeterminate', 'children', 'disabled', 'readOnly', 'name', 'value', 'id', 'form',
     'required', 'invalid', 'className', 'aria-label', 'aria-describedby']);
   return h('label', Object.assign(rest, {

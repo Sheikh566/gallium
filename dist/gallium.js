@@ -72,6 +72,7 @@ var Gallium = (() => {
     Popover: () => Popover,
     Progress: () => Progress,
     RadioGroup: () => RadioGroup,
+    ScrollArea: () => ScrollArea,
     Segmented: () => Segmented,
     Select: () => Select,
     Skeleton: () => Skeleton,
@@ -737,13 +738,21 @@ var Gallium = (() => {
     }, []);
     return rm;
   }
-  function useFormReset(el, fn, deps) {
+  function useFormReset(el, fn, deps, formId) {
     const cb = useLatest(fn);
     R.useEffect(() => {
-      const f = el.current && el.current.form;
+      const n = el.current;
+      if (!n) return;
+      let f;
+      if (n.form !== void 0) f = n.form;
+      else if (formId) {
+        const root = n.getRootNode(), named = root.getElementById ? root.getElementById(formId) : null;
+        f = named && named.tagName === "FORM" ? named : null;
+      } else f = n.closest("form");
       if (!f) return;
       let t;
       function onReset(e) {
+        if (t) clearTimeout(t);
         t = setTimeout(() => {
           if (!e.defaultPrevented) cb.current();
         }, 0);
@@ -1337,6 +1346,11 @@ var Gallium = (() => {
       if (to >= 0) choose(to, true);
     }
     const fork = useForkRef(host, ref);
+    const dflt = useLatest(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value), bump = R6.useState(0)[1];
+    useFormReset(host, () => {
+      if (!ctrl) st[1](dflt.current);
+      bump((n) => n + 1);
+    }, [p.form, p.name], p.form);
     const rest = omit(p, ["options", "value", "defaultValue", "onChange", "size", "className", "name", "form", "required", "invalid", "disabled", "onKeyDown"]);
     return h("div", Object.assign(rest, {
       ref: fork,
@@ -1439,6 +1453,14 @@ var Gallium = (() => {
     const marks = (p.marks || []).map((m) => typeof m === "number" ? { value: m } : m).filter((m) => m.value >= min2 && m.value <= max2);
     const host = R7.useRef(null), cvs = R7.useRef(null), pr = useLatest(p);
     const inputs = R7.useRef([]);
+    const dflt = useLatest(p.defaultValue != null ? p.defaultValue : min2), bump = R7.useState(0)[1];
+    const first = R7.useMemo(() => ({ get current() {
+      return inputs.current[0];
+    } }), []);
+    useFormReset(first, () => {
+      if (!ctrl) st[1](dflt.current);
+      bump((n) => n + 1);
+    }, [p.form, p.name]);
     const M = useConst(() => {
       const M2 = {
         bleed: 18,
@@ -1992,10 +2014,15 @@ var Gallium = (() => {
       M.wake && M.wake();
     }
     R12.useEffect(() => {
-      if (inp.current) inp.current.indeterminate = ind;
-    }, [ind]);
+      if (inp.current && inp.current.indeterminate !== ind) inp.current.indeterminate = ind;
+    });
     const live = useMetal(host, cvs, M, [p.disabled]);
     const fork = useForkRef(inp, ref);
+    const dflt = useLatest(!!p.defaultChecked), bump = R12.useState(0)[1];
+    useFormReset(inp, () => {
+      if (!ctrl) st[1](dflt.current);
+      bump((n) => n + 1);
+    }, [p.form, p.name]);
     const rest = omit(p, [
       "checked",
       "defaultChecked",
@@ -2073,6 +2100,11 @@ var Gallium = (() => {
     const autoName = useIdSafe("ga-rg");
     const name = p.name || autoName;
     const host = R13.useRef(null), cvs = R13.useRef(null), wells = R13.useRef([]);
+    const radio0 = R13.useRef(null), dflt = useLatest(p.defaultValue), bump = R13.useState(0)[1];
+    useFormReset(radio0, () => {
+      if (!ctrl) st[1](dflt.current);
+      bump((n) => n + 1);
+    }, [p.form, name, opts.length]);
     const M = useConst(() => {
       const M2 = {
         bleed: 14,
@@ -2168,6 +2200,7 @@ var Gallium = (() => {
             wells.current[i] = el;
           } },
           h("input", {
+            ref: i === 0 ? radio0 : void 0,
             type: "radio",
             name,
             value: String(o.value),
@@ -2587,6 +2620,7 @@ var Gallium = (() => {
       returnTo.current = null;
       const a = document.activeElement;
       if (r && r.isConnected && (!a || a === document.body || d && d.contains(a))) r.focus();
+      else if (a && d && d.contains(a)) a.blur();
       pr.current.onClosed && pr.current.onClosed();
     }
     const t = p.trigger;
@@ -2648,7 +2682,12 @@ var Gallium = (() => {
       { className: "ga-dialog__body" },
       p.title ? h("h2", { id: ids.title, className: "ga-dialog__title" }, p.title) : null,
       p.description ? h("p", { id: ids.desc, className: "ga-dialog__desc" }, p.description) : null,
-      p.children != null && p.children !== false ? h("div", { id: ids.content, className: "ga-dialog__content" }, shell.slot(p.children)) : null,
+      p.children != null && p.children !== false ? h("div", {
+        id: ids.content,
+        className: "ga-dialog__content",
+        // Marks scrolled content for the hairline under the title (matte). Set on the element, so scrolling never re-renders.
+        onScroll: (e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)
+      }, shell.slot(p.children)) : null,
       p.actions ? h("div", { className: "ga-dialog__actions" }, shell.slot(p.actions)) : null
     );
   }
@@ -5809,11 +5848,322 @@ var Gallium = (() => {
     );
   });
 
-  // src/components/ToggleGroup.ts
+  // src/components/ScrollArea.ts
   var React25 = __toESM(require_react(), 1);
   var R25 = React25;
+  var MIN = 24;
+  var PAD2 = 2;
+  function dims(vp, bar, axis) {
+    const y = axis === "y";
+    return {
+      size: y ? vp.clientHeight : vp.clientWidth,
+      total: y ? vp.scrollHeight : vp.scrollWidth,
+      track: Math.max(0, (y ? bar.clientHeight : bar.clientWidth) - 2 * PAD2)
+    };
+  }
+  function measure(vp, bar, axis, rtl, d = dims(vp, bar, axis)) {
+    const { size: size3, total, track } = d;
+    const max2 = Math.max(0, total - size3), raw = axis === "y" ? vp.scrollTop : vp.scrollLeft;
+    const len2 = max2 > 0 && total > 0 ? Math.min(track, Math.max(MIN, track * size3 / total)) : track;
+    const f = max2 > 0 ? Math.min(1, Math.max(0, Math.abs(raw) / max2)) : 0;
+    return { track, len: len2, start: PAD2 + (rtl ? 1 - f : f) * (track - len2), max: max2, raw, size: size3 };
+  }
+  function Bar(p) {
+    const host = R25.useRef(null), cvs = R25.useRef(null), thumb = R25.useRef(null);
+    const pr = useLatest(p), y = p.axis === "y";
+    const M = useConst(() => {
+      const M2 = {
+        bleed: 10,
+        rip: [],
+        seed: nextSeed() * 5.3 % 71,
+        ready: false,
+        dir: 0,
+        hot: false,
+        drag: false,
+        rtl: false,
+        A: new Spring(0, TRAIL[0], TRAIL[1]),
+        Z: new Spring(0, LEAD[0], LEAD[1]),
+        O: new Spring(0, 260, 0.9),
+        W: new Spring(0, 320, 0.7),
+        la: -1,
+        ll: -1,
+        sync: (g) => {
+          const a = g.start, z = g.start + g.len;
+          if (a === M2.la && g.len === M2.ll && M2.ready) return;
+          M2.la = a;
+          M2.ll = g.len;
+          if (!M2.ready) {
+            M2.A.snap(a);
+            M2.Z.snap(z);
+            M2.ready = g.track > 0;
+          } else {
+            const d = Math.sign(a - M2.A.t);
+            if (d && d !== M2.dir) {
+              M2.dir = d;
+              if (d > 0) {
+                M2.Z.set(LEAD[0], LEAD[1]);
+                M2.A.set(TRAIL[0], TRAIL[1]);
+              } else {
+                M2.A.set(LEAD[0], LEAD[1]);
+                M2.Z.set(TRAIL[0], TRAIL[1]);
+              }
+            }
+            M2.A.t = a;
+            M2.Z.t = z;
+          }
+          const t = thumb.current;
+          if (t) {
+            t.style.transform = y ? `translateY(${a}px)` : `translateX(${a}px)`;
+            t.style[y ? "height" : "width"] = g.len + "px";
+          }
+          M2.wake && M2.wake();
+        },
+        heat: () => {
+          M2.W.t = M2.hot || M2.drag ? 1 : 0;
+          M2.wake && M2.wake();
+        },
+        step: (dt, now) => {
+          const a = M2.A.step(dt), b = M2.Z.step(dt), c = M2.O.step(dt), d = M2.W.step(dt), e = ripplesAlive(M2.rip, now);
+          return a || b || c || d || e;
+        },
+        scene: (w, hh, B) => {
+          if (M2.O.x < 0.01) return { prims: [] };
+          const r = 3 + 1.5 * M2.W.x;
+          const L = y ? hh : w, clamp2 = (v) => Math.min(L - PAD2, Math.max(PAD2, v));
+          const lo = clamp2(Math.min(M2.A.x, M2.Z.x)), hi = clamp2(Math.max(M2.A.x, M2.Z.x));
+          const thin = 1 / (1 + Math.max(0, hi - lo - (M2.Z.t - M2.A.t)) / 40 * 0.5);
+          const a = Math.min(lo + r, (lo + hi) / 2), b = Math.max(hi - r, (lo + hi) / 2), c = (y ? w : hh) / 2;
+          const prim = y ? [1, B + c, B + a, B + c, B + b, r, 0.9 * thin, r, 0, 0, 0, 0] : [1, B + a, B + c, B + b, B + c, r, 0.9 * thin, r, 0, 0, 0, 0];
+          return {
+            prims: [prim],
+            k: 4,
+            ripples: M2.rip,
+            wobble: 0.2,
+            seed: M2.seed,
+            shadow: 0.6,
+            small: true,
+            alloy: pr.current.alloy,
+            alpha: M2.O.x,
+            center: y ? [B + c, B + (lo + hi) / 2] : [B + (lo + hi) / 2, B + c]
+          };
+        }
+      };
+      return M2;
+    });
+    const live = useMetal(host, cvs, M, [p.alloy]);
+    useIsoLayoutEffect(() => {
+      const vp = p.vp.current, bar = host.current;
+      if (!vp || !bar) return;
+      let d = dims(vp, bar, p.axis);
+      const sync = () => {
+        M.sync(measure(vp, bar, p.axis, M.rtl, d));
+      };
+      const resize = () => {
+        M.rtl = !y && getComputedStyle(vp).direction === "rtl";
+        d = dims(vp, bar, p.axis);
+        M.ready = false;
+        sync();
+      };
+      resize();
+      vp.addEventListener("scroll", sync, { passive: true });
+      let ro = null;
+      if (typeof ResizeObserver !== "undefined") {
+        ro = new ResizeObserver(resize);
+        ro.observe(vp);
+        ro.observe(bar);
+        if (vp.firstElementChild) ro.observe(vp.firstElementChild);
+      }
+      return () => {
+        vp.removeEventListener("scroll", sync);
+        ro && ro.disconnect();
+      };
+    }, [p.axis]);
+    useIsoLayoutEffect(() => {
+      if (!p.shown) M.hot = false;
+      M.O.t = p.shown ? 1 : 0;
+      M.heat();
+    }, [p.shown]);
+    const drag = R25.useRef(null);
+    R25.useEffect(() => () => {
+      if (drag.current) pr.current.onDrag(false);
+    }, []);
+    const at = (e) => localPoint(host.current, e)[y ? 1 : 0];
+    const scale = () => {
+      const b = host.current, r = b.getBoundingClientRect(), o = y ? b.offsetHeight : b.offsetWidth;
+      return o ? (y ? r.height : r.width) / o || 1 : 1;
+    };
+    const to = (vp, v) => {
+      if (vp.scrollTo) vp.scrollTo(y ? { top: v, behavior: "instant" } : { left: v, behavior: "instant" });
+      else if (y) vp.scrollTop = v;
+      else vp.scrollLeft = v;
+    };
+    function onDown(e) {
+      const vp = p.vp.current, bar = host.current;
+      if (!vp || !bar || e.button !== 0) return;
+      e.preventDefault();
+      const g = measure(vp, bar, p.axis, M.rtl), pos = at(e);
+      if (pos >= g.start && pos <= g.start + g.len) {
+        if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
+        drag.current = { id: e.pointerId, from: y ? e.clientY : e.clientX, raw: g.raw, per: g.max / Math.max(1, g.track - g.len) / scale() };
+        M.drag = true;
+        M.heat();
+        pr.current.onDrag(true);
+        const cross = (y ? bar.clientWidth : bar.clientHeight) / 2;
+        addRipple(M.rip, M.bleed + (y ? cross : pos), M.bleed + (y ? pos : cross), 0.8);
+      } else {
+        const by = (pos < g.start ? -1 : 1) * g.size * 0.9;
+        const behavior = RM ? "instant" : "smooth";
+        if (vp.scrollBy) vp.scrollBy(y ? { top: by, behavior } : { left: by, behavior });
+        else if (y) vp.scrollTop += by;
+        else vp.scrollLeft += by;
+      }
+    }
+    function onMove(e) {
+      const d = drag.current, vp = p.vp.current;
+      if (!d || d.id !== e.pointerId || !vp) return;
+      to(vp, d.raw + ((y ? e.clientY : e.clientX) - d.from) * d.per);
+    }
+    function onEnd(e) {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      drag.current = null;
+      M.drag = false;
+      M.heat();
+      pr.current.onDrag(false);
+    }
+    return h("div", {
+      ref: host,
+      className: cx("ga-scroll__bar", "ga-scroll__bar--" + p.axis, !live && "ga-flat"),
+      "data-state": p.shown ? "visible" : "hidden",
+      "aria-hidden": true,
+      onPointerDown: onDown,
+      onPointerMove: onMove,
+      onPointerUp: onEnd,
+      onPointerCancel: onEnd,
+      onLostPointerCapture: onEnd,
+      onPointerEnter: (e) => {
+        if (hoverPointer(e)) {
+          M.hot = true;
+          M.heat();
+        }
+      },
+      onPointerLeave: () => {
+        M.hot = false;
+        M.heat();
+      }
+    }, metalCanvas(cvs), h("div", { ref: thumb, className: "ga-scroll__thumb" }));
+  }
+  var ScrollArea = R25.forwardRef(function ScrollArea2(p, ref) {
+    const g = useGallium();
+    const type = p.type || "hover", bars = p.scrollbars || "vertical", delay = p.hideDelay == null ? 600 : Math.max(0, p.hideDelay);
+    const alloy = p.alloy || g.alloy;
+    const vp = R25.useRef(null), forkVp = useForkRef(vp, p.viewportRef);
+    const [over, setOver] = R25.useState({ x: false, y: false });
+    const [hover, setHover] = R25.useState(false);
+    const [moving, setMoving] = R25.useState(false);
+    const [dragging, setDragging] = R25.useState(false);
+    const [focus, setFocus] = R25.useState(false);
+    const moveT = R25.useRef(0), hoverT = R25.useRef(0);
+    useIsoLayoutEffect(() => {
+      const el = vp.current;
+      if (!el) return;
+      const check = () => {
+        const x = el.scrollWidth > el.clientWidth + 1, y = el.scrollHeight > el.clientHeight + 1;
+        setOver((o) => o.x === x && o.y === y ? o : { x, y });
+      };
+      check();
+      if (typeof ResizeObserver === "undefined") return;
+      const ro = new ResizeObserver(check);
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
+      return () => {
+        ro.disconnect();
+      };
+    }, []);
+    R25.useEffect(() => () => {
+      clearTimeout(moveT.current);
+      clearTimeout(hoverT.current);
+    }, []);
+    function onScroll(e) {
+      if (type === "hover" || type === "scroll") {
+        setMoving(true);
+        clearTimeout(moveT.current);
+        moveT.current = setTimeout(() => {
+          setMoving(false);
+        }, delay);
+      }
+      p.onScroll && p.onScroll(e);
+    }
+    const busy = moving || dragging;
+    const wanted = type === "always" || type === "auto" || busy || type === "hover" && (hover || focus);
+    const wantY = bars !== "horizontal", wantX = bars !== "vertical";
+    const hasY = wantY && (over.y || type === "always"), hasX = wantX && (over.x || type === "always");
+    const scrolls = wantY && over.y || wantX && over.x;
+    const label = typeof p["aria-label"] === "string" && p["aria-label"].trim() ? p["aria-label"] : void 0;
+    const labelledBy = typeof p["aria-labelledby"] === "string" && p["aria-labelledby"].trim() ? p["aria-labelledby"] : void 0;
+    const named = !!(label || labelledBy);
+    const rest = omit(p, [
+      "children",
+      "type",
+      "scrollbars",
+      "hideDelay",
+      "viewportRef",
+      "alloy",
+      "onScroll",
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "role",
+      "className",
+      "onPointerEnter",
+      "onPointerLeave"
+    ]);
+    return h(
+      "div",
+      Object.assign(rest, {
+        ref,
+        className: cx("ga-scroll", hasX && hasY && "ga-scroll--both", p.className),
+        onPointerEnter: chain((e) => {
+          if (!hoverPointer(e)) return;
+          clearTimeout(hoverT.current);
+          setHover(true);
+        }, p.onPointerEnter),
+        onPointerLeave: chain(() => {
+          clearTimeout(hoverT.current);
+          hoverT.current = setTimeout(() => {
+            setHover(false);
+          }, delay);
+        }, p.onPointerLeave)
+      }),
+      h("div", {
+        ref: forkVp,
+        className: cx("ga-scroll__viewport", "ga-scroll__viewport--" + bars),
+        // A scrolling area takes focus so keys can scroll it (axe: scrollable-region-focusable).
+        // The name, the description and any role go on the viewport, the element that takes focus.
+        tabIndex: scrolls ? 0 : void 0,
+        role: p.role || (named ? "region" : void 0),
+        "aria-label": label,
+        "aria-labelledby": labelledBy,
+        "aria-describedby": p["aria-describedby"],
+        onScroll,
+        onFocus: () => {
+          setFocus(true);
+        },
+        // Focus moving between the viewport and something inside it is still focus inside.
+        onBlur: (e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
+        }
+      }, h("div", { className: "ga-scroll__content" }, p.children)),
+      hasY ? h(Bar, { axis: "y", vp, shown: wanted, alloy, onDrag: setDragging }) : null,
+      hasX ? h(Bar, { axis: "x", vp, shown: wanted, alloy, onDrag: setDragging }) : null
+    );
+  });
+
+  // src/components/ToggleGroup.ts
+  var React26 = __toESM(require_react(), 1);
+  var R26 = React26;
   var MAX_METAL = 8;
-  var ToggleGroup = R25.forwardRef(function ToggleGroup2(p, ref) {
+  var ToggleGroup = R26.forwardRef(function ToggleGroup2(p, ref) {
     const g = useGallium();
     const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
     const single = p.type === "single";
@@ -5825,18 +6175,23 @@ var Gallium = (() => {
       return single ? out.slice(0, 1) : out;
     };
     const ctrl = p.value !== void 0;
-    const st = R25.useState(() => clean(p.defaultValue));
+    const st = R26.useState(() => clean(p.defaultValue));
     const vals = clean(ctrl ? p.value : st[0]);
     const pressed = opts.map((o) => vals.indexOf(o.value) >= 0);
     let count = 0;
     const metal = pressed.map((on) => on && count++ < MAX_METAL);
-    const [focusIdx, setFocusIdx] = R25.useState(-1);
+    const [focusIdx, setFocusIdx] = R26.useState(-1);
     const firstOn = opts.findIndex((o) => !o.disabled);
     const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
     const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
     const alloy = p.alloy || g.alloy;
-    const host = R25.useRef(null), cvs = R25.useRef(null), btns = R25.useRef([]);
+    const host = R26.useRef(null), cvs = R26.useRef(null), btns = R26.useRef([]);
     const pr = useLatest({ alloy, disabled: !!p.disabled });
+    const dflt = useLatest(p.defaultValue), bump = R26.useState(0)[1];
+    useFormReset(host, () => {
+      if (!ctrl) st[1](clean(dflt.current));
+      bump((n) => n + 1);
+    }, [p.form, p.name], p.form);
     const M = useConst(() => {
       const M2 = {
         bleed: 20,
@@ -5990,10 +6345,10 @@ var Gallium = (() => {
   });
 
   // src/components/Accordion.ts
-  var React26 = __toESM(require_react(), 1);
-  var R26 = React26;
+  var React27 = __toESM(require_react(), 1);
+  var R27 = React27;
   function Bead(p) {
-    const host = R26.useRef(null), cvs = R26.useRef(null), pr = useLatest(p);
+    const host = R27.useRef(null), cvs = R27.useRef(null), pr = useLatest(p);
     const M = useConst(() => {
       const M2 = {
         bleed: 14,
@@ -6045,7 +6400,7 @@ var Gallium = (() => {
     const live = useMetal(host, cvs, M, [p.disabled, p.alloy]);
     return h("span", { ref: host, className: cx("ga-acc__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
-  var Accordion = R26.forwardRef(function Accordion2(p, ref) {
+  var Accordion = R27.forwardRef(function Accordion2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
     const multi = p.type === "multiple";
@@ -6058,12 +6413,12 @@ var Gallium = (() => {
       return multi ? out : out.slice(0, 1);
     };
     const ctrl = p.value !== void 0;
-    const st = R26.useState(() => clean(p.defaultValue));
+    const st = R27.useState(() => clean(p.defaultValue));
     const open = clean(ctrl ? p.value : st[0]);
     const level = p.headingLevel && p.headingLevel >= 2 && p.headingLevel <= 6 ? p.headingLevel : 3;
     const alloy = p.alloy || g.alloy;
     const base = useIdSafe("ga-acc");
-    const btns = R26.useRef([]), apis = R26.useRef({});
+    const btns = R27.useRef([]), apis = R27.useRef({});
     function toggle(i) {
       const it = items[i];
       if (!it || it.disabled) return;
@@ -6147,18 +6502,18 @@ var Gallium = (() => {
   });
 
   // src/components/Drawer.ts
-  var React27 = __toESM(require_react(), 1);
-  var R27 = React27;
+  var React28 = __toESM(require_react(), 1);
+  var R28 = React28;
   var SLIDE_MS = 260;
   var POUR_DELAY_MS = 180;
-  var Drawer = R27.forwardRef(function Drawer2(p, ref) {
+  var Drawer = R28.forwardRef(function Drawer2(p, ref) {
     const g = useGallium();
     const side = p.side || "end", across = side === "start" || side === "end";
     const shell = useModalShell(p, ref, true);
-    const host = R27.useRef(null), cvs = R27.useRef(null), panel = R27.useRef(null);
+    const host = R28.useRef(null), cvs = R28.useRef(null), panel = R28.useRef(null);
     const pr = useLatest(p), fin = useLatest(shell.finish), openRef = useLatest(shell.open);
-    const [entered, setEntered] = R27.useState(false);
-    const timers = R27.useRef([]);
+    const [entered, setEntered] = R28.useState(false);
+    const timers = R28.useRef([]);
     function later(fn, ms) {
       timers.current.push(setTimeout(fn, ms));
     }
@@ -6228,7 +6583,7 @@ var Gallium = (() => {
       M.a.t = M.b.t = 1;
       M.wake && M.wake();
     }
-    R27.useEffect(() => {
+    R28.useEffect(() => {
       clearTimers();
       if (shell.open) {
         M.closing = false;
@@ -6250,7 +6605,7 @@ var Gallium = (() => {
         }
       }
     }, [shell.open]);
-    R27.useEffect(() => {
+    R28.useEffect(() => {
       if (!shell.open && M.closing && !animating(live)) {
         M.closing = false;
         M.a.snap(0);
@@ -6258,7 +6613,7 @@ var Gallium = (() => {
         slideOut();
       }
     }, [live]);
-    R27.useEffect(() => () => {
+    R28.useEffect(() => () => {
       clearTimers();
     }, []);
     const ids = shell.ids;
@@ -6291,7 +6646,12 @@ var Gallium = (() => {
             )
           ),
           p.description ? h("p", { id: ids.desc, className: "ga-drawer__desc" }, p.description) : null,
-          kids ? h("div", { id: ids.content, className: "ga-drawer__content" }, shell.slot(p.children)) : null,
+          kids ? h("div", {
+            id: ids.content,
+            className: "ga-drawer__content",
+            // A hairline under the head once the content scrolls under it. Set on the element, so scrolling never re-renders.
+            onScroll: (e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)
+          }, shell.slot(p.children)) : null,
           p.actions ? h("div", { className: "ga-drawer__actions" }, shell.slot(p.actions)) : null
         ),
         h("div", { ref: host, className: cx("ga-drawer__edge", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs))
@@ -6300,12 +6660,12 @@ var Gallium = (() => {
   });
 
   // src/components/Alert.ts
-  var React28 = __toESM(require_react(), 1);
-  var R28 = React28;
+  var React29 = __toESM(require_react(), 1);
+  var R29 = React29;
   var URGENT = { error: true, warning: true };
-  var Alert = R28.forwardRef(function Alert2(p, ref) {
+  var Alert = R29.forwardRef(function Alert2(p, ref) {
     const g = useGallium();
-    const host = R28.useRef(null), cvs = R28.useRef(null);
+    const host = R29.useRef(null), cvs = R29.useRef(null);
     const M = useConst(() => ({
       bleed: 8,
       seed: nextSeed() * 3.1 % 61,
@@ -6324,7 +6684,7 @@ var Gallium = (() => {
         ref,
         role: p.role || (URGENT[tone2] ? "alert" : "status"),
         "data-tone": tone2,
-        className: cx("ga-alert", "ga-alert--" + tone2, p.className)
+        className: cx("ga-alert", "ga-alert--" + tone2, p.onDismiss && "ga-alert--dismissible", p.className)
       }),
       h("span", { ref: host, className: cx("ga-alert__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
       h(
@@ -6347,10 +6707,10 @@ var Gallium = (() => {
   });
 
   // src/components/Card.ts
-  var React29 = __toESM(require_react(), 1);
-  var R29 = React29;
+  var React30 = __toESM(require_react(), 1);
+  var R30 = React30;
   function Accent(p) {
-    const host = R29.useRef(null), cvs = R29.useRef(null), pr = useLatest(p);
+    const host = R30.useRef(null), cvs = R30.useRef(null), pr = useLatest(p);
     const M = useConst(() => ({
       bleed: 12,
       seed: nextSeed() * 8.3 % 59,
@@ -6371,7 +6731,7 @@ var Gallium = (() => {
     const live = useMetal(host, cvs, M, [p.alloy], true);
     return h("span", { ref: host, className: cx("ga-card__accent", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
-  var Card = R29.forwardRef(function Card2(p, ref) {
+  var Card = R30.forwardRef(function Card2(p, ref) {
     const g = useGallium();
     const titled = p.title != null && p.title !== false;
     const Root = p.as || (titled ? "section" : "div");
@@ -6404,8 +6764,8 @@ var Gallium = (() => {
   });
 
   // src/components/Textarea.ts
-  var React30 = __toESM(require_react(), 1);
-  var R30 = React30;
+  var React31 = __toESM(require_react(), 1);
+  var R31 = React31;
   function lengthOf(v) {
     return v == null ? 0 : Array.isArray(v) ? v.join(",").length : String(v).length;
   }
@@ -6426,19 +6786,20 @@ var Gallium = (() => {
     el.style.height = Math.min(want, cap) + "px";
     el.style.overflowY = want > cap ? "auto" : "hidden";
   }
-  var Textarea = R30.forwardRef(function Textarea2(p, ref) {
+  var Textarea = R31.forwardRef(function Textarea2(p, ref) {
     const g = useGallium();
     const auto = useIdSafe("ga-ta");
     const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
-    const ta = R30.useRef(null), fork = useForkRef(ta, ref);
+    const ta = R31.useRef(null), fork = useForkRef(ta, ref);
     const ctrl = p.value !== void 0;
-    const [typed, setTyped] = R30.useState(() => lengthOf(p.defaultValue));
+    const [typed, setTyped] = R31.useState(() => lengthOf(p.defaultValue));
     const count = ctrl ? lengthOf(p.value) : typed;
     const maxRows = p.maxRows || 8;
     const limit = p.maxLength != null && p.maxLength > 0 ? p.maxLength : 0;
     const left = limit ? limit - count : 0;
     const near = !!limit && left <= Math.max(10, Math.round(limit * 0.1));
-    const wasAuto = R30.useRef(!!p.autoResize);
+    const wasAuto = R31.useRef(!!p.autoResize);
+    const [resets, setResets] = R31.useState(0);
     useIsoLayoutEffect(() => {
       const el = ta.current;
       if (!el) return;
@@ -6448,7 +6809,13 @@ var Gallium = (() => {
         el.style.overflowY = "";
       }
       wasAuto.current = !!p.autoResize;
-    }, [p.autoResize, p.value, maxRows]);
+    }, [p.autoResize, p.value, maxRows, resets]);
+    useFormReset(ta, () => {
+      const el = ta.current;
+      if (!el) return;
+      if (!ctrl) setTyped(el.value.length);
+      setResets((n) => n + 1);
+    }, [p.form, p.name]);
     function onInput(e) {
       if (!ctrl) setTyped(e.target.value.length);
       if (p.autoResize) fit(e.target, maxRows);
@@ -6482,10 +6849,10 @@ var Gallium = (() => {
   });
 
   // src/components/Field.ts
-  var React31 = __toESM(require_react(), 1);
-  var R31 = React31;
-  var Field = R31.forwardRef(function Field2(p, ref) {
-    const child = R31.Children.only(p.children);
+  var React32 = __toESM(require_react(), 1);
+  var R32 = React32;
+  var Field = R32.forwardRef(function Field2(p, ref) {
+    const child = R32.Children.only(p.children);
     const cp = child.props || {};
     const auto = useIdSafe("ga-fd");
     const id = p.id || cp.id || auto, labelId = id + "-label", noteId = id + "-note";
@@ -6512,14 +6879,14 @@ var Gallium = (() => {
         "data-invalid": bad ? "" : void 0
       }),
       h("label", { id: labelId, htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
-      R31.cloneElement(child, extra),
+      R32.cloneElement(child, extra),
       note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
     );
   });
 
   // src/components/NumberInput.ts
-  var React32 = __toESM(require_react(), 1);
-  var R32 = React32;
+  var React33 = __toESM(require_react(), 1);
+  var R33 = React33;
   var cache = {};
   function syntax(locale) {
     const key = locale || "";
@@ -6563,18 +6930,24 @@ var Gallium = (() => {
     const d = s.indexOf(".");
     return d < 0 ? 0 : s.length - d - 1;
   }
-  var NumberInput = R32.forwardRef(function NumberInput2(p, ref) {
+  var NumberInput = R33.forwardRef(function NumberInput2(p, ref) {
     const g = useGallium();
     const auto = useIdSafe("ga-num");
     const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
     const ctrl = p.value !== void 0;
-    const st = R32.useState(p.defaultValue == null ? null : p.defaultValue);
+    const st = R33.useState(p.defaultValue == null ? null : p.defaultValue);
     const value = ctrl ? p.value == null ? null : p.value : st[0];
-    const [draft, setDraft] = R32.useState(null);
-    const inp = R32.useRef(null), fork = useForkRef(inp, ref);
+    const [draft, setDraft] = R33.useState(null);
+    const inp = R33.useRef(null), fork = useForkRef(inp, ref);
+    const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R33.useState(0)[1];
+    useFormReset(inp, () => {
+      if (!ctrl) st[1](dflt.current);
+      setDraft(null);
+      bump((n) => n + 1);
+    }, [p.form, p.name]);
     const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
     const min2 = p.min, max2 = p.max, locked = !!(p.disabled || p.readOnly);
-    const nf = R32.useMemo(() => {
+    const nf = R33.useMemo(() => {
       try {
         return new Intl.NumberFormat(p.locale, p.format);
       } catch (e) {
@@ -6737,12 +7110,12 @@ var Gallium = (() => {
   });
 
   // src/components/Skeleton.ts
-  var React33 = __toESM(require_react(), 1);
-  var R33 = React33;
+  var React34 = __toESM(require_react(), 1);
+  var R34 = React34;
   function len(v) {
     return v == null ? void 0 : typeof v === "number" ? v + "px" : v;
   }
-  var Skeleton = R33.forwardRef(function Skeleton2(p, ref) {
+  var Skeleton = R34.forwardRef(function Skeleton2(p, ref) {
     const variant = p.variant || "text", animate = p.animate !== false;
     const lines = variant === "text" ? Math.max(1, Math.floor(p.lines || 1)) : 0;
     const w = len(p.width), hh = len(p.height);
@@ -6766,8 +7139,8 @@ var Gallium = (() => {
   });
 
   // src/components/Avatar.ts
-  var React34 = __toESM(require_react(), 1);
-  var R34 = React34;
+  var React35 = __toESM(require_react(), 1);
+  var R35 = React35;
   var SIZES = { sm: 28, md: 40, lg: 56 };
   function initials(name) {
     const words = (name || "").trim().split(/\s+/).filter(Boolean);
@@ -6776,7 +7149,7 @@ var Gallium = (() => {
     return (first + last).toLocaleUpperCase();
   }
   function StatusBead(p) {
-    const host = R34.useRef(null), cvs = R34.useRef(null);
+    const host = R35.useRef(null), cvs = R35.useRef(null);
     const M = useConst(() => {
       const M2 = {
         bleed: 8,
@@ -6801,12 +7174,12 @@ var Gallium = (() => {
       h("span", { className: "ga-avatar__sr" }, p.label)
     );
   }
-  var Avatar = R34.forwardRef(function Avatar2(p, ref) {
+  var Avatar = R35.forwardRef(function Avatar2(p, ref) {
     const g = useGallium();
-    const [failedSrc, setFailedSrc] = R34.useState(null);
+    const [failedSrc, setFailedSrc] = R35.useState(null);
     const failed = !!p.src && failedSrc === p.src;
-    const img = R34.useRef(null);
-    R34.useEffect(() => {
+    const img = R35.useRef(null);
+    R35.useEffect(() => {
       const el = img.current;
       if (el && p.src && el.complete && el.naturalWidth === 0) setFailedSrc(p.src);
     }, [p.src]);
@@ -6843,13 +7216,13 @@ var Gallium = (() => {
   });
 
   // src/components/Breadcrumbs.ts
-  var React35 = __toESM(require_react(), 1);
-  var R35 = React35;
-  var Breadcrumbs = R35.forwardRef(function Breadcrumbs2(p, ref) {
+  var React36 = __toESM(require_react(), 1);
+  var R36 = React36;
+  var Breadcrumbs = R36.forwardRef(function Breadcrumbs2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
-    const [expanded, setExpanded] = R35.useState(false);
-    const links = R35.useRef([]), focusTo = R35.useRef(-1);
+    const [expanded, setExpanded] = R36.useState(false);
+    const links = R36.useRef([]), focusTo = R36.useRef(-1);
     const max2 = p.maxItems == null ? Infinity : Math.max(2, Math.floor(p.maxItems));
     const collapse = !expanded && items.length > max2;
     const tail = collapse ? max2 - 1 : 0;
@@ -6906,8 +7279,8 @@ var Gallium = (() => {
   });
 
   // src/components/Pagination.ts
-  var React36 = __toESM(require_react(), 1);
-  var R36 = React36;
+  var React37 = __toESM(require_react(), 1);
+  var R37 = React37;
   function range(a, b) {
     const r = [];
     for (let i = a; i <= b; i++) r.push(i);
@@ -6929,14 +7302,14 @@ var Gallium = (() => {
     const seen = {};
     return out.filter((x) => seen[x] ? false : seen[x] = true);
   }
-  var Pagination = R36.forwardRef(function Pagination2(p, ref) {
+  var Pagination = R37.forwardRef(function Pagination2(p, ref) {
     const g = useGallium();
     const count = Math.max(0, Math.floor(p.count || 0));
     const ctrl = p.page !== void 0;
-    const st = R36.useState(p.defaultPage || 1);
+    const st = R37.useState(p.defaultPage || 1);
     const page = Math.max(1, Math.min(count || 1, ctrl ? p.page : st[0]));
     const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
-    const host = R36.useRef(null), cvs = R36.useRef(null), cur = R36.useRef(null), pr = useLatest(p);
+    const host = R37.useRef(null), cvs = R37.useRef(null), cur = R37.useRef(null), pr = useLatest(p);
     const M = useConst(() => {
       const M2 = {
         bleed: 16,
@@ -7096,8 +7469,8 @@ var Gallium = (() => {
   });
 
   // src/components/Stepper.ts
-  var React37 = __toESM(require_react(), 1);
-  var R37 = React37;
+  var React38 = __toESM(require_react(), 1);
+  var R38 = React38;
   function offsetIn(el, host) {
     let x = 0, y = 0, n = el;
     while (n && n !== host) {
@@ -7109,14 +7482,14 @@ var Gallium = (() => {
     }
     return [x, y];
   }
-  var Stepper = R37.forwardRef(function Stepper2(p, ref) {
+  var Stepper = R38.forwardRef(function Stepper2(p, ref) {
     const g = useGallium();
     const steps = p.steps || [];
     const n = steps.length;
     const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
     const vertical = p.orientation === "vertical";
     const done = current >= n;
-    const host = R37.useRef(null), cvs = R37.useRef(null), marks = R37.useRef([]), pr = useLatest(p);
+    const host = R38.useRef(null), cvs = R38.useRef(null), marks = R38.useRef([]), pr = useLatest(p);
     const M = useConst(() => {
       const M2 = {
         bleed: 20,

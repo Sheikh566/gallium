@@ -1,17 +1,21 @@
 // Hand-rolled SVG charts: one series each, thin marks, recessive grid, hover tooltip and a table view.
 // Gallium has no chart component; these stay matte, as the brand book asks for data and layout.
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ScrollArea } from '@sheikh566/gallium';
 
+// A callback ref, so the observer follows the element when the chart unmounts for the table view and comes back.
 function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
   const [w, setW] = useState(600);
-  useEffect(() => {
-    const el = ref.current;
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: T | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.floor(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
+    setW(Math.max(240, Math.floor(el.getBoundingClientRect().width)));
+    ro.current = new ResizeObserver(([e]) => setW(Math.max(240, Math.floor(e.contentRect.width))));
+    ro.current.observe(el);
   }, []);
+  useEffect(() => () => ro.current?.disconnect(), []);
   return [ref, w] as const;
 }
 
@@ -31,6 +35,9 @@ const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-d
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 export interface LinePoint { t: Date; v: number }
+
+/** Half the widest tooltip ("00:00" over "00.00 °C"), to keep it inside the plot. */
+const TIP_HALF = 56;
 
 export function LineChart({
   data,
@@ -62,7 +69,7 @@ export function LineChart({
     const ticks = niceTicks(Math.min(...vals) - 0.2, Math.max(...vals) + 0.2, 4);
     const y0 = ticks[0];
     const y1 = ticks[ticks.length - 1];
-    const x = (i: number) => pad.l + (i / (data.length - 1)) * iw;
+    const x = (i: number) => pad.l + (i / Math.max(1, data.length - 1)) * iw;
     const y = (v: number) => pad.t + (1 - (v - y0) / (y1 - y0)) * ih;
     const path = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.v).toFixed(1)}`).join('');
     const area = `${path}L${x(data.length - 1).toFixed(1)},${pad.t + ih}L${pad.l},${pad.t + ih}Z`;
@@ -76,13 +83,13 @@ export function LineChart({
   function onMove(e: React.PointerEvent<SVGRectElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - box.left;
-    const i = Math.round((px / box.width) * (data.length - 1));
+    const i = Math.round((px / box.width) * Math.max(1, data.length - 1));
     setHover(Math.max(0, Math.min(data.length - 1, i)));
   }
 
   if (showTable) {
     return (
-      <div className="chart-table-wrap" style={{ maxHeight: height }}>
+      <ScrollArea className="chart-table-wrap" style={{ maxHeight: height }} aria-label={`${label}, table`}>
         <table className="table table-compact">
           <caption className="sr-only">{label}</caption>
           <thead><tr><th scope="col">Time</th><th scope="col" className="num">{unit}</th></tr></thead>
@@ -92,7 +99,7 @@ export function LineChart({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
     );
   }
 
@@ -146,7 +153,8 @@ export function LineChart({
       {h && hover != null && (
         <div
           className="chart-tip"
-          style={{ left: Math.min(Math.max(x(hover), 70), width - 70), top: y(h.v) - 12 }}
+          // Centred on the crosshair, but kept inside the plot so it never covers the axis labels.
+          style={{ left: Math.min(Math.max(x(hover), pad.l + TIP_HALF), pad.l + iw - TIP_HALF), top: y(h.v) - 12 }}
         >
           <div className="text-caption">{fmtTime.format(h.t)}</div>
           <div className="text-data">{h.v.toFixed(2)} {unit}</div>
@@ -173,7 +181,7 @@ export function BarChart({
   const bar = 16;
   const pad = { t: 4, r: 64, b: 4, l: 48 };
   const height = pad.t + pad.b + data.length * row;
-  const max = Math.max(...data.map((d) => d.value));
+  const max = Math.max(...data.map((d) => d.value)) || 1;
   const iw = width - pad.l - pad.r;
 
   if (showTable) {
@@ -207,12 +215,20 @@ export function BarChart({
           );
         })}
       </svg>
-      {hover != null && (
-        <div className="chart-tip" style={{ left: pad.l + Math.max(60, ((data[hover].value / max) * iw) / 2), top: pad.t + hover * row }}>
+      {hover != null && (() => {
+        // Level with its bar, past the end label; a bar too long for that gets it over its own end instead.
+        const end = pad.l + Math.max(2, (data[hover].value / max) * iw);
+        const side = end + 56 + TIP_HALF * 2 <= width;
+        return (
+        <div
+          className={`chart-tip ${side ? 'chart-tip--after' : 'chart-tip--over'}`}
+          style={{ left: side ? end + 56 : end - 8, top: pad.t + hover * row + row / 2 }}
+        >
           <div className="text-caption">{data[hover].label}</div>
           <div className="text-data">{data[hover].value.toFixed(1)} {unit}</div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
@@ -221,11 +237,11 @@ export function BarChart({
 export function Sparkline({ data, width = 96, height = 32 }: { data: number[]; width?: number; height?: number }) {
   const min = Math.min(...data);
   const max = Math.max(...data);
-  const x = (i: number) => 3 + (i / (data.length - 1)) * (width - 6);
+  const x = (i: number) => 3 + (i / Math.max(1, data.length - 1)) * (width - 6);
   const y = (v: number) => 3 + (1 - (v - min) / (max - min || 1)) * (height - 6);
   const d = data.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   return (
-    <svg width={width} height={height} aria-hidden="true" className="viz-root">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="viz-root spark">
       <path d={d} className="spark-line" />
       <circle cx={x(data.length - 1)} cy={y(data[data.length - 1])} r={3} className="chart-dot" />
     </svg>

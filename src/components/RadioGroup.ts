@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef } from '../renderer/hooks';
+import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, normOpts, omit } from '../renderer/util';
 import type { RadioGroupProps, RadioOption } from '../types';
@@ -17,6 +17,8 @@ export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function
   const autoName = useIdSafe('ga-rg');
   const name = p.name || autoName;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), wells = R.useRef<Array<HTMLSpanElement | null>>([]);
+  const radio0 = R.useRef<HTMLInputElement>(null), dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
+  useFormReset(radio0, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, name, opts.length]);
   const M = useConst(() => {
     const M: any = {
       bleed: 14, idx: -2, r: 6.5, rip: [], seed: (nextSeed() * 6.7) % 61,
@@ -73,7 +75,7 @@ export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function
     return h('label', { key: String(o.value), className: cx('ga-radio', sel && 'is-selected', o.disabled && 'is-disabled'), 'data-state': sel ? 'checked' : 'unchecked' },
       h('span', { className: 'ga-radio__well', ref: (el: HTMLSpanElement | null): void => { wells.current[i] = el; } },
         h('input', {
-          type: 'radio', name, value: String(o.value), checked: sel, disabled: o.disabled, className: 'ga-radio__input', form: p.form, required: p.required,
+          ref: i === 0 ? radio0 : undefined, type: 'radio', name, value: String(o.value), checked: sel, disabled: o.disabled, className: 'ga-radio__input', form: p.form, required: p.required,
           onChange: () => { choose(i); }
         })),
       h('span', { className: 'ga-radio__label' }, o.label),

@@ -1,10 +1,5 @@
 /* App layout and the bits Gallium leaves to the app: shell, tables, charts. Everything reads Gallium's tokens. */
 
-/* Chart colours: one validated accent per theme (blue on both surfaces, 3:1 or better). */
-.viz-root { --series-1: #257de0; }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz-root { --series-1: #338ced; } }
-:root[data-theme="dark"] .viz-root { --series-1: #338ced; }
-
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 body {
@@ -19,25 +14,32 @@ body {
 h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 3px); }
 .muted { color: var(--ink-muted); }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-only,
+.search-field .ga-field__label,
+.team-role .ga-field__label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link {
+  position: fixed; inset-block-start: 12px; inset-inline-start: 12px; z-index: 50;
+  padding: 10px 16px; border-radius: var(--radius-md); background: var(--ground-raised); color: var(--ink);
+  box-shadow: var(--shadow-panel); font-weight: 600; text-decoration: none;
+  transform: translateY(-160%);
+}
+.skip-link:focus-visible { transform: none; }
+.content:focus { outline: none; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 
 /* ---------- shell ---------- */
 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 .sidebar {
-  position: sticky; top: 0; height: 100vh;
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 24px;
   padding: 24px 16px;
   background: var(--ground-raised);
   border-inline-end: 1px solid var(--hairline);
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px; color: inherit; text-decoration: none; border-radius: var(--radius-md); }
-.brand-mark {
-  width: 32px; height: 32px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #c9ccd1 22%, #6d7279 58%, #2a2d31 100%);
-  box-shadow: 0 2px 6px #0003;
-}
-.brand-name { display: block; font: 600 17px/22px var(--font-display); letter-spacing: -0.01em; }
+.brand-mark { flex: none; width: 32px; height: 32px; color: var(--ink); }
+.brand-name { display: block; font: 600 17px/22px var(--font-sans); letter-spacing: -0.01em; }
 .brand-sub { display: block; color: var(--ink-muted); }
 .nav { display: grid; gap: 2px; }
 .nav-item {
@@ -47,6 +49,8 @@ h1, h2, h3, p { margin: 0; }
   transition: background 120ms, color 120ms;
 }
 .nav-item:hover { background: var(--wash); color: var(--ink); }
+/* Inside the item: the items sit 2px apart, so a ring outside would cross into the next one. */
+.nav-item:focus-visible { outline-offset: -2px; }
 .nav-item[aria-current="page"] { background: var(--well); color: var(--ink); box-shadow: var(--shadow-well); }
 .nav-count { margin-inline-start: auto; font-size: 12px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--wash); color: var(--ink); }
 .sidebar-foot { margin-top: auto; }
@@ -64,66 +68,82 @@ h1, h2, h3, p { margin: 0; }
 }
 .topbar-search { flex: 1; display: flex; justify-content: center; }
 .search-field { max-width: 380px; }
-.search-field .ga-field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.topbar-actions { display: flex; align-items: center; gap: 12px; }
-.bell { position: relative; }
-.bell-dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--rust); box-shadow: 0 0 0 2px var(--ground); pointer-events: none; }
+.topbar-search[hidden] { display: none; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
+.bell-icon { position: relative; display: inline-flex; }
+.bell-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--rust); box-shadow: 0 0 0 2px var(--ground); pointer-events: none; }
 .avatar-btn { display: inline-flex; padding: 2px; border: 0; background: none; border-radius: 50%; cursor: pointer; }
-.notif-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 260px; }
-.notif-list li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+/* One badge column for the whole list (subgrid), so every title starts at the same edge. */
+.notif-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 14px 10px; min-width: 260px; }
+.notif-list li { grid-column: span 2; display: grid; grid-template-columns: subgrid; align-items: start; }
+.notif-list .ga-badge { justify-self: start; }
 .notif-list .text-caption { color: var(--ink-muted); }
+.notif-list li:not(.is-unread) .text-body-strong { font-weight: 500; color: var(--ink-muted); }
 
 .content { padding: 28px 32px 64px; }
-.page { display: grid; gap: 24px; max-width: 1320px; margin: 0 auto; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1320px; margin: 0 auto; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head h1 { margin-bottom: 4px; }
 .page-actions { display: flex; gap: 12px; align-items: center; }
 
 /* ---------- overview ---------- */
-.hero-row { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 32px; align-items: center; }
-/* Metal needs room for droplets: keep 24px+ clear around the Pool. */
-.hero-pool { padding: 24px; }
+.hero-row { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; gap: 32px; align-items: center; }
+/* Pool droplets reach 38px past the rim and lean 9px more: the Pool docs ask for about 48px clear. */
+.hero-pool { padding: 48px; }
 .hero-pool .ga-pool { width: 100%; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.stat .ga-card__body { gap: 10px; }
-.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.stat-value { font: 600 28px/36px var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; }
-.stat-delta { display: flex; align-items: center; gap: 6px; }
+.stat { container-type: inline-size; }
+/* Card puts its children in .ga-card__content, so the spacing between them is set there. */
+.stat .ga-card__content { display: grid; gap: 10px; }
+/* The value and its sparkline share a row; the sparkline gives up width first (down to 56px), so every tile keeps the
+   same layout whatever the length of its value. */
+.stat-row { display: grid; grid-template-columns: auto minmax(56px, 96px); align-items: center; justify-content: space-between; gap: 8px 12px; }
+.stat-row .spark { width: 100%; height: auto; }
+/* Too narrow for both: all tiles are the same width, so they all stack together. */
+@container (max-width: 260px) {
+  .stat-row { grid-template-columns: auto; justify-content: start; }
+  .stat-row .spark { width: 96px; }
+}
+.stat-value { font: 600 28px/36px var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stat-delta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.stat-delta > span { white-space: nowrap; }
 .stat-delta.is-good svg { color: var(--patina); }
 .stat-delta.is-bad svg { color: var(--rust); }
 .stat-delta .text-caption { color: var(--ink-muted); }
 
 .ga-card { min-width: 0; }
-.grid-2-1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
-.stack { display: grid; gap: 24px; }
-.panel .ga-card__body { gap: 16px; }
-.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.grid-2-1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 24px; }
+.panel .ga-card__content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .panel-title { font: 600 17px/24px var(--font-sans); }
-.panel-tools { display: flex; gap: 10px; align-items: center; }
+.panel-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .people li { display: flex; align-items: center; gap: 12px; }
-.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.feed { gap: 0; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; }
 .feed li { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .feed li:first-child { padding-top: 0; }
 .feed li:last-child { border-bottom: 0; padding-bottom: 0; }
 .feed-time { color: var(--ink-muted); }
+.feed-scroll { max-height: 280px; }
+.feed-scroll .feed { padding-inline-end: 20px; }
 .feed strong { font-weight: 600; }
+.feed .text-data { white-space: nowrap; }
 
 /* ---------- charts ---------- */
+/* One series per chart, so each uses --chart-1 from tokens.css. The rules are in docs/charts.md. */
 .chart { position: relative; width: 100%; contain: inline-size; }
 .chart svg { display: block; overflow: visible; }
 .chart-grid { stroke: var(--hairline); stroke-width: 1; }
 .chart-axis { fill: var(--ink-muted); font: 400 12px/1 var(--font-sans); }
 .chart-axis.num { font-family: var(--font-mono); }
 .chart-band { fill: var(--wash); }
-.chart-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart-area { fill: var(--series-1); opacity: 0.1; }
-.chart-dot { fill: var(--series-1); stroke: var(--ground-raised); stroke-width: 2; }
+.chart-line { fill: none; stroke: var(--chart-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-area { fill: var(--chart-1); opacity: 0.1; }
+.chart-dot { fill: var(--chart-1); stroke: var(--ground-raised); stroke-width: 2; }
 .chart-endlabel { fill: var(--ink); font: 500 12px/1 var(--font-mono); }
 .chart-crosshair { stroke: var(--edge); stroke-width: 1; }
-.chart-bar { fill: var(--series-1); transition: opacity 120ms; }
+.chart-bar { fill: var(--chart-1); transition: opacity 120ms; }
 .chart:has(.chart-bar.is-hover) .chart-bar:not(.is-hover) { opacity: 0.45; }
 .spark-line { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart-tip {
@@ -133,7 +153,9 @@ h1, h2, h3, p { margin: 0; }
   white-space: nowrap;
 }
 .chart-tip .text-caption { color: var(--ink-muted); }
-.chart-table-wrap { overflow: auto; }
+.chart-tip--after { transform: translate(0, -50%); }
+.chart-tip--over { transform: translate(-100%, -50%); }
+.chart-table-wrap { min-height: 0; }
 
 /* ---------- tables ---------- */
 .table { width: 100%; border-collapse: collapse; }
@@ -144,21 +166,48 @@ h1, h2, h3, p { margin: 0; }
 .table th:first-child, .table td:first-child { padding-inline-start: 0; }
 .table th:last-child, .table td:last-child { padding-inline-end: 0; }
 .table-compact td { padding-block: 6px; }
+/* Room for the ScrollArea bar at the right edge, so it never covers a reading. */
+.chart-table-wrap .table :is(th, td):last-child { padding-inline-end: 24px; }
+.table td.text-data, .table td.num { white-space: nowrap; }
+.table-active { min-width: 560px; }
 .col-progress { width: 34%; min-width: 160px; }
 .col-progress .ga-progress { max-width: none; }
 
 .table-card {
   background: var(--ground-raised); border: 1px solid var(--hairline); border-radius: var(--radius-lg);
   padding: 12px 24px 16px; box-shadow: var(--shadow-panel);
-  overflow-x: auto;
 }
+/* Scrolls sideways on narrow screens. The padding keeps room for the metal of checkboxes and buttons at its edges,
+   and the scrollbar runs in the padding under the table. */
+.table-scroll { margin: -12px; }
+.table-scroll > .ga-scroll__viewport { padding: 12px; }
 .table-rows { min-width: 880px; }
 .table-rows th { padding-top: 10px; }
-.table-rows tbody tr:hover td { background: var(--wash); }
-.table-rows tbody tr[data-selected] td { background: var(--wash); }
-.col-check { width: 40px; }
-.col-actions { width: 48px; text-align: end; }
+/* Row states are background images, so the pinned actions cell can keep its solid colour under them. Selected is
+   stronger than hover and carries an ink bar at the start, so the two never look the same. */
+.table-rows { --row-selected: color-mix(in srgb, var(--ink) 10%, transparent); }
+.table-rows tbody tr:hover td { background-image: linear-gradient(var(--wash), var(--wash)); }
+.table-rows tbody tr[data-selected] td { background-image: linear-gradient(var(--row-selected), var(--row-selected)); }
+.table-rows tbody tr[data-selected] td:first-child { box-shadow: inset 2px 0 0 var(--ink); }
+.table-rows :is(th, td):first-child { padding-inline-start: 12px; }
+.table-rows :is(th, td):last-child { padding-inline-end: 6px; }
+.col-check { width: 52px; }
+.col-actions { width: 54px; text-align: end; }
+/* The actions column stays pinned at the end while the table scrolls sideways. Where scroll-driven animations run,
+   a fade on its start edge shows there is more table under it, and goes once the table is scrolled to the end. */
+/* -12px: out over the viewport's padding to its edge, so no column shows past the pinned one. */
+.table-rows .col-actions { position: sticky; inset-inline-end: -12px; z-index: 1; background-color: var(--ground-raised); }
+.table-rows td.col-actions::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline-end: 100%; width: 28px; pointer-events: none;
+  background: linear-gradient(to left, var(--ground-raised), transparent); opacity: 0;
+}
+.table-rows td.col-actions:dir(rtl)::before { background: linear-gradient(to right, var(--ground-raised), transparent); }
+@supports (animation-timeline: scroll()) {
+  .table-rows td.col-actions::before { animation: edge-fade linear both; animation-timeline: scroll(nearest inline); }
+}
+@keyframes edge-fade { from { opacity: 1; } 90% { opacity: 1; } to { opacity: 0; } }
 .empty { text-align: center; color: var(--ink-muted); padding: 40px 0 !important; }
+.empty .ga-glyph { display: block; margin: 0 auto 16px; }
 .table-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--hairline); flex-wrap: wrap; }
 .link-btn { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; border-radius: 4px; }
 .link-btn:hover { text-decoration-color: currentColor; }
@@ -167,26 +216,33 @@ h1, h2, h3, p { margin: 0; }
 .filters { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
 .filter-search { max-width: 300px; }
 .filter-vessel { width: 200px; }
-.filter-status { display: grid; gap: 6px; }
+.filter-status { width: auto; max-width: none; }
 .bulkbar {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  position: sticky; bottom: 16px; z-index: 4;
+  display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
   padding: 10px 16px; border-radius: var(--radius-pill);
   background: var(--ground-raised); border: 1px solid var(--hairline); box-shadow: var(--shadow-panel);
 }
 .bulkbar > span { margin-inline-end: auto; padding-inline-start: 6px; }
+.bulkbar-actions { display: flex; gap: 8px; }
 
 .detail { display: grid; gap: 20px; }
 .detail-badges { display: flex; align-items: center; gap: 12px; }
 .kv { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
 .kv dt { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
 .kv dd { margin: 2px 0 0; }
+.detail .ga-field { max-width: none; }
 
 /* ---------- vessels ---------- */
-.vessel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.vessel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 24px; }
 .vessel .ga-card__content { display: grid; gap: 20px; }
 .vessel .ga-card__body { gap: 4px; }
 .vessel-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
 .vessel-wait { display: inline-flex; align-items: center; gap: 8px; }
+.vessel .ga-toggle { justify-self: start; }
+/* Skeleton rows match a loaded card: the head stands in for its title and description. */
+.vessel-skel-head { display: grid; align-content: space-between; height: 44px; margin-bottom: -12px; }
+.vessel-skel-toggle { display: flex; align-items: center; height: 40px; }
 
 /* ---------- forms and settings ---------- */
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; padding-block: 4px; }
@@ -197,25 +253,35 @@ h1, h2, h3, p { margin: 0; }
 .settings-form :is(.ga-field, .ga-slider) { max-width: none; }
 .form-grid .ga-slider, .vessel :is(.ga-slider, .ga-progress), .detail .ga-progress { max-width: none; }
 .form-actions { display: flex; gap: 12px; justify-content: flex-end; }
-.labelled { display: grid; gap: 10px; }
 .checks { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
 .checks legend { margin-bottom: 10px; padding: 0; }
 .team { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.team li { display: flex; align-items: center; gap: 14px; }
-.team-who { flex: 1; min-width: 0; }
-.team-role { width: 180px; }
-.team-role .ga-field__label, .team-role > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.invite { display: flex; gap: 12px; align-items: flex-end; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.team li { display: grid; grid-template-columns: auto minmax(0, 1fr) 180px; align-items: center; gap: 10px 14px; }
+.team-who { min-width: 0; }
+.team-role { width: auto; }
+.invite { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--hairline); }
+/* The field takes the room and the button stays beside it, until the row is too narrow for both. */
+.invite .ga-field { flex: 1 1 240px; }
 
 /* ---------- narrow screens ---------- */
+/* Between these widths the tiles would be too narrow side by side: they stack beside the Pool instead. */
+@media (min-width: 1181px) and (max-width: 1360px) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+}
+/* The search gets its own row before the top bar squeezes it. */
+@media (max-width: 1100px) {
+  .topbar { flex-wrap: wrap; position: static; }
+  .topbar-search { order: 3; flex-basis: 100%; }
+  .search-field { max-width: none; }
+}
 @media (max-width: 1180px) {
-  .hero-row { grid-template-columns: 1fr; }
+  .hero-row { grid-template-columns: minmax(0, 1fr); }
   .hero-pool { max-width: 440px; }
-  .grid-2-1 { grid-template-columns: 1fr; }
+  .grid-2-1 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; padding: 12px 16px; gap: 12px; border-inline-end: 0; border-bottom: 1px solid var(--hairline); overflow-x: auto; }
+  .sidebar { position: relative; height: auto; flex-direction: row; align-items: center; padding: 12px 16px; gap: 12px; border-inline-end: 0; border-bottom: 1px solid var(--hairline); overflow-x: auto; }
   .brand-sub, .sidebar-foot { display: none; }
   .nav { display: flex; }
   .nav-item { padding: 8px 10px; }
@@ -223,7 +289,30 @@ h1, h2, h3, p { margin: 0; }
   .topbar-search { order: 3; flex-basis: 100%; }
   .search-field { max-width: none; }
   .content { padding: 20px 16px 48px; }
-  .stats { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
   .form-grid .span-2 { grid-column: auto; }
+}
+/* The nav becomes a row of four tabs under the brand, before the brand and four items overflow one row. */
+@media (max-width: 680px) {
+  .sidebar { flex-wrap: wrap; row-gap: 10px; overflow-x: visible; }
+  .nav { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .nav-item { position: relative; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 12px; line-height: 16px; }
+  .nav-count { position: absolute; top: 2px; inset-inline-end: 6px; padding: 0 5px; font-size: 11px; line-height: 16px; }
+}
+@media (max-width: 600px) {
+  /* The role select moves under the name, and lines up with it. */
+  .team { gap: 20px; }
+  .team li { grid-template-columns: auto minmax(0, 1fr); }
+  .team-role { grid-column: 2; }
+  /* The nav already says where you are: the breadcrumbs make way for the controls. */
+  .topbar .ga-crumbs { display: none; }
+  .topbar-actions { flex: 1; }
+  .topbar-actions > :first-child { margin-inline-end: auto; }
+  .filter-search, .filter-vessel, .filter-status { width: 100%; max-width: none; }
+  /* Five statuses don't fit one row: an even grid of three keeps the two rows lined up. */
+  .filter-status .ga-tgroup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bulkbar { border-radius: var(--radius-lg); padding: 12px; }
+  .bulkbar > span { flex-basis: 100%; }
+  .hero-pool { padding: 40px; }
 }

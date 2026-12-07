@@ -27,7 +27,7 @@ Dialog is a modal window for a short decision or a focused task, built on the na
 - `role`: `"dialog"` (default) or `"alertdialog"` for an urgent confirmation. An alertdialog ignores the backdrop unless `dismissible` is true, and its content describes it along with its description. Escape still asks to close it.
 - `size`: `"sm"` (360px), `"md"` (420px, default), `"lg"` (560px) or `"full"`, which fills the viewport inside a 16px safe margin and scrolls its content.
 - `width`: CSS width of the surface. Overrides `size`.
-- `surface`: `"liquid"` (default) or `"matte"`. Use matte for forms, lists or anything over two sentences.
+- `surface`: `"liquid"` (default) or `"matte"`. Use matte for forms, lists or anything over two sentences. On either surface, content taller than the screen scrolls between the title and the actions, so the actions stay in view.
 - `dismissible`: `false` stops a backdrop click from closing it. Default `true`, or `false` for an alertdialog. Only a press that starts and ends on the backdrop counts.
 - `alloy`: `"gallium"` or `"gilt"`. Default the provider's `alloy`.
 - `onClosed`: called after it has fully closed.

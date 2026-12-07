@@ -7,7 +7,7 @@ import * as React from 'react';
 import {
   Button, Toggle, Segmented, Slider, Pool, Glyph, Badge, TextField, Checkbox, RadioGroup, Progress, Spinner, Toast,
   Dialog, Menu, Tooltip, Popover, Select, Tabs, ToggleGroup, Accordion, Alert, Card, Textarea, Field, NumberInput,
-  Skeleton, Avatar, Breadcrumbs, Pagination, Stepper, supported
+  Skeleton, Avatar, Breadcrumbs, Pagination, Stepper, ScrollArea, supported
 } from '../src';
 
 export type Mode = 'webgl' | 'flat';
@@ -66,6 +66,7 @@ function Kit() {
       <Breadcrumbs items={[{ label: 'Home', href: '#' }, { label: 'Batches', href: '#' }, { label: 'Ga-11' }]} />
       <Pagination count={12} defaultPage={4} />
       <Stepper aria-label="Pour" steps={[{ label: 'Melt' }, { label: 'Pour' }, { label: 'Cool' }]} current={1} />
+      <ScrollArea aria-label="Log" type="always" style={{ height: 80 }}><p>Ga-11 poured</p></ScrollArea>
     </main>
   );
 }

@@ -55,6 +55,7 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - Labels on metal get a soft `liquid-halo` text-shadow, so a passing highlight never hides a letter.
 - `gilt` means on or selected, and only that. It fills the groove of an active Toggle. The bead shows the gold in its rim because it reflects the floor.
 - Status uses oxides: `patina` for success, `brass` for warning, `rust` for errors, each with a `*-wash` background. Patina is teal and rust is orange, so the pair does not rely on red against green. Always pair the colour with a word.
+- Charts are matte. Their series take `chart-1` to `chart-6` in order, never the oxides. The rules are in [`charts.md`](charts.md).
 - Focus is a solid 2px `focus` outline drawn in the DOM above the metal. Its offset comes from three tokens: `focus-offset` (3px) for a standalone control, `focus-offset-tight` (2px) for items packed in a row or inside a field box, and `focus-offset-metal` (4px) for Button and Stepper markers, whose rim and shadow extend past the box.
 
 ## The studio (env tokens)

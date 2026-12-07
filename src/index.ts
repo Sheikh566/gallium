@@ -24,6 +24,7 @@ export { Popover } from './components/Popover';
 export { Select } from './components/Select';
 export { Toaster, toast } from './components/Toaster';
 export { Tabs } from './components/Tabs';
+export { ScrollArea } from './components/ScrollArea';
 export { ToggleGroup } from './components/ToggleGroup';
 export { Accordion } from './components/Accordion';
 export { Drawer } from './components/Drawer';

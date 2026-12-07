@@ -70,11 +70,13 @@
 .ga-seg__opt:disabled { cursor: not-allowed; }
 
 /* ---------- Slider ---------- */
-.ga-slider { display: grid; gap: var(--space-2, 8px); width: 100%; max-width: 360px; font-family: var(--font-sans); color: var(--ink); }
+.ga-slider { display: grid; gap: var(--space-2, 8px); align-content: start; width: 100%; max-width: 360px; font-family: var(--font-sans); color: var(--ink); }
 .ga-slider__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3, 12px); }
 .ga-slider__label { font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
 .ga-slider__value { font: 500 13px/18px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .ga-slider__rail { position: relative; height: 28px; }
+/* With a label row, the groove centre lands 44px down: level with the middle of a field box beside it. */
+.ga-slider__head + .ga-slider__rail { margin-block-start: 4px; }
 .ga-slider__groove {
   position: absolute; left: 0; right: 0; top: 9px; height: 10px; border-radius: var(--radius-pill, 999px);
   background: var(--well); box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge);
@@ -111,7 +113,7 @@
 .ga-badge--rust { background: var(--rust-wash); color: var(--rust); box-shadow: none; }
 
 /* ---------- TextField (matte) ---------- */
-.ga-field { display: grid; gap: 6px; width: 100%; max-width: 360px; }
+.ga-field { display: grid; gap: 6px; align-content: start; width: 100%; max-width: 360px; }
 .ga-field__label { font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; color: var(--ink); }
 .ga-field__input {
   box-sizing: border-box; height: 44px; width: 100%; padding: 0 16px;
@@ -127,7 +129,9 @@
 .ga-field.is-error .ga-field__input { border-color: var(--rust); }
 .ga-field.is-error .ga-field__note { color: var(--rust); }
 .ga-field__req { color: var(--rust); }
-.ga-field.is-disabled .ga-field__input { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+/* A disabled field dims as one piece, label to note, like Checkbox, Radio and Toggle. */
+.ga-field.is-disabled { opacity: var(--opacity-disabled, 0.45); }
+.ga-field.is-disabled .ga-field__input { cursor: not-allowed; }
 .ga-field__input[readonly] { background: transparent; box-shadow: none; }
 /* prefix / suffix: the box draws the border, the input inside goes borderless */
 .ga-field__box {
@@ -175,7 +179,7 @@
 .ga-check__box.ga-flat.is-on { background: var(--env-zenith); }
 
 /* ---------- RadioGroup ---------- */
-.ga-radios { position: relative; display: grid; gap: 12px; justify-items: start; }
+.ga-radios { position: relative; display: grid; gap: 12px; align-content: start; justify-items: start; }
 .ga-radios--row { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 .ga-radios > .ga-metal { z-index: 1; }
 .ga-radio { display: inline-grid; grid-template-columns: 22px auto; column-gap: 10px; align-items: center; font: 500 15px/22px var(--font-sans); color: var(--ink); cursor: pointer; }
@@ -191,7 +195,7 @@
 .ga-radios.ga-flat .is-selected .ga-radio__well::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--ink); }
 
 /* ---------- Progress ---------- */
-.ga-progress { display: grid; gap: var(--space-2, 8px); width: 100%; max-width: 360px; color: var(--ink); }
+.ga-progress { display: grid; gap: var(--space-2, 8px); align-content: start; width: 100%; max-width: 360px; color: var(--ink); }
 .ga-progress__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3, 12px); }
 .ga-progress__label { font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
 .ga-progress__value { font: 500 13px/18px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
@@ -253,9 +257,19 @@
 .ga-dialog__surface--matte {
   padding: 28px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
   opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 180ms, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  max-height: calc(100vh - 92px); overflow: auto;
+  max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px);
+  display: flex; flex-direction: column; overflow: hidden;
 }
 .ga-dialog.is-open .ga-dialog__surface--matte { opacity: 1; transform: none; }
+/* Long content scrolls between the title and the actions, so the actions stay on screen; a hairline marks the top
+   edge once it has scrolled. The padding keeps room for the metal of controls at its edges. */
+.ga-dialog__surface--matte .ga-dialog__body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ga-dialog__surface--matte .ga-dialog__body > * { flex: none; }
+.ga-dialog__surface--matte .ga-dialog__content {
+  flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px;
+  border-top: 1px solid transparent; transition: border-color 160ms;
+}
+.ga-dialog__surface--matte .ga-dialog__content[data-scrolled] { border-top-color: var(--hairline); }
 .ga-dialog__body { position: relative; z-index: 1; display: grid; gap: var(--space-4, 16px); }
 .ga-dialog__title { margin: 0; font: 500 24px/30px var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
 .ga-dialog__content { font: 400 15px/22px var(--font-sans); }
@@ -267,7 +281,7 @@
 /* ---------- Menu ---------- */
 .ga-menu { position: relative; display: inline-block; }
 .ga-menu__panel {
-  position: fixed; z-index: 20; top: 0; left: 0; min-width: 220px; padding: 6px; box-sizing: border-box;
+  position: fixed; z-index: 20; top: 0; left: 0; min-width: 220px; padding: 6px; box-sizing: border-box; text-align: start;
   border-radius: 20px; background: var(--ground-raised); box-shadow: var(--shadow-panel);
 }
 .ga-menu__panel > .ga-metal { z-index: 0; }
@@ -618,6 +632,9 @@
 .ga-drawer__desc { margin: calc(-1 * var(--space-2, 8px)) 0 0; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
 .ga-drawer__content { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px; /* room for controls' metal bleed, as in Popover */ font: 400 15px/22px var(--font-sans); }
 .ga-drawer__content > :first-child { margin-top: 0; }
+/* The top border is always there (no shift when it shows) and turns to a hairline once the content scrolls. */
+.ga-drawer__content { border-top: 1px solid transparent; transition: border-color 160ms; }
+.ga-drawer__content[data-scrolled] { border-top-color: var(--hairline); }
 .ga-drawer__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3, 12px); padding-top: var(--space-2, 8px); }
 /* The gallium thread on the inner edge (side drawers) or the grab handle (top and bottom). Never transformed. */
 .ga-drawer__edge { position: absolute; z-index: 1; pointer-events: none; }
@@ -631,20 +648,61 @@
   .ga-drawer__close:hover { background: var(--wash); }
 }
 
+/* ---------- ScrollArea (native scrolling, Gallium bars) ---------- */
+.ga-scroll { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+/* position: relative, so absolutely placed children (an .sr-only caption, say) scroll with the content and stay inside it. */
+.ga-scroll__viewport {
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: inherit; outline: none;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.ga-scroll__viewport::-webkit-scrollbar { display: none; }
+.ga-scroll__viewport--vertical { overflow-x: hidden; }
+.ga-scroll__viewport--horizontal { overflow-y: hidden; }
+.ga-scroll__viewport:focus-visible { outline: 2px solid var(--focus); outline-offset: calc(-1 * var(--focus-offset-tight, 2px)); }
+.ga-scroll__content { min-width: 100%; }
+/* Sideways scrolling: the content may be wider than the area, while text inside still wraps to it. */
+.ga-scroll__viewport:not(.ga-scroll__viewport--vertical) > .ga-scroll__content { display: table; }
+.ga-scroll__bar { position: absolute; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ga-scroll__bar--y { inset-block: 2px; inset-inline-end: 1px; width: 10px; }
+.ga-scroll__bar--x { inset-inline: 2px; inset-block-end: 1px; height: 10px; }
+.ga-scroll--both .ga-scroll__bar--y { inset-block-end: 13px; }
+.ga-scroll--both .ga-scroll__bar--x { inset-inline-end: 13px; }
+.ga-scroll__bar[data-state="hidden"] { pointer-events: none; }
+.ga-scroll__thumb { position: absolute; top: 0; left: 0; border-radius: var(--radius-pill, 999px); cursor: default; }
+.ga-scroll__bar--y .ga-scroll__thumb { width: 100%; }
+.ga-scroll__bar--x .ga-scroll__thumb { height: 100%; }
+/* Flat fallback: a matte thumb that fades. With metal, the thumb is a clear drag target over the bead. */
+.ga-scroll__bar.ga-flat { transition: opacity 200ms; }
+.ga-scroll__bar.ga-flat[data-state="hidden"] { opacity: 0; }
+.ga-scroll__bar.ga-flat .ga-scroll__thumb { background: var(--env-zenith); box-shadow: inset 0 0 0 1px var(--edge); }
+.ga-scroll__bar--y.ga-flat .ga-scroll__thumb { left: 2px; width: 6px; }
+.ga-scroll__bar--x.ga-flat .ga-scroll__thumb { top: 2px; height: 6px; }
+@media (prefers-reduced-motion: reduce) { .ga-scroll__bar.ga-flat { transition: none; } }
+
 /* ---------- Alert ---------- */
 .ga-alert {
-  display: flex; align-items: flex-start; gap: var(--space-3, 12px); box-sizing: border-box; width: 100%;
-  padding-block: 14px; padding-inline: 16px 12px; border-radius: var(--radius-md, 14px);
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3, 12px); box-sizing: border-box; width: 100%;
+  position: relative; padding-block: 14px; padding-inline: 16px 12px; border-radius: var(--radius-md, 14px);
   background: var(--ground-raised); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--ink);
   font: 400 14px/20px var(--font-sans);
 }
 .ga-alert__bead { position: relative; flex: none; width: 10px; height: 10px; margin-top: 5px; }
-.ga-alert__body { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ga-alert__body { flex: 1 1 0; min-width: min(160px, 100%); display: grid; gap: 2px; }
 .ga-alert__title { font: 600 14px/20px var(--font-sans); }
 .ga-alert__desc > p { margin: 0; }
-.ga-alert__action { flex: none; align-self: center; }
+/* Narrower than 480px, the action takes a line of its own under the text, lined up with it (22px: the bead and the gap).
+   Each percentage here is of the alert's own width, so (480px - 100%) * 999 is hugely positive below 480px and
+   clamps to 0 above it. No container query: a size container drops its content from its intrinsic width, which
+   breaks an alert in a shrink-to-fit parent. */
+.ga-alert__action {
+  flex: 0 1 calc((480px - 100%) * 999); align-self: center;
+  margin-inline-start: clamp(0px, (480px - 100%) * 999, 22px);
+  margin-block-start: calc(-1 * clamp(0px, (480px - 100%) * 999, 4px));
+}
+.ga-alert--dismissible { padding-inline-end: 48px; }
+/* In the corner, out of the flow, so it stays level with the title when the action wraps. */
 .ga-alert__close {
-  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -4px; margin-inline: 0 -4px;
+  position: absolute; top: 10px; inset-inline-end: 8px; display: inline-grid; place-items: center; width: 28px; height: 28px;
   border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
 }
 .ga-alert__close:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset-tight, 2px); }
@@ -667,7 +725,8 @@
 }
 .ga-card__media { overflow: hidden; border-start-start-radius: calc(var(--radius-lg, 28px) - 1px); border-start-end-radius: calc(var(--radius-lg, 28px) - 1px); }
 .ga-card__media > img, .ga-card__media > video, .ga-card__media > svg { display: block; width: 100%; height: auto; }
-.ga-card__body { display: grid; gap: 6px; padding: 22px 24px; }
+/* minmax(0, 1fr): the content may shrink below its widest child (a wide table scrolls inside it instead). */
+.ga-card__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 22px 24px; }
 .ga-card__title { margin: 0; font: 600 17px/24px var(--font-sans); text-wrap: balance; }
 .ga-card__desc { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 .ga-card__content { margin-top: 6px; }
@@ -733,7 +792,7 @@ a.ga-btn:hover { color: var(--ink); }
 }
 .ga-slider__scale { position: relative; height: 16px; margin-top: -4px; font: 500 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .ga-slider__mark-label { position: absolute; top: 0; left: calc(11px + (100% - 22px) * var(--ga-m, 0)); transform: translateX(-50%); white-space: nowrap; }
-.ga-slider[data-disabled] .ga-slider__marks, .ga-slider[data-disabled] .ga-slider__scale { opacity: var(--opacity-disabled, 0.45); }
+.ga-slider[data-disabled] { opacity: var(--opacity-disabled, 0.45); }
 .ga-slider.is-invalid .ga-slider__groove { box-shadow: var(--shadow-well), inset 0 0 0 1px var(--rust); }
 
 /* Range: two overlapping inputs. Only their thumbs take the pointer, so each thumb can be grabbed. */
@@ -783,8 +842,7 @@ a.ga-btn:hover { color: var(--ink); }
 }
 .ga-number__step:active:not(:disabled) { background: var(--wash); }
 .ga-number__step:disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
-.ga-number.is-disabled .ga-field__box { opacity: var(--opacity-disabled, 0.45); }
-.ga-number.is-disabled .ga-field__box .ga-field__input { opacity: 1; }
+.ga-number.is-disabled .ga-number__step:disabled { opacity: 1; }
 .ga-number .ga-field__input[readonly] { background: transparent; }
 
 /* ---------- Skeleton (matte only) ---------- */

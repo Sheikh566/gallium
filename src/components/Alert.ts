@@ -25,7 +25,7 @@ export const Alert = R.forwardRef<HTMLDivElement, AlertProps>(function Alert(p, 
   const rest = omit(p, ['tone', 'title', 'children', 'action', 'onDismiss', 'className', 'role']);
   return h('div', Object.assign(rest, {
     ref, role: p.role || (URGENT[tone] ? 'alert' : 'status'), 'data-tone': tone,
-    className: cx('ga-alert', 'ga-alert--' + tone, p.className)
+    className: cx('ga-alert', 'ga-alert--' + tone, p.onDismiss && 'ga-alert--dismissible', p.className)
   }),
     h('span', { ref: host, className: cx('ga-alert__bead', !live && 'ga-flat'), 'aria-hidden': true }, metalCanvas(cvs)),
     h('div', { className: 'ga-alert__body' },

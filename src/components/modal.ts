@@ -100,6 +100,9 @@ export function useModalShell(p: ModalProps & { role?: string }, fref: React.Ref
     const r = returnTo.current; returnTo.current = null;
     const a = document.activeElement;
     if (r && r.isConnected && (!a || a === document.body || (d && d.contains(a)))) r.focus();
+    // The opener is gone (a bulk bar that unmounted, say): focus must not stay on a button in the closed dialog,
+    // so onClosed sees it on the body and can move it somewhere sensible.
+    else if (a && d && d.contains(a)) (a as HTMLElement).blur();
     pr.current.onClosed && pr.current.onClosed();
   }
 

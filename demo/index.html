@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gallium</title>
-<meta name="description" content="Gallium: 33 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
+<meta name="description" content="Gallium: 34 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gallium">
 <meta property="og:title" content="Gallium: liquid-metal React components">
-<meta property="og:description" content="33 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
+<meta property="og:description" content="34 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
 <meta property="og:url" content="https://sheikh566.github.io/gallium/">
 <meta property="og:image" content="https://sheikh566.github.io/gallium/demo/og.png">
 <meta property="og:image:width" content="1200">
@@ -70,6 +70,10 @@
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
+  .card.span2 { grid-column: span 2; }
+  .log { list-style: none; margin: 0; padding: 0 18px 0 0; display: grid; gap: 8px; text-align: start; }
+  .log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font: 400 13px/18px var(--font-sans); }
+  .log time { font-family: var(--font-mono); color: var(--ink-muted); }
   .card > .name { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; }
   .card > .name span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0; text-align: right; }
   /* Every stage is the same height and centers its specimen, so cards in a row read as a set. */
@@ -108,6 +112,7 @@
 
   @media (max-width: 1040px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card.span2, .card.full2 { grid-column: 1 / -1; }
   }
   @media (max-width: 900px) {
     .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 48px; }
@@ -156,7 +161,7 @@
     <div>
       <p class="eyebrow">React 18 · WebGL2</p>
       <h1>Liquid metal, rendered.</h1>
-      <p class="lead">33 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
+      <p class="lead">34 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
       <div id="hero-cta" class="ga-row"></div>
       <p class="hint">npm i @sheikh566/gallium</p>
     </div>
@@ -171,7 +176,7 @@
     <div class="grid" id="g-inputs"></div>
     <h3 class="group">Overlays and feedback <span>12</span></h3>
     <div class="grid" id="g-feedback"></div>
-    <h3 class="group">Layout and navigation <span>7</span></h3>
+    <h3 class="group">Layout and navigation <span>8</span></h3>
     <div class="grid" id="g-layout"></div>
   </div>
 </section>
@@ -267,7 +272,7 @@ import '@sheikh566/gallium/gallium.css';
     h('div', { className: 'art-knot' }, h(M.Glyph, { shape: 'knot', size: 128, seed: 12 })),
     h('div', { className: 'art-drop' }, h(M.Glyph, { shape: 'drop', size: 84, rotate: -0.5 }))));
 
-  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') }, h('h4', { className: 'name' }, p.name, p.meta ? h('span', null, p.meta) : null), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
+  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') + (p.cls ? ' ' + p.cls : '') }, h('h4', { className: 'name' }, p.name, p.meta ? h('span', null, p.meta) : null), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
   var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
   function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
@@ -350,14 +355,14 @@ import '@sheikh566/gallium/gallium.css';
           h('div', { className: 'ga-row' },
             h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { toast[1](!toast[0]); } }, toast[0] ? 'Hide toast' : 'Show toast'),
             h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () { M.toast.promise(wait(1800), { loading: 'Saving batch', success: 'Batch saved', error: 'Save failed' }); } }, 'Save batch')))),
-      h(Spec, { name: 'Alert', meta: 'warning · error' },
+      h(Spec, { name: 'Alert', meta: 'warning · error', wide: true },
         h('div', { className: 'fill col' },
           h(M.Alert, { tone: 'warning', title: 'Cooling' }, 'Wait two minutes before sealing.'),
           h(M.Alert, { tone: 'error', title: 'Pour failed', action: h(M.Button, { variant: 'quiet', size: 'sm' }, 'Retry') }, 'The crucible is cold.'))),
+      h(Spec, { name: 'Spinner', cls: 'span2' },
+        h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
       h(Spec, { name: 'Progress', meta: 'determinate · indeterminate' },
         h('div', { className: 'fill col', style: { gap: 18 } }, h(M.Progress, { label: 'Filling vessel', value: pv[0] }), h(M.Progress, { label: 'Settling' }))),
-      h(Spec, { name: 'Spinner' },
-        h(M.Spinner, null), h(M.Spinner, { size: 56 }), h(M.Spinner, { alloy: 'gilt' })),
       h(Spec, { name: 'Skeleton' },
         h('div', { className: 'skel' }, h(M.Skeleton, { variant: 'circle', width: 48 }), h(M.Skeleton, { lines: 3 }))),
       h(Spec, { name: 'Badge', stageClass: 'badges' },
@@ -396,7 +401,15 @@ import '@sheikh566/gallium/gallium.css';
         h('div', { className: 'fill col', style: { gap: 18 } },
           h(M.Stepper, { 'aria-label': 'Pour', current: step[0], onStepClick: step[1], steps: [{ label: 'Melt' }, { label: 'Pour' }, { label: 'Cool' }, { label: 'Seal' }] }),
           h(M.Button, { size: 'sm', variant: 'quiet', style: { justifySelf: 'center' }, onClick: function () { step[1](step[0] >= 4 ? 0 : step[0] + 1); } }, step[0] >= 4 ? 'Start over' : 'Next step'))),
-      h(Spec, { name: 'Pool', wide: true, stage: { padding: '20px 0 24px', gap: '40px 48px' } },
+      h(Spec, { name: 'ScrollArea', cls: 'full2' },
+        h(M.ScrollArea, { 'aria-label': 'Pour log', type: 'auto', className: 'fill', style: { height: 224 } },
+          h('ol', { className: 'log' }, [
+            ['14:32', 'Pour started, Ga-2026-46'], ['14:18', 'Ladle 4 above range'], ['13:55', 'Assay passed, 99.993%'], ['13:20', 'Ga-2026-42 sealed'],
+            ['12:47', 'Ga-2026-39 discarded'], ['12:31', 'Sample sent to assay'], ['12:00', 'Pour started, Ga-2026-41'], ['11:58', 'Mould line sensor lost'],
+            ['11:40', 'Ga-2026-40 held'], ['10:15', 'Crucible 2 refilled, 12 kg'], ['09:30', 'Pour started, Ga-2026-38'],
+            ['08:05', 'Ladle 3 back in range'], ['07:20', 'Ga-2026-36 sealed'], ['06:00', 'Shift B started']
+          ].map(function (r) { return h('li', { key: r[0] }, h('time', null, r[0]), h('span', null, r[1])); })))),
+      h(Spec, { name: 'Pool', cls: 'span2', stage: { padding: '20px 0 24px', gap: '40px 48px' } },
         h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
