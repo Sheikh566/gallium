@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-07
 
 - New tokens `--chart-1` to `--chart-6` in `tokens.css` and `tokens.json`: six series colours for charts drawn beside Gallium, in an order checked for colour-blind readers in both themes. A new guide, `docs/charts.md`, covers them with axes, labels and table views.
 - New `ScrollArea`: native scrolling with Gallium scrollbars. Each bar is a bead that follows the scroll on the lead and trail springs, stretches when the scroll is fast, and can be dragged; a press on the groove pages. `type` sets when the bars show (`hover`, `scroll`, `auto`, `always`), and `scrollbars` picks the axes.
