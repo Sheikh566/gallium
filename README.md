@@ -2,9 +2,12 @@
 
 [![npm](https://img.shields.io/npm/v/@sheikh566/gallium?color=8a8f98)](https://www.npmjs.com/package/@sheikh566/gallium)
 [![license](https://img.shields.io/npm/l/@sheikh566/gallium?color=8a8f98)](LICENSE)
+[![CI](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml/badge.svg)](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml)
 [![minzipped size](https://img.shields.io/bundlephobia/minzip/@sheikh566/gallium?color=8a8f98)](https://bundlephobia.com/package/@sheikh566/gallium)
 
 **[Live demo →](https://sheikh566.github.io/gallium/)**
+
+[![Gallium components reacting to the pointer: the reflected room turns, a segmented bead runs between options, toggles switch and a slider thumb is dragged](demo/hero.gif)](https://sheikh566.github.io/gallium/)
 
 **Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 33 components. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.
 
@@ -176,6 +179,30 @@ Metal needs WebGL2, which current Chrome, Edge, Firefox and Safari support. With
 
 `supported`, `setRoomTracking` and `refreshTheme` are named exports of the module and properties of `window.Gallium`.
 
+## Performance
+
+- **Download.** The ES module is about 41 KB minified and gzipped, plus `@floating-ui/dom` (about 6 KB) and `gallium.css` (about 12 KB). React is a peer dependency.
+- **One GPU context.** Every metal surface on the page shares one WebGL2 context, so 50 buttons still use a single context.
+- **Idle is free.** Frames run only while something on screen moves. A still page draws nothing.
+- **Scaled to fit.** Surfaces that are off screen are skipped, each surface is capped at about 1.8 megapixels, and the context asks for the low-power GPU.
+- **Your controls.** `setRoomTracking(false)` stops the reflected room following the pointer on metal-heavy pages. `prefers-reduced-motion` holds the room still too.
+
+## When to use Gallium
+
+Gallium is a good fit when the interface is part of the brand:
+
+- landing pages, launch pages and product heroes
+- settings panels, control surfaces and dashboards with a handful of controls
+- creative tools, music and hardware apps, and anything that should feel physical
+
+Pick a plain component library instead when:
+
+- a screen has hundreds of controls, such as a dense data-entry form or a spreadsheet
+- most of your users are on low-end phones, where any WebGL costs battery
+- you need components Gallium doesn't have yet (see [Status](#status))
+
+You can mix them: use Gallium for the few controls people should notice, and plain components for the rest. The [brand book](docs/brand-book.md) calls this *limited metal*: a page that is mostly metal stops looking like metal.
+
 ## How it works
 
 One offscreen WebGL2 context renders every metal surface and copies each region into the component's own canvas. Frames run only while something on screen moves. Each pixel goes through five steps:
@@ -233,6 +260,10 @@ Not yet supported:
 - full right-to-left support (new components use logical CSS properties, but not every older one has been checked)
 
 A toast's buttons can't be pressed while a modal Dialog or Drawer is open. The toast shows above the modal, but the browser makes everything outside the modal inert.
+
+## Contributing
+
+Bug reports, component requests and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers what to include and how to run the tests.
 
 ## License
 

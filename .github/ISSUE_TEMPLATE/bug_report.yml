@@ -1,0 +1,64 @@
+name: Bug report
+description: Something looks wrong, moves wrong or doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. The metal is drawn on the GPU, so the browser and device details below help most.
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      placeholder: Slider
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw. Screenshots or a short recording help a lot.
+    validations:
+      required: true
+  - type: input
+    id: repro
+    attributes:
+      label: Reproduction link
+      description: A CodeSandbox or StackBlitz, if you have one.
+  - type: input
+    id: version
+    attributes:
+      label: Gallium version
+      placeholder: 0.3.1
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Safari 26.1, macOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: Optional. Chrome shows it at chrome://gpu.
+  - type: dropdown
+    id: supported
+    attributes:
+      label: What does Gallium.supported() return?
+      description: Run it in the console of the demo page.
+      options:
+        - "true (metal renders)"
+        - "false (flat fallback)"
+        - I didn't check
+    validations:
+      required: true
+  - type: checkboxes
+    id: settings
+    attributes:
+      label: Settings
+      options:
+        - label: prefers-reduced-motion is on
+        - label: Dark theme
+        - label: Right-to-left page

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Live demo
+    url: https://sheikh566.github.io/gallium/
+    about: Try every component, in both themes.
+  - name: Component guides
+    url: https://github.com/Sheikh566/gallium/tree/main/docs/components
+    about: Props, keyboard use and examples for each component.

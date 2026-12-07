@@ -1,0 +1,31 @@
+name: Component or feature request
+description: Ask for a new component, or a new option on an existing one.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Check the Status section of the README first. It lists what is already planned.
+  - type: input
+    id: name
+    attributes:
+      label: Component or feature
+      placeholder: Combobox
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What people will do with it
+      description: The screen or task you need it for.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Versions you like
+      description: Links to the same component in other libraries (Radix, React Aria, MUI, Mantine and others), and what you like about each.
+  - type: textarea
+    id: metal
+    attributes:
+      label: How the metal could behave
+      description: Optional. How should it stretch, bead, merge or ripple?

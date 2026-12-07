@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A liquid-metal drop: a dark rim, a bright sky reflection on top and a floor bounce below. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f6f8"/>
+      <stop offset="0.38" stop-color="#9aa1aa"/>
+      <stop offset="0.55" stop-color="#2b2f35"/>
+      <stop offset="0.82" stop-color="#6d737b"/>
+      <stop offset="1" stop-color="#c9ced4"/>
+    </linearGradient>
+    <radialGradient id="glint" cx="0.38" cy="0.3" r="0.32">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 4C32 4 12 28 12 41a20 20 0 0 0 40 0C52 28 32 4 32 4Z" fill="url(#body)" stroke="#1a1d21" stroke-width="2.5"/>
+  <ellipse cx="25" cy="34" rx="6" ry="9" fill="url(#glint)"/>
+</svg>
