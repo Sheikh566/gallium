@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { E, init, wake, add, remove, onStatus } from './engine';
+import { E, init, wake, touch, settle, add, remove, onStatus } from './engine';
 import { RM, onMotionChange } from './motion';
 import { readSprings } from './spring';
 import type { Item, Model } from './types';
@@ -29,15 +29,17 @@ export function useMetal(
   const item = R.useRef<Item | null>(null);
   const bind = (host: HTMLElement, canvas: HTMLCanvasElement) => {
     const it: Item = { host, canvas, model, roomTracking: track.current };
-    model.wake = (rf) => { if (rf) it.floor = null; it.dirty = true; wake(); };
+    model.wake = (rf) => { touch(it, rf); };
     add(it);
     item.current = it;
     return it;
   };
+  const wasFlat = R.useRef(false);
   R.useEffect(() => {
-    if (isFlat) return;
+    if (isFlat) { wasFlat.current = true; return; }
     if (!init() && !E.lost) { setLive(false); return; }
     setLive(!!E.ok);
+    if (wasFlat.current) { wasFlat.current = false; settle(model); }
     const host = hostRef.current, canvas = canvasRef.current;
     if (host && canvas) bind(host, canvas);
     const off = onStatus(() => { setLive(!!E.ok); });

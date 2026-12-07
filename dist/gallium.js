@@ -264,7 +264,8 @@ var Gallium = (() => {
     " dOut=d;float depth=max(-d,0.0);float hgt;float x;",
     " if(s.z<0.0){hgt=s.y*sqrt(depth*(-s.z));x=min(depth/10.0,1.0);}",
     " else{float w=max(s.z,0.5);x=min(depth/w,1.0);hgt=sqrt(max(1.0-(1.0-x)*(1.0-x),0.0))*w*s.y;}",
-    " float lump=s.w*x*(1.0-x);if(lump>0.0)hgt+=lump*abs(s.z)*4.0*(vnoise(p*0.07+uMisc.y*3.1)-0.5);",
+    " float g=max(-s.z/80.0,1.0);float xl=g>1.0?min(depth/(10.0*g),1.0):x;",
+    " float l0=xl*(1.0-xl);float lump=s.w*mix(l0,4.0*l0*l0,clamp(g-1.0,0.0,1.0));if(lump>0.0)hgt+=lump*abs(s.z)*4.0*(vnoise(p*0.07/g+uMisc.y*3.1)-0.5);",
     " if(uMisc.z>0.0){vec2 c=p-uCtr;float mh=0.45*max(abs(s.z),1.0)*max(s.y,0.05);hgt-=x*mh*tanh(uMisc.z*dot(c,c)/mh);}",
     " for(int j=0;j<6;j++){vec4 Q=uR[j];if(Q.w<=0.0)continue;float r=length(p-Q.xy);float t=Q.z;float f=t*240.0;",
     "  hgt+=Q.w*x*exp(-t*3.2)*(exp(-pow((r-f)/16.0,2.0))*cos((r-f)*0.38)-1.4*exp(-t*9.0)*exp(-r*r/260.0));}",
@@ -562,13 +563,23 @@ var Gallium = (() => {
     E.io = new IntersectionObserver((ents) => {
       ents.forEach((en) => {
         const it = en.target.__gaItem;
-        if (it) {
-          it.visible = en.isIntersecting;
-          if (it.visible) {
-            it.dirty = true;
+        if (!it) return;
+        it.visible = en.isIntersecting;
+        const asked = it.probing;
+        it.probing = false;
+        if (!it.visible) {
+          if (asked) {
+            it.behind = true;
             wake();
           }
+          return;
         }
+        if (it.behind) {
+          settle(it.model);
+          it.behind = false;
+        }
+        it.dirty = true;
+        wake();
       });
     });
     E.ro = new ResizeObserver((ents) => {
@@ -592,16 +603,45 @@ var Gallium = (() => {
   function wake() {
     if (!E.raf && E.ok) E.raf = requestAnimationFrame(frame);
   }
+  function touch(it, refloor) {
+    if (refloor) it.floor = null;
+    it.dirty = true;
+    if (!it.visible) confirmHidden(it);
+    wake();
+  }
+  function confirmHidden(it) {
+    it.behind = false;
+    if (it.probing) return;
+    it.probing = true;
+    E.io.unobserve(it.host);
+    E.io.observe(it.host);
+  }
+  var SETTLE_STEPS = 240;
+  function settle(model) {
+    if (!model.step) return;
+    const now = performance.now();
+    for (let i = 0; i < SETTLE_STEPS && model.step(1 / 60, now); i++) ;
+  }
+  var HIDDEN_DRAWS_PER_FRAME = 4;
   function frame(now) {
     E.raf = 0;
     const dt = E.last ? Math.min(0.05, (now - E.last) / 1e3) : 1 / 60;
     E.last = now;
     let room = E.yaw.step(dt);
     room = E.pitch.step(dt) || room;
-    let any = room;
+    let any = room, spare = HIDDEN_DRAWS_PER_FRAME;
     for (let i = 0; i < E.items.length; i++) {
       const it = E.items[i];
-      if (!it.visible && !(it.model.pending && it.model.pending())) continue;
+      if (!it.visible && !(it.model.pending && it.model.pending())) {
+        if (!it.behind) continue;
+        if (spare > 0) {
+          spare--;
+          settle(it.model);
+          draw(it, now);
+          it.behind = false;
+        } else any = true;
+        continue;
+      }
       const act = it.model.step ? it.model.step(dt, now) : false;
       if (it.visible && (act || it.dirty || room && it.roomTracking !== false)) {
         draw(it, now);
@@ -726,6 +766,7 @@ var Gallium = (() => {
     E.io.unobserve(it.host);
     E.ro.unobserve(it.host);
     delete it.host.__gaItem;
+    if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
     it.host.removeAttribute("data-ga-painted");
   }
   function supported() {
@@ -887,21 +928,27 @@ var Gallium = (() => {
     const bind = (host, canvas) => {
       const it = { host, canvas, model, roomTracking: track.current };
       model.wake = (rf) => {
-        if (rf) it.floor = null;
-        it.dirty = true;
-        wake();
+        touch(it, rf);
       };
       add(it);
       item.current = it;
       return it;
     };
+    const wasFlat = R3.useRef(false);
     R3.useEffect(() => {
-      if (isFlat) return;
+      if (isFlat) {
+        wasFlat.current = true;
+        return;
+      }
       if (!init() && !E.lost) {
         setLive(false);
         return;
       }
       setLive(!!E.ok);
+      if (wasFlat.current) {
+        wasFlat.current = false;
+        settle(model);
+      }
       const host = hostRef.current, canvas = canvasRef.current;
       if (host && canvas) bind(host, canvas);
       const off = onStatus(() => {
@@ -7257,7 +7304,7 @@ var Gallium = (() => {
     function round2(v) {
       return parseFloat(v.toFixed(Math.min(20, places + 2)));
     }
-    function settle(text) {
+    function settle2(text) {
       if (!text.trim()) return null;
       const n = parseNumber(text, p.locale, p.format);
       return isNaN(n) ? value : clamp2(n);
@@ -7269,7 +7316,7 @@ var Gallium = (() => {
       p.onChange && p.onChange(v);
     }
     function current() {
-      return draft === null ? value : settle(draft);
+      return draft === null ? value : settle2(draft);
     }
     function stepBy(d) {
       if (locked) return;
@@ -7301,7 +7348,7 @@ var Gallium = (() => {
           to = max2;
           break;
         case "Enter":
-          if (draft !== null && !malformed) commit(settle(draft));
+          if (draft !== null && !malformed) commit(settle2(draft));
           return;
         default:
           return;
@@ -7383,7 +7430,7 @@ var Gallium = (() => {
       },
       onKeyDown: chain(onKey, p.onKeyDown),
       onBlur: chain(() => {
-        if (draft !== null) commit(settle(draft));
+        if (draft !== null) commit(settle2(draft));
       }, p.onBlur)
     }));
     return h(

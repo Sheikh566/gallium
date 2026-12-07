@@ -36,6 +36,8 @@ export interface Item {
   model: Model;
   visible?: boolean;
   dirty?: boolean;
+  behind?: boolean;
+  probing?: boolean;
   empty?: boolean;
   floor?: number[] | null;
   ctx?: CanvasRenderingContext2D | null;

@@ -2,7 +2,7 @@ import { RM, onMotionChange } from './motion';
 import { Spring, ROOM, readSprings } from './spring';
 import { VS, FS } from './shaders';
 import { parseColor, lin, luma, floorColor } from './color';
-import type { Item } from './types';
+import type { Item, Model } from './types';
 
 export interface Theme {
   zen: number[]; wall: number[]; key: number[]; win: number[]; shade: number[];
@@ -147,7 +147,15 @@ function setupGlobal(): void {
     } catch (e) {}
   })();
   E.io = new IntersectionObserver((ents) => {
-    ents.forEach((en) => { const it = (en.target as Item['host']).__gaItem; if (it) { it.visible = en.isIntersecting; if (it.visible) { it.dirty = true; wake(); } } });
+    ents.forEach((en) => {
+      const it = (en.target as Item['host']).__gaItem; if (!it) return;
+      it.visible = en.isIntersecting;
+      const asked = it.probing;
+      it.probing = false;
+      if (!it.visible) { if (asked) { it.behind = true; wake(); } return; }
+      if (it.behind) { settle(it.model); it.behind = false; }
+      it.dirty = true; wake();
+    });
   });
   E.ro = new ResizeObserver((ents) => {
     ents.forEach((en) => {
@@ -165,15 +173,44 @@ export function wake(): void {
   if (!E.raf && E.ok) E.raf = requestAnimationFrame(frame);
 }
 
+export function touch(it: Item, refloor?: boolean): void {
+  if (refloor) it.floor = null;
+  it.dirty = true;
+  if (!it.visible) confirmHidden(it);
+  wake();
+}
+
+function confirmHidden(it: Item): void {
+  it.behind = false;
+  if (it.probing) return;
+  it.probing = true;
+  E.io!.unobserve(it.host); E.io!.observe(it.host);
+}
+
+const SETTLE_STEPS = 240;
+
+export function settle(model: Model): void {
+  if (!model.step) return;
+  const now = performance.now();
+  for (let i = 0; i < SETTLE_STEPS && model.step(1 / 60, now); i++);
+}
+
+const HIDDEN_DRAWS_PER_FRAME = 4;
+
 function frame(now: number): void {
   E.raf = 0;
   const dt = E.last ? Math.min(0.05, (now - E.last) / 1000) : 1 / 60;
   E.last = now;
   let room = E.yaw.step(dt); room = E.pitch.step(dt) || room;
-  let any = room;
+  let any = room, spare = HIDDEN_DRAWS_PER_FRAME;
   for (let i = 0; i < E.items.length; i++) {
     const it = E.items[i];
-    if (!it.visible && !(it.model.pending && it.model.pending())) continue;
+    if (!it.visible && !(it.model.pending && it.model.pending())) {
+      if (!it.behind) continue;
+      if (spare > 0) { spare--; settle(it.model); draw(it, now); it.behind = false; }
+      else any = true;
+      continue;
+    }
     const act = it.model.step ? it.model.step(dt, now) : false;
     if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { draw(it, now); it.dirty = false; }
     any = any || act;
@@ -254,6 +291,7 @@ export function add(it: Item): void {
 export function remove(it: Item): void {
   const i = E.items.indexOf(it); if (i >= 0) E.items.splice(i, 1);
   E.io!.unobserve(it.host); E.ro!.unobserve(it.host); delete it.host.__gaItem;
+  if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
   it.host.removeAttribute('data-ga-painted');
 }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Fixes
+- A metal surface that changes while it is off screen no longer shows its old picture when it comes back, and no longer plays the missed animation late. Before, a `Segmented` whose value changed while it was scrolled out of view kept its bead on the old option, then slid it across once you scrolled back. The renderer now asks the browser whether the surface really is hidden, brings its springs to rest and redraws it once, at most four hidden surfaces a frame. A surface that is opening, such as a `Dialog`, still animates as before.
+- Switching a region from `mode="flat"` to metal no longer shows the picture from before it went flat for a frame or two. A value that changed while flat is drawn at rest on the first metal frame.
+- Large `blob`, `ring` and `knot` glyphs no longer have speckles along the rim. The rim wobble kept a fixed 10px band and wavelength while its height grew with `size`, so above about 200px it turned into noise. The band and wavelength now grow with the glyph. Blobs up to 133px, rings up to 266px and knots up to 222px render as before.
+
 ## 0.6.0 - 2026-12-08
 
 Adds the parts dashboards need, makes flat mode first-class and splits the package so an app pays only for what it imports. The work came out of design and code reviews by Codex and Claude.
