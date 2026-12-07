@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gallium</title>
-<meta name="description" content="Gallium: 34 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
+<meta name="description" content="Gallium: 35 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gallium">
 <meta property="og:title" content="Gallium: liquid-metal React components">
-<meta property="og:description" content="34 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
+<meta property="og:description" content="35 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
 <meta property="og:url" content="https://sheikh566.github.io/gallium/">
 <meta property="og:image" content="https://sheikh566.github.io/gallium/demo/og.png">
 <meta property="og:image:width" content="1200">
@@ -71,6 +71,10 @@
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
   .card.span2 { grid-column: span 2; }
+  .stage.navs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; justify-items: stretch; }
+  .nav-rows { display: grid; gap: 24px; min-width: 0; }
+  .nav-bar { max-width: 400px; padding: 8px; border-radius: 22px; border: 1px solid var(--hairline); }
+  @container (max-width: 560px) { .stage.navs { grid-template-columns: minmax(0, 1fr); } }
   .log { list-style: none; margin: 0; padding: 0 18px 0 0; display: grid; gap: 8px; text-align: start; }
   .log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font: 400 13px/18px var(--font-sans); }
   .log time { font-family: var(--font-mono); color: var(--ink-muted); }
@@ -161,7 +165,7 @@
     <div>
       <p class="eyebrow">React 18 · WebGL2</p>
       <h1>Liquid metal, rendered.</h1>
-      <p class="lead">34 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
+      <p class="lead">35 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
       <div id="hero-cta" class="ga-row"></div>
       <p class="hint">npm i @sheikh566/gallium</p>
     </div>
@@ -176,7 +180,7 @@
     <div class="grid" id="g-inputs"></div>
     <h3 class="group">Overlays and feedback <span>12</span></h3>
     <div class="grid" id="g-feedback"></div>
-    <h3 class="group">Layout and navigation <span>8</span></h3>
+    <h3 class="group">Layout and navigation <span>9</span></h3>
     <div class="grid" id="g-layout"></div>
   </div>
 </section>
@@ -192,7 +196,7 @@
 <section id="use">
   <div class="wrap">
     <h2>Install</h2>
-    <p class="sub">From npm, or as a script tag next to React 18 with no build step. Types are included.</p>
+    <p class="sub">From npm, or as a script tag next to React 18 with no build step. Types are included. Designers can start from the <a href="https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components">Figma file</a>.</p>
     <div class="use">
       <div class="code"><div class="code-head"><span class="label">app.jsx</span><span class="copy" data-copy="c1"></span></div><pre id="c1">// npm install @sheikh566/gallium
 import { Pool, Button, Toggle } from '@sheikh566/gallium';
@@ -235,7 +239,7 @@ import '@sheikh566/gallium/gallium.css';
 </section>
 
 <div id="toaster"></div>
-<footer><div class="wrap"><span>Gallium · MIT License</span><a href="https://github.com/Sheikh566/gallium">GitHub</a></div></footer>
+<footer><div class="wrap"><span>Gallium · MIT License</span><span><a href="https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components">Figma</a> · <a href="https://github.com/Sheikh566/gallium">GitHub</a></span></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -413,7 +417,27 @@ import '@sheikh566/gallium/gallium.css';
         h(M.Pool, { droplets: 3, seed: 9, style: { width: 'min(300px, 100%)' } }, h('div', { className: 'text-label' }, 'Vessel 3 of 8'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg'), h('div', { className: 'text-data' }, 'poured 06:00')),
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
-  mount('g-layout', h(Layout));
+  // Small outline icons for the NavList card, 20px in ink.
+  function icon(d) { return h('svg', { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: d })); }
+  var navIcons = {
+    overview: icon('M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z'),
+    batches: icon('M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4'),
+    vessels: icon('M7 2h6M8 2v6l-5 9h14l-5-9V2'),
+    settings: icon('M3 5h14M3 10h14M3 15h14M7 3v4M13 8v4M9 13v4')
+  };
+  function Navigation() {
+    var cur = React.useState('batches');
+    var items = [['overview', 'Overview'], ['batches', 'Batches', 13], ['vessels', 'Vessels'], ['settings', 'Settings']].map(function (r) {
+      return { value: r[0], label: r[1], href: '#' + r[0], icon: navIcons[r[0]], count: r[2], countLabel: r[2] ? 'active' : undefined,
+        onClick: function (e) { e.preventDefault(); cur[1](r[0]); } };
+    });
+    return h(Spec, { name: 'NavList', meta: 'sidebar · row · tab bar', wide: true, stageClass: 'navs' },
+      h('div', { className: 'nav-side' }, h(M.NavList, { 'aria-label': 'Sidebar example', items: items, value: cur[0] })),
+      h('div', { className: 'nav-rows' },
+        h(M.NavList, { 'aria-label': 'Row example', orientation: 'horizontal', items: items, value: cur[0] }),
+        h('div', { className: 'nav-bar' }, h(M.NavList, { 'aria-label': 'Tab bar example', orientation: 'horizontal', layout: 'stacked', items: items, value: cur[0] }))));
+  }
+  mount('g-layout', h(React.Fragment, null, h(Layout), h(Navigation)));
 
   function code(t) { return h('code', null, t); }
   mount('notes', h(M.Accordion, { headingLevel: 3, type: 'multiple', items: [

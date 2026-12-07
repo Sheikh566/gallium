@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `NavList`: the main navigation of an app, as a sidebar, a drawer or a tab bar. Items are native links (or buttons) with `aria-current="page"` on the current page, an icon and a count. The current item is a matte well, and a thread of gallium lies in it and runs to the next current item on the lead and trail springs. `renderLink` takes your router's link component. A new guide, `docs/app-shell.md`, lays out a sidebar, top bar and phone layout around it.
+
 ## 0.4.0 - 2026-12-07
 
 - New tokens `--chart-1` to `--chart-6` in `tokens.css` and `tokens.json`: six series colours for charts drawn beside Gallium, in an order checked for colour-blind readers in both themes. A new guide, `docs/charts.md`, covers them with axes, labels and table views.

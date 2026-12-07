@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GalliumProvider,
   Toaster,
@@ -10,6 +10,7 @@ import {
   Popover,
   Button,
   Badge,
+  NavList,
   toast
 } from '@sheikh566/gallium';
 import { batches } from './data';
@@ -24,7 +25,7 @@ type Theme = 'auto' | 'light' | 'dark';
 
 const activeBatches = batches.filter((b) => b.status === 'pouring' || b.status === 'cooling').length;
 
-const nav: { id: View; label: string; icon: ReactElement; count?: number; countLabel?: string }[] = [
+const nav: { id: View; label: string; icon: JSX.Element; count?: number; countLabel?: string }[] = [
   { id: 'overview', label: 'Overview', icon: <IconGrid /> },
   { id: 'batches', label: 'Batches', icon: <IconLayers />, count: activeBatches, countLabel: 'active' },
   { id: 'vessels', label: 'Vessels', icon: <IconFlask /> },
@@ -56,6 +57,18 @@ function readTheme(): Theme {
   }
 }
 
+/** True while the media query matches. */
+function useMedia(q: string) {
+  const [on, setOn] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, [q]);
+  return on;
+}
+
 // Navigation goes through the hash, so Back and Forward step through the views.
 function go(v: View) {
   if (location.hash !== `#${v}`) location.hash = v;
@@ -63,6 +76,8 @@ function go(v: View) {
 
 export function App() {
   const [view, setView] = useState<View>(() => parseView(location.hash));
+  const narrow = useMedia('(max-width: 900px)');
+  const phone = useMedia('(max-width: 680px)');
   const [theme, setTheme] = useState<Theme>(readTheme);
   const main = useRef<HTMLElement>(null);
   const firstView = useRef(true);
@@ -116,25 +131,15 @@ export function App() {
               <span className="brand-sub text-caption">Line 2 · Rotterdam</span>
             </span>
           </a>
-          <nav className="nav" aria-label="Primary">
-            {nav.map((n) => (
-              <a
-                key={n.id}
-                href={`#${n.id}`}
-                className="nav-item"
-                aria-current={view === n.id ? 'page' : undefined}
-              >
-                {n.icon}
-                <span>{n.label}</span>
-                {n.count != null && (
-                  <span className="nav-count text-data">
-                    {n.count}
-                    <span className="sr-only"> {n.countLabel}</span>
-                  </span>
-                )}
-              </a>
-            ))}
-          </nav>
+          {/* A column in the sidebar, a row in the top band on tablets, and a tab bar along the bottom on phones. */}
+          <NavList
+            aria-label="Main"
+            className="side-nav"
+            value={view}
+            orientation={narrow ? 'horizontal' : 'vertical'}
+            layout={phone ? 'stacked' : 'inline'}
+            items={nav.map((n) => ({ value: n.id, label: n.label, href: `#${n.id}`, icon: n.icon, count: n.count, countLabel: n.countLabel }))}
+          />
           <div className="sidebar-foot">
             <div className="shift-card">
               <div className="text-label">Shift B</div>

@@ -38,6 +38,7 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 - [Progress](docs/components/Progress.md), [Spinner](docs/components/Spinner.md), [Skeleton](docs/components/Skeleton.md): progress and loading states.
 - [Badge](docs/components/Badge.md), [Avatar](docs/components/Avatar.md): status chip; picture or initials.
 - [Tabs](docs/components/Tabs.md), [Accordion](docs/components/Accordion.md), [Card](docs/components/Card.md): tabbed panels, collapsible sections, content container.
+- [NavList](docs/components/NavList.md): the main navigation of an app, for a sidebar, drawer or tab bar.
 - [Breadcrumbs](docs/components/Breadcrumbs.md), [Pagination](docs/components/Pagination.md), [Stepper](docs/components/Stepper.md): navigation and step progress.
 - [ScrollArea](docs/components/ScrollArea.md): a scrolling box with Gallium scrollbars over native scrolling.
 - [Pool](docs/components/Pool.md): hero surface. [Glyph](docs/components/Glyph.md): twelve chrome shapes.
@@ -46,5 +47,6 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 ## Optional
 - [README](README.md): install, theming tokens, accessibility, browser support, how the renderer works.
 - [Brand book](docs/brand-book.md): principles, colour, type, spacing, motion.
+- [App shell](docs/app-shell.md): a sidebar, top bar and phone layout around a NavList.
 - [Charts](docs/charts.md): `--chart-1` to `--chart-6` series colours and rules for charts drawn with SVG or a chart library beside Gallium.
 - [Changelog](CHANGELOG.md): release notes and changes that can affect existing code.

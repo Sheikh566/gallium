@@ -5,11 +5,11 @@
 [![CI](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml/badge.svg)](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml)
 [![minzipped size](https://img.shields.io/bundlephobia/minzip/@sheikh566/gallium?color=8a8f98)](https://bundlephobia.com/package/@sheikh566/gallium)
 
-**[Live demo →](https://sheikh566.github.io/gallium/)**
+**[Live demo →](https://sheikh566.github.io/gallium/)** · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
 
 [![Gallium components reacting to the pointer: the reflected room turns, a segmented bead runs between options, toggles switch and a slider thumb is dragged](demo/hero.gif)](https://sheikh566.github.io/gallium/)
 
-**Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 34 components. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.
+**Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 35 components. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.
 
 The name comes from element 31, which melts at 29.76 °C.
 
@@ -109,6 +109,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 
 | Component | What it does |
 | --- | --- |
+| [`NavList`](docs/components/NavList.md) | The main navigation: links in a sidebar, drawer or tab bar. A metal thread lies in the current page's well and runs to the next. Works with any router. |
 | [`Tabs`](docs/components/Tabs.md) | Tabs with a metal line that slides under the selected tab. Automatic or manual activation. |
 | [`Accordion`](docs/components/Accordion.md) | Collapsible sections, single or multiple. Each header's bead grows when its section opens. |
 | [`Card`](docs/components/Card.md) | A matte container with title, media and actions. Can be a link, and can carry one gallium drop. |
@@ -119,7 +120,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | [`Pool`](docs/components/Pool.md) | A hero surface with a lumpy rim and droplets that lean toward the pointer. |
 | [`Glyph`](docs/components/Glyph.md) | Twelve inflated chrome shapes: sparkle, twinkle, star, burst, heart, petals, trefoil, chevron, blob, knot, ring, drop. |
 
-Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md). Colours and rules for charts drawn beside Gallium are in [`docs/charts.md`](docs/charts.md).
+Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md). Colours and rules for charts drawn beside Gallium are in [`docs/charts.md`](docs/charts.md), and a sidebar, top bar and phone layout around a NavList are in [`docs/app-shell.md`](docs/app-shell.md).
 
 ## Conventions
 
@@ -224,7 +225,7 @@ src/        TypeScript sources
 test/       Vitest unit tests and Testing Library + axe tests (run with and without WebGL2)
 dist/       index.mjs (ES module), gallium.js (browser script), index.d.ts and gallium.d.ts (types): built from src/
             gallium.css, fonts.css, tokens.css, tokens.json: hand-written, edited in place
-docs/       brand-book.md, charts.md and one guide per component
+docs/       brand-book.md, charts.md, app-shell.md and one guide per component
 demo/       index.html, the live showcase (open it directly or serve the folder); it loads dist/gallium.js
 ```
 

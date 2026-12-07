@@ -36,6 +36,7 @@ export { NumberInput } from './components/NumberInput';
 export { Skeleton } from './components/Skeleton';
 export { Avatar } from './components/Avatar';
 export { Breadcrumbs } from './components/Breadcrumbs';
+export { NavList } from './components/NavList';
 export { Pagination } from './components/Pagination';
 export { Stepper } from './components/Stepper';
 export { GalliumProvider, useGallium } from './provider';

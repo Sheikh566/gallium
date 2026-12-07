@@ -649,6 +649,52 @@ export interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, 'chi
   'aria-label'?: string;
 }
 
+export interface NavListItem {
+  /** Matched against the NavList's value. Default: href. */
+  value?: string;
+  label: ReactNode;
+  /** Renders a link. Without href, an item with onClick renders a button. */
+  href?: string;
+  /** A 20px outline icon, drawn in ink on matte. */
+  icon?: ReactNode;
+  /** A number or short text after the label, such as unread items. */
+  count?: number | string;
+  /** Read after the count by screen readers: "active" makes "13 active". */
+  countLabel?: string;
+  disabled?: boolean;
+  onClick?: (e: import('react').MouseEvent<HTMLElement>) => void;
+}
+
+/** What renderLink receives for an item with an href. Spread it all onto your router's link. */
+export interface NavListLinkProps {
+  href: string;
+  className: string;
+  'aria-current'?: 'page';
+  'data-state': 'active' | 'inactive';
+  onClick?: (e: import('react').MouseEvent<HTMLElement>) => void;
+  onPointerDown: (e: import('react').PointerEvent<HTMLElement>) => void;
+  onPointerEnter: (e: import('react').PointerEvent<HTMLElement>) => void;
+  onPointerLeave: (e: import('react').PointerEvent<HTMLElement>) => void;
+  children: ReactNode;
+}
+
+export interface NavListProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+  /** The destinations, in order. Flat: no nesting. */
+  items: NavListItem[];
+  /** The value of the current page's item. An item matches by value, else by href. No match: no item is current. */
+  value?: string;
+  /** "vertical" (default) for a sidebar or drawer; "horizontal" for a row of links or a tab bar. */
+  orientation?: 'vertical' | 'horizontal';
+  /** Horizontal only: "inline" (default) puts the icon beside the label; "stacked" puts it above, as equal-width tabs. */
+  layout?: 'inline' | 'stacked';
+  /** Names the navigation landmark, such as "Main". */
+  'aria-label': string;
+  /** Renders an item's link with your router's link component, for example
+   *  `(item, props) => <Link to={props.href} {...props} />`. Default: a plain <a>. */
+  renderLink?: (item: NavListItem, props: NavListLinkProps) => ReactElement;
+  alloy?: Alloy;
+}
+
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'children'> {
   /** The current page, from 1. */
   page?: number;

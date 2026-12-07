@@ -617,6 +617,49 @@ interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, 'children'>
     /** Names the landmark. Default "Breadcrumb". */
     'aria-label'?: string;
 }
+interface NavListItem {
+    /** Matched against the NavList's value. Default: href. */
+    value?: string;
+    label: ReactNode;
+    /** Renders a link. Without href, an item with onClick renders a button. */
+    href?: string;
+    /** A 20px outline icon, drawn in ink on matte. */
+    icon?: ReactNode;
+    /** A number or short text after the label, such as unread items. */
+    count?: number | string;
+    /** Read after the count by screen readers: "active" makes "13 active". */
+    countLabel?: string;
+    disabled?: boolean;
+    onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+}
+/** What renderLink receives for an item with an href. Spread it all onto your router's link. */
+interface NavListLinkProps {
+    href: string;
+    className: string;
+    'aria-current'?: 'page';
+    'data-state': 'active' | 'inactive';
+    onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerEnter: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => void;
+    children: ReactNode;
+}
+interface NavListProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+    /** The destinations, in order. Flat: no nesting. */
+    items: NavListItem[];
+    /** The value of the current page's item. An item matches by value, else by href. No match: no item is current. */
+    value?: string;
+    /** "vertical" (default) for a sidebar or drawer; "horizontal" for a row of links or a tab bar. */
+    orientation?: 'vertical' | 'horizontal';
+    /** Horizontal only: "inline" (default) puts the icon beside the label; "stacked" puts it above, as equal-width tabs. */
+    layout?: 'inline' | 'stacked';
+    /** Names the navigation landmark, such as "Main". */
+    'aria-label': string;
+    /** Renders an item's link with your router's link component, for example
+     *  `(item, props) => <Link to={props.href} {...props} />`. Default: a plain <a>. */
+    renderLink?: (item: NavListItem, props: NavListLinkProps) => ReactElement;
+    alloy?: Alloy;
+}
 interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'children'> {
     /** The current page, from 1. */
     page?: number;
@@ -833,6 +876,12 @@ declare const Avatar: React.ForwardRefExoticComponent<AvatarProps & React.RefAtt
  */
 declare const Breadcrumbs: React.ForwardRefExoticComponent<BreadcrumbsProps & React.RefAttributes<HTMLElement>>;
 
+/**
+ * NavList: a navigation landmark around a list of links, for a sidebar, a drawer or a tab bar. The current page's item
+ * gets aria-current="page". Links keep their native behaviour (Tab order, open in a new tab); there is no roving focus.
+ */
+declare const NavList: React.ForwardRefExoticComponent<NavListProps & React.RefAttributes<HTMLElement>>;
+
 /** Page navigation: previous and next, page numbers with ellipses, and a bead under the current page. */
 declare const Pagination: React.ForwardRefExoticComponent<PaginationProps & React.RefAttributes<HTMLElement>>;
 
@@ -898,5 +947,5 @@ declare function setRoomTracking(on: boolean): void;
 /** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 declare function refreshTheme(): void;
 
-export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, ScrollArea, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
-export type { AccordionItem, AccordionProps, AlertProps, Alloy, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, DialogProps, DrawerProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, ScrollAreaProps, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };
+export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NavList, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, ScrollArea, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
+export type { AccordionItem, AccordionProps, AlertProps, Alloy, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, DialogProps, DrawerProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NavListItem, NavListLinkProps, NavListProps, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, ScrollAreaProps, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };

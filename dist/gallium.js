@@ -66,6 +66,7 @@ var Gallium = (() => {
     GalliumProvider: () => GalliumProvider,
     Glyph: () => Glyph,
     Menu: () => Menu,
+    NavList: () => NavList,
     NumberInput: () => NumberInput,
     Pagination: () => Pagination,
     Pool: () => Pool2,
@@ -7278,9 +7279,228 @@ var Gallium = (() => {
     );
   });
 
-  // src/components/Pagination.ts
+  // src/components/NavList.ts
   var React37 = __toESM(require_react(), 1);
   var R37 = React37;
+  var TH2 = 2.6;
+  var INSET = 5;
+  var PAD_COL = 10;
+  var PAD_ROW = 14;
+  var LEAN2 = 10;
+  var itemKey = (it) => it.value != null ? it.value : it.href;
+  var NavList = R37.forwardRef(function NavList2(p, ref) {
+    const g = useGallium();
+    const items = p.items || [];
+    const sel = p.value == null ? -1 : items.findIndex((it) => itemKey(it) === p.value);
+    const alloy = p.alloy || g.alloy;
+    const vertical = p.orientation !== "horizontal";
+    const stacked = !vertical && p.layout === "stacked";
+    const host = R37.useRef(null), cvs = R37.useRef(null), lis = R37.useRef([]);
+    const setHost = useForkRef(host, ref);
+    const pr = useLatest({ alloy, vertical });
+    const M = useConst(() => {
+      const M2 = {
+        bleed: 16,
+        rip: [],
+        seed: nextSeed() * 5.3 % 61,
+        idx: -2,
+        lean: -1,
+        on: false,
+        row: false,
+        rest: 1,
+        rk: "",
+        // The thread's two ends, each a point: a (top or start) and b (bottom or end).
+        ax: new Spring(0, LEAD[0], LEAD[1]),
+        ay: new Spring(0, LEAD[0], LEAD[1]),
+        bx: new Spring(0, TRAIL[0], TRAIL[1]),
+        by: new Spring(0, TRAIL[0], TRAIL[1]),
+        box: (i) => {
+          const li = lis.current[i];
+          if (!li || !li.offsetWidth) return null;
+          return [li.offsetLeft, li.offsetTop, li.offsetWidth, li.offsetHeight];
+        },
+        // Laid out in a row? Read from the items themselves, so a stylesheet that turns the list at a breakpoint is followed.
+        isRow: () => {
+          const a = M2.box(0), b = M2.box(1);
+          return a && b ? Math.abs(a[1] - b[1]) < 1 : !pr.current.vertical;
+        },
+        // The thread's end-cap centres for item i: [ax, ay, bx, by] in the host's own pixels.
+        ends: (i) => {
+          const r = M2.box(i);
+          if (!r) return null;
+          const [x, y, w, hh] = r;
+          if (M2.row) {
+            const cy = y + hh - INSET, l = x + PAD_ROW + TH2;
+            return [l, cy, Math.max(l, x + w - PAD_ROW - TH2), cy];
+          }
+          const cx0 = M2.rtl ? x + w - INSET : x + INSET, t = y + PAD_COL + TH2;
+          return [cx0, t, cx0, Math.max(t, y + hh - PAD_COL - TH2)];
+        },
+        measure: (snap) => {
+          const el = host.current;
+          if (el) {
+            M2.rtl = getComputedStyle(el).direction === "rtl";
+            M2.row = M2.isRow();
+            el.setAttribute("data-axis", M2.row ? "row" : "column");
+          }
+          const e = M2.idx >= 0 ? M2.ends(M2.idx) : null;
+          M2.on = !!(e && el);
+          if (!e) {
+            M2.wake && M2.wake();
+            return;
+          }
+          let [ax, ay, bx, by] = e;
+          const main = M2.row ? 0 : 1;
+          M2.rest = M2.row ? bx - ax : by - ay;
+          const t = M2.lean >= 0 && M2.lean !== M2.idx ? M2.ends(M2.lean) : null;
+          if (t) {
+            const a = main ? ay : ax, b = main ? by : bx, ta = main ? t[1] : t[0], tb = main ? t[3] : t[2];
+            if (ta > b) {
+              const d = Math.min(LEAN2, ta - b);
+              if (main) by += d;
+              else bx += d;
+            } else if (tb < a) {
+              const d = Math.min(LEAN2, a - tb);
+              if (main) ay -= d;
+              else ax -= d;
+            }
+          }
+          if (snap) {
+            M2.ax.snap(ax);
+            M2.ay.snap(ay);
+            M2.bx.snap(bx);
+            M2.by.snap(by);
+          } else {
+            const fwd = main ? ay + by > M2.ay.t + M2.by.t : ax + bx > M2.ax.t + M2.bx.t;
+            const lead = fwd ? [M2.bx, M2.by] : [M2.ax, M2.ay], trail = fwd ? [M2.ax, M2.ay] : [M2.bx, M2.by];
+            for (const s of lead) s.set(LEAD[0], LEAD[1]);
+            for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
+            M2.ax.t = ax;
+            M2.ay.t = ay;
+            M2.bx.t = bx;
+            M2.by.t = by;
+          }
+          M2.wake && M2.wake();
+        },
+        setLean: (i) => {
+          if (M2.lean !== i) {
+            M2.lean = i;
+            M2.measure(false);
+          }
+        },
+        onResize: () => {
+          M2.measure(true);
+        },
+        step: (dt, now) => {
+          let moving = false;
+          for (const s of [M2.ax, M2.ay, M2.bx, M2.by]) moving = s.step(dt) || moving;
+          return ripplesAlive(M2.rip, now) || moving;
+        },
+        scene: (w, hh, B) => {
+          if (!M2.on) return { prims: [] };
+          const ax = M2.ax.x, ay = M2.ay.x, bx = M2.bx.x, by = M2.by.x;
+          const len2 = Math.hypot(bx - ax, by - ay);
+          const thin = Math.sqrt(Math.min(1, (M2.rest + 2 * TH2) / Math.max(len2 + 2 * TH2, 1))), rad = TH2 * Math.max(0.55, thin);
+          return {
+            prims: [[1, B + ax, B + ay, B + bx, B + by, rad, 0.9, rad, 0, 0, 0, 0]],
+            k: 4,
+            ripples: M2.rip,
+            wobble: 0.3,
+            seed: M2.seed,
+            shadow: 0.5,
+            small: true,
+            tint: 0.4,
+            center: [B + (ax + bx) / 2, B + (ay + by) / 2],
+            alloy: pr.current.alloy
+          };
+        }
+      };
+      return M2;
+    });
+    useIsoLayoutEffect(() => {
+      if (M.idx !== sel || M.idx === -2) {
+        const first = M.idx === -2 || !M.on;
+        M.idx = sel;
+        M.measure(first);
+        M.rk = "";
+      }
+      const r = M.idx >= 0 ? M.box(M.idx) : null, rk = r ? r.join(",") : "";
+      if (M.rk && rk !== M.rk) M.measure(false);
+      M.rk = rk;
+    });
+    const live = useMetal(host, cvs, M, [alloy]);
+    function ripple(e) {
+      if (!host.current) return;
+      const l = localPoint(host.current, e);
+      addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 0.6);
+      M.wake && M.wake();
+    }
+    function item(it, i) {
+      const on = i === sel, off = !!it.disabled;
+      const hasCount = it.count != null && it.count !== "";
+      const said = hasCount && it.countLabel ? h(R37.Fragment, null, " ", h("span", { className: "ga-vh" }, it.countLabel)) : null;
+      const onIcon = stacked && it.icon != null;
+      const count = hasCount ? h("span", { className: "ga-nav__count", "aria-hidden": onIcon ? true : void 0 }, it.count, onIcon ? null : said) : null;
+      const icon = it.icon != null ? h(
+        "span",
+        { className: "ga-nav__icon" },
+        h("span", { className: "ga-nav__glyph", "aria-hidden": true }, it.icon),
+        onIcon ? count : null
+      ) : null;
+      const children = [
+        icon,
+        h("span", { className: "ga-nav__label" }, it.label),
+        hasCount ? " " : null,
+        onIcon ? hasCount ? h("span", { className: "ga-vh" }, String(it.count), said) : null : count
+      ];
+      const common = {
+        className: cx("ga-nav__link", on && "is-current"),
+        "data-state": on ? "active" : "inactive",
+        onPointerDown: (e) => {
+          if (!off) ripple(e);
+        },
+        onPointerEnter: (e) => {
+          if (hoverPointer(e) && !off) M.setLean(i);
+        },
+        onPointerLeave: () => {
+          M.setLean(-1);
+        }
+      };
+      let el;
+      if (off) {
+        el = h("a", Object.assign({}, common, {
+          role: "link",
+          "aria-disabled": true,
+          "data-disabled": "",
+          "aria-current": on ? "page" : void 0
+        }), ...children);
+      } else if (it.href != null) {
+        const props = Object.assign({}, common, {
+          href: it.href,
+          "aria-current": on ? "page" : void 0,
+          onClick: it.onClick,
+          children: h(R37.Fragment, null, ...children)
+        });
+        el = p.renderLink ? p.renderLink(it, props) : h("a", omit(props, ["children"]), props.children);
+      } else {
+        el = h("button", Object.assign({}, common, { type: "button", onClick: it.onClick, "aria-current": on ? "page" : void 0 }), ...children);
+      }
+      return h("li", { key: itemKey(it) != null ? itemKey(it) : i, className: "ga-nav__item", ref: (n) => {
+        lis.current[i] = n;
+      } }, el);
+    }
+    const rest = omit(p, ["items", "value", "orientation", "layout", "renderLink", "alloy", "className"]);
+    lis.current.length = items.length;
+    return h("nav", Object.assign(rest, {
+      ref: setHost,
+      className: cx("ga-nav", vertical ? "ga-nav--vertical" : "ga-nav--horizontal", stacked && "ga-nav--stacked", !live && "ga-flat", p.className),
+      "data-orientation": vertical ? "vertical" : "horizontal"
+    }), metalCanvas(cvs), h("ul", { className: "ga-nav__list" }, items.map(item)));
+  });
+
+  // src/components/Pagination.ts
+  var React38 = __toESM(require_react(), 1);
+  var R38 = React38;
   function range(a, b) {
     const r = [];
     for (let i = a; i <= b; i++) r.push(i);
@@ -7302,14 +7522,14 @@ var Gallium = (() => {
     const seen = {};
     return out.filter((x) => seen[x] ? false : seen[x] = true);
   }
-  var Pagination = R37.forwardRef(function Pagination2(p, ref) {
+  var Pagination = R38.forwardRef(function Pagination2(p, ref) {
     const g = useGallium();
     const count = Math.max(0, Math.floor(p.count || 0));
     const ctrl = p.page !== void 0;
-    const st = R37.useState(p.defaultPage || 1);
+    const st = R38.useState(p.defaultPage || 1);
     const page = Math.max(1, Math.min(count || 1, ctrl ? p.page : st[0]));
     const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
-    const host = R37.useRef(null), cvs = R37.useRef(null), cur = R37.useRef(null), pr = useLatest(p);
+    const host = R38.useRef(null), cvs = R38.useRef(null), cur = R38.useRef(null), pr = useLatest(p);
     const M = useConst(() => {
       const M2 = {
         bleed: 16,
@@ -7469,8 +7689,8 @@ var Gallium = (() => {
   });
 
   // src/components/Stepper.ts
-  var React38 = __toESM(require_react(), 1);
-  var R38 = React38;
+  var React39 = __toESM(require_react(), 1);
+  var R39 = React39;
   function offsetIn(el, host) {
     let x = 0, y = 0, n = el;
     while (n && n !== host) {
@@ -7482,14 +7702,14 @@ var Gallium = (() => {
     }
     return [x, y];
   }
-  var Stepper = R38.forwardRef(function Stepper2(p, ref) {
+  var Stepper = R39.forwardRef(function Stepper2(p, ref) {
     const g = useGallium();
     const steps = p.steps || [];
     const n = steps.length;
     const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
     const vertical = p.orientation === "vertical";
     const done = current >= n;
-    const host = R38.useRef(null), cvs = R38.useRef(null), marks = R38.useRef([]), pr = useLatest(p);
+    const host = R39.useRef(null), cvs = R39.useRef(null), marks = R39.useRef([]), pr = useLatest(p);
     const M = useConst(() => {
       const M2 = {
         bleed: 20,

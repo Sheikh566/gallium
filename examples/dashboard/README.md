@@ -19,6 +19,6 @@ The example links the library from the repo root (`"@sheikh566/gallium": "file:.
 | Vessels | Card (with `accent` on the vessel above range), Badge, Toggle, Slider, Progress, Skeleton, Spinner |
 | Settings | Tabs, TextField, Select, Field around a RadioGroup, NumberInput, range Slider, Checkbox, Accordion, Button `loading`, `toast.promise` |
 
-The top bar has Breadcrumbs, a search field, a Segmented theme switch (Auto, Day, Night), a notifications Popover and an account Menu. Navigation uses the URL hash, so Back and Forward step through the screens.
+The sidebar's navigation is a NavList: a column on wide screens, a row on tablets, and a tab bar along the bottom on phones, as in [`docs/app-shell.md`](../../docs/app-shell.md). The top bar has Breadcrumbs, a search field, a Segmented theme switch (Auto, Day, Night), a notifications Popover and an account Menu. Navigation uses the URL hash, so Back and Forward step through the screens.
 
 The charts are plain SVG in `src/charts.tsx`: Gallium has no chart component, and data stays matte.
