@@ -1,0 +1,32 @@
+/* Gallium: Toaster styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, button.css, spinner.css, toast.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Toaster ---------- */
+.ga-toaster {
+  position: fixed; z-index: 1000; pointer-events: none; box-sizing: border-box;
+  max-width: 100vw; padding: 26px; /* room for each toast's splash and shadow */
+}
+/* Shown as a manual popover (top layer) where supported: undo the browser's popover box. */
+.ga-toaster:where([popover]) { inset: auto; margin: 0; border: 0; background: transparent; color: inherit; overflow: visible; width: auto; height: auto; max-height: none; }
+.ga-toaster--bottom-end, .ga-toaster--bottom-center, .ga-toaster--bottom-start { inset-block-end: 0; }
+.ga-toaster--top-end, .ga-toaster--top-center, .ga-toaster--top-start { inset-block-start: 0; }
+.ga-toaster--bottom-end, .ga-toaster--top-end { inset-inline-end: 0; }
+.ga-toaster--bottom-start, .ga-toaster--top-start { inset-inline-start: 0; }
+.ga-toaster--bottom-center, .ga-toaster--top-center { inset-inline: 0; margin-inline: auto; width: fit-content; }
+.ga-toaster__list {
+  display: flex; flex-direction: column; gap: var(--ga-toaster-gap, 12px); margin: 0; padding: 0; list-style: none;
+  align-items: end;
+}
+/* Newest nearest the edge: DOM order is oldest first; top placements reverse it visually. */
+.ga-toaster[data-placement^="top"] .ga-toaster__list { flex-direction: column-reverse; }
+.ga-toaster[data-placement$="start"] .ga-toaster__list { align-items: start; }
+.ga-toaster[data-placement$="center"] .ga-toaster__list { align-items: center; }
+.ga-toaster__item { display: flex; max-width: min(480px, calc(100vw - 52px)); pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-toast__mark { animation: none; }
+}
+
+} /* @layer gallium.components */

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gallium</title>
-<meta name="description" content="Gallium: 35 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with a flat fallback.">
+<meta name="description" content="Gallium: 42 React components drawn as reflective liquid metal by one shared WebGL2 renderer, with matte dashboard parts and a flat mode.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gallium">
 <meta property="og:title" content="Gallium: liquid-metal React components">
-<meta property="og:description" content="35 React 18 components drawn as reflective liquid metal by one shared WebGL2 renderer.">
+<meta property="og:description" content="42 React components drawn as reflective liquid metal by one shared WebGL2 renderer.">
 <meta property="og:url" content="https://sheikh566.github.io/gallium/">
 <meta property="og:image" content="https://sheikh566.github.io/gallium/demo/og.png">
 <meta property="og:image:width" content="1200">
@@ -16,9 +16,9 @@
 <meta property="og:image:alt" content="The Gallium headline beside liquid-metal components">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../dist/fonts.css?v=0.5.0">
-<link rel="stylesheet" href="../dist/tokens.css?v=0.5.0">
-<link rel="stylesheet" href="../dist/gallium.css?v=0.5.0">
+<link rel="stylesheet" href="../dist/fonts.css?v=0.6.0">
+<link rel="stylesheet" href="../dist/tokens.css?v=0.6.0">
+<link rel="stylesheet" href="../dist/gallium.css?v=0.6.0">
 <style>
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --gutter: 24px; --rule: var(--hairline); }
@@ -63,13 +63,21 @@
   .steps p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
   .steps code, .notes code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
 
-  /* Three groups: 12 cards, 12 cards, then 6 cards and the full-width Pool. 12 and 6 split evenly into 3, 2 or 1 columns, so no row is left with an orphan. */
+  /* Four groups: 12 cards, 4 dashboard cards (a full-width table, then three that become two and one full-width at two columns), 12 cards, then 6 cards and the full-width Pool. No row is left with an orphan. */
   .group { display: flex; align-items: baseline; gap: 12px; font: 600 18px/24px var(--font-sans); margin: 56px 0 16px; }
   .group:first-of-type { margin-top: 32px; }
   .group span { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
+  /* Gallery header: the title on the left, the Surface and Density switches on the right. */
+  .gallery-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
+  .gallery-head h2 { margin: 0; }
+  .modes { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+  .mode { display: flex; align-items: center; gap: 10px; font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+  .stage > .table { width: 100%; align-self: stretch; }
+  .cmd-hint { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+  .cmd-hint kbd { font: inherit; color: var(--ink); background: var(--wash); padding: 2px 6px; border-radius: 5px; }
   .card.span2 { grid-column: span 2; }
   .stage.navs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; justify-items: stretch; }
   .nav-rows { display: grid; gap: 24px; min-width: 0; }
@@ -163,9 +171,9 @@
 
   <div class="hero">
     <div>
-      <p class="eyebrow">React 18 · WebGL2</p>
+      <p class="eyebrow">React 18 and 19 · WebGL2</p>
       <h1>Liquid metal, rendered.</h1>
-      <p class="lead">35 React components, drawn by one shared WebGL2 renderer. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
+      <p class="lead">42 React components, drawn by one shared WebGL2 renderer, with matte tables, pickers and a command palette for dashboards. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing.</p>
       <div id="hero-cta" class="ga-row"></div>
       <p class="hint">npm i @sheikh566/gallium</p>
     </div>
@@ -175,9 +183,14 @@
 
 <section id="components">
   <div class="wrap">
-    <h2>Components</h2>
+    <div class="gallery-head">
+      <h2>Components</h2>
+      <div class="modes" id="gallery-modes"></div>
+    </div>
     <h3 class="group">Inputs <span>12</span></h3>
     <div class="grid" id="g-inputs"></div>
+    <h3 class="group">Dashboard <span>4</span></h3>
+    <div class="grid" id="g-dashboard"></div>
     <h3 class="group">Overlays and feedback <span>12</span></h3>
     <div class="grid" id="g-feedback"></div>
     <h3 class="group">Layout and navigation <span>9</span></h3>
@@ -243,13 +256,44 @@ import '@sheikh566/gallium/gallium.css';
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="../dist/gallium.js?v=0.5.0"></script>
+<script src="../dist/gallium.js?v=0.6.0"></script>
 <script>
 (function () {
   var M = window.Gallium, h = React.createElement;
   function mount(id, el) { var n = document.getElementById(id); if (n) ReactDOM.createRoot(n).render(el); }
   function icon(d) { return h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': true }, h('path', { d: d, stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' })); }
   function go(id) { var n = document.getElementById(id); if (n) n.scrollIntoView({ block: 'start' }); }
+
+  // Gallery view: Metal or Flat surfaces and Comfortable or Compact density for every card. Each gallery group is its own
+  // React root, so they share one small store; each wraps its cards in a GalliumProvider, and the section carries
+  // data-density for the CSS spacing hooks.
+  var view = { mode: 'metal', density: 'comfortable' }, viewSubs = [];
+  function setView(patch) {
+    view = Object.assign({}, view, patch);
+    var sec = document.getElementById('components');
+    if (view.density === 'compact') sec.setAttribute('data-density', 'compact'); else sec.removeAttribute('data-density');
+    viewSubs.forEach(function (f) { f(view); });
+  }
+  function useView() {
+    var s = React.useState(view);
+    React.useEffect(function () {
+      viewSubs.push(s[1]); s[1](view);
+      return function () { viewSubs = viewSubs.filter(function (f) { return f !== s[1]; }); };
+    }, []);
+    return s[0];
+  }
+  function Themed(p) { var v = useView(); return h(M.GalliumProvider, { mode: v.mode, density: v.density }, p.children); }
+
+  mount('gallery-modes', h(function () {
+    var v = useView();
+    return h(React.Fragment, null,
+      h('div', { className: 'mode' }, h('span', { 'aria-hidden': true }, 'Surface'),
+        h(M.Segmented, { size: 'sm', 'aria-label': 'Surface', options: ['Metal', 'Flat'], value: v.mode === 'flat' ? 'Flat' : 'Metal',
+          onChange: function (x) { setView({ mode: x === 'Flat' ? 'flat' : 'metal' }); } })),
+      h('div', { className: 'mode' }, h('span', { 'aria-hidden': true }, 'Density'),
+        h(M.Segmented, { size: 'sm', 'aria-label': 'Density', options: ['Comfortable', 'Compact'], value: v.density === 'compact' ? 'Compact' : 'Comfortable',
+          onChange: function (x) { setView({ density: x === 'Compact' ? 'compact' : 'comfortable' }); } })));
+  }));
 
   // Theme switch: System follows the viewer; the other two pin a theme on the root.
   mount('theme-switch', h(function () {
@@ -315,7 +359,75 @@ import '@sheikh566/gallium/gallium.css';
           h(M.Field, { label: 'Auto-vent', hint: 'Opens above 40 °C' }, h(M.Toggle, null)),
           h(M.Field, { label: 'Seal', error: 'Seal before pouring', required: true }, h(M.Toggle, null)))));
   }
-  mount('g-inputs', h(Inputs));
+  mount('g-inputs', h(Themed, null, h(Inputs)));
+
+  // Dashboard parts: matte, with metal only where it marks a choice (selection checkboxes, the page bead).
+  var statuses = ['Sealed', 'Pouring', 'Cooling', 'Held'], tones = { Sealed: 'patina', Pouring: 'brass', Cooling: 'neutral', Held: 'rust' };
+  var batches = [];
+  for (var bi = 0; bi < 14; bi++) {
+    batches.push({ id: 'b' + bi, name: 'Ga-2026-' + (46 - bi), vessel: 'Vessel ' + ((bi * 3) % 8 + 1), status: statuses[(bi * 5 + 1) % 4],
+      mass: Math.round((1.2 + ((bi * 7) % 11) * 0.31) * 10) / 10, poured: String(14 - Math.floor(bi * 0.6)).padStart(2, '0') + ':' + String((bi * 17) % 60).padStart(2, '0') });
+  }
+  var batchColumns = [
+    { key: 'name', header: 'Batch', accessor: 'name', sortable: true },
+    { key: 'vessel', header: 'Vessel', accessor: 'vessel', sortable: true },
+    { key: 'status', header: 'Status', sortable: true, accessor: function (r) { return h(M.Badge, { tone: tones[r.status] }, r.status); } },
+    { key: 'mass', header: 'Mass', align: 'end', sortable: true, accessor: function (r) { return r.mass.toFixed(1) + ' kg'; } },
+    { key: 'poured', header: 'Poured', align: 'end', sortable: true, accessor: 'poured' }
+  ];
+  var alloys = [
+    { value: 'ga', label: 'Gallium', hint: '29.8 °C' }, { value: 'gis', label: 'Galinstan', hint: '−19 °C' }, { value: 'egain', label: 'EGaIn', hint: '15.7 °C' },
+    { value: 'in', label: 'Indium', hint: '156.6 °C' }, { value: 'sn', label: 'Tin', hint: '231.9 °C' }, { value: 'bi', label: 'Bismuth', hint: '271.4 °C' },
+    { value: 'fm', label: 'Field’s metal', hint: '62 °C' }, { value: 'wood', label: 'Wood’s metal', hint: '70 °C', disabled: true }
+  ];
+  function go2(id) { return function () { var n = document.getElementById(id); if (n) n.scrollIntoView({ block: 'start' }); }; }
+
+  function Dashboard() {
+    var sort = React.useState({ key: 'name', direction: 'desc' }), page = React.useState(1), sel = React.useState([]), q = React.useState('');
+    var picked = React.useState(['ga', 'gis']), range = React.useState(null), cmd = React.useState(false), ran = React.useState('');
+    var needle = q[0].trim().toLowerCase();
+    var rows = batches.filter(function (r) { return !needle || (r.name + ' ' + r.vessel + ' ' + r.status).toLowerCase().indexOf(needle) >= 0; });
+    if (sort[0]) {
+      var k = sort[0].key, dir = sort[0].direction === 'desc' ? -1 : 1;
+      rows = rows.slice().sort(function (a, b) { return (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0) * dir; });
+    }
+    var per = 5, pageCount = Math.max(1, Math.ceil(rows.length / per)), cur = Math.min(page[0], pageCount);
+    var first = rows.length ? (cur - 1) * per + 1 : 0, last = Math.min(cur * per, rows.length);
+    function run(label, fn) { return function () { ran[1](label); if (fn) fn(); }; }
+    var commands = [
+      { id: 'components', group: 'Go to', label: 'Components', keywords: ['gallery'], onSelect: run('Went to Components', go2('components')) },
+      { id: 'glyphs', group: 'Go to', label: 'Glyphs', onSelect: run('Went to Glyphs', go2('glyphs')) },
+      { id: 'install', group: 'Go to', label: 'Install', keywords: ['npm', 'script'], onSelect: run('Went to Install', go2('use')) },
+      { id: 'flat', group: 'Gallery', label: 'Flat surfaces', description: 'Matte CSS, no WebGL', keywords: ['matte', 'mode'], onSelect: run('Flat surfaces', function () { setView({ mode: 'flat' }); }) },
+      { id: 'metal', group: 'Gallery', label: 'Metal surfaces', description: 'The WebGL2 renderer', keywords: ['liquid', 'mode'], onSelect: run('Metal surfaces', function () { setView({ mode: 'metal' }); }) },
+      { id: 'compact', group: 'Gallery', label: 'Compact density', keywords: ['dense', 'small'], onSelect: run('Compact density', function () { setView({ density: 'compact' }); }) },
+      { id: 'comfortable', group: 'Gallery', label: 'Comfortable density', keywords: ['roomy'], onSelect: run('Comfortable density', function () { setView({ density: 'comfortable' }); }) },
+      { id: 'seal', group: 'Batches', label: 'Seal open batches', shortcut: 'S', keywords: ['close', 'finish'], onSelect: run('Sealed open batches', function () { M.toast.success('Open batches sealed'); }) },
+      { id: 'disabled', group: 'Batches', label: 'Discard every batch', description: 'Needs a supervisor', disabled: true, onSelect: function () {} }
+    ];
+    return h(React.Fragment, null,
+      h(Spec, { name: 'DataTable', meta: 'sort · select · filter · pages', wide: true, stage: { alignItems: 'stretch' } },
+        h('div', { className: 'table' }, h(M.DataTable, {
+          caption: 'Recent batches', columns: batchColumns, data: rows.slice(first ? first - 1 : 0, last),
+          sort: sort[0], onSortChange: function (next) { sort[1](next); page[1](1); }, manualSort: true,
+          selectable: true, selectedIds: sel[0], onSelectionChange: sel[1], rowLabel: function (r) { return r.name; },
+          toolbar: h(M.TextField, { label: 'Filter batches', placeholder: 'Batch, vessel or status', value: q[0], onChange: function (e) { q[1](e.target.value); page[1](1); } }),
+          bulkActions: function (ids, clear) { return h(M.Button, { size: 'sm', onClick: function () { M.toast.success('Sealed ' + ids.length + (ids.length === 1 ? ' batch' : ' batches')); clear(); } }, 'Seal ' + ids.length); },
+          emptyState: 'No batches match “' + q[0] + '”.',
+          pagination: { page: cur, pageCount: pageCount, onPageChange: page[1], summary: rows.length ? first + '–' + last + ' of ' + rows.length : 'None' }
+        }))),
+      h(Spec, { name: 'Combobox', meta: 'type to filter · tags' },
+        h('div', { className: 'fill' }, h(M.Combobox, { label: 'Alloys', multiple: true, clearable: true, placeholder: 'Search alloys', options: alloys, values: picked[0], onValuesChange: picked[1], hint: picked[0].length + ' selected' }))),
+      h(Spec, { name: 'DateRangePicker', meta: 'range · presets' },
+        h('div', { className: 'fill' }, h(M.DateRangePicker, { label: 'Pour dates', presets: true, value: range[0], onChange: range[1], placeholder: 'Any date' }))),
+      h(Spec, { name: 'CommandPalette', meta: '⌘K · Ctrl K', cls: 'full2' },
+        h('div', { className: 'stack' },
+          h(M.Button, { variant: 'quiet', onClick: function () { cmd[1](true); } }, 'Open command palette'),
+          h('span', { className: 'cmd-hint' }, 'or press ', h('kbd', null, '⌘K'), ' / ', h('kbd', null, 'Ctrl K')),
+          h('span', { className: 'text-caption', style: { color: 'var(--ink-muted)' }, 'aria-live': 'polite' }, ran[0] || ' '),
+          h(M.CommandPalette, { open: cmd[0], onOpenChange: cmd[1], items: commands, placeholder: 'Search commands', footer: 'Enter to run · Esc to close' }))));
+  }
+  mount('g-dashboard', h(Themed, null, h(Dashboard)));
 
   function Feedback() {
     var pv = React.useState(38), toast = React.useState(true), tip = React.useState('seal'), last = React.useState(''), temps = React.useState(true);
@@ -376,7 +488,7 @@ import '@sheikh566/gallium/gallium.css';
           h(M.Avatar, { alt: 'Mira Okafor', status: 'online', size: 'lg' }), h(M.Avatar, { alt: 'Tomas Reyes', status: 'away', size: 'lg' }),
           h(M.Avatar, { alt: 'Lena Park', status: 'busy', size: 'lg' }), h(M.Avatar, { alt: 'Ivo Brandt', status: 'offline', size: 'lg', shape: 'rounded' }))));
   }
-  mount('g-feedback', h(Feedback));
+  mount('g-feedback', h(Themed, null, h(Feedback)));
   mount('toaster', h(M.Toaster, null));
 
   function Layout() {
@@ -437,7 +549,7 @@ import '@sheikh566/gallium/gallium.css';
         h(M.NavList, { 'aria-label': 'Row example', orientation: 'horizontal', items: items, value: cur[0] }),
         h('div', { className: 'nav-bar' }, h(M.NavList, { 'aria-label': 'Tab bar example', orientation: 'horizontal', layout: 'stacked', items: items, value: cur[0] }))));
   }
-  mount('g-layout', h(React.Fragment, null, h(Layout), h(Navigation)));
+  mount('g-layout', h(Themed, null, h(React.Fragment, null, h(Layout), h(Navigation))));
 
   function code(t) { return h('code', null, t); }
   mount('notes', h(M.Accordion, { headingLevel: 3, type: 'multiple', items: [

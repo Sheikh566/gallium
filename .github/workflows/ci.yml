@@ -1,4 +1,6 @@
-# Typechecks, tests and builds every push to main and every pull request.
+# Typechecks, tests and builds every push to main and every pull request, then checks the published package:
+# bundle size and tree-shaking, the per-component CSS, React 18 and 19, real browsers (Chromium, Firefox, WebKit),
+# and the packed tarball in a fresh consumer, a Next.js App Router app and the dashboard example.
 name: CI
 
 on:
@@ -24,6 +26,414 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run tokens:check
+      - name: Check dist/css/ matches dist/gallium.css
+        run: node scripts/split-css.mjs --check
+      - run: npm run bundle:check
 
       - name: Check the committed dist/ matches the sources
-        run: git diff --exit-code -- dist/
+        run: |
+          git diff --exit-code -- dist/
+          untracked="$(git ls-files --others --exclude-standard -- dist/)"
+          if [ -n "$untracked" ]; then
+            echo "The build wrote files that are not committed:"
+            echo "$untracked"
+            exit 1
+          fi
+
+  browser:
+    name: browser (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      # test/browser/harness.html loads dist/.
+      - run: npm run build
+
+      # @playwright/test is not a devDependency, so package.json and the lockfile stay as they are.
+      - name: Install Playwright and ${{ matrix.browser }}
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Real-browser suite (playwright.config.ts, test/browser/gallium.spec.ts)
+        run: npx playwright test --project=${{ matrix.browser }}
+
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 7
+
+  react-compat:
+    name: react-compat (React ${{ matrix.react }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: [18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install React ${{ matrix.react }}
+        if: matrix.react != 18
+        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }} @types/react@${{ matrix.react }} @types/react-dom@${{ matrix.react }}
+
+      - run: node -p "'React ' + require('react').version + ', ReactDOM ' + require('react-dom').version"
+      - run: npm test
+
+  consumer-smoke:
+    name: consumer & tarball smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/split-css.mjs --check
+
+      - name: Pack the tarball
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          echo "TARBALL=$(ls "$RUNNER_TEMP"/sheikh566-gallium-*.tgz)" >> "$GITHUB_ENV"
+
+      # Every name src/index.ts exports, and the subpath each component comes from, as exports.json for the checks below.
+      # The components the README lists must all be among them.
+      - name: List the public API
+        run: |
+          cat > "$RUNNER_TEMP/api.mjs" <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const index = readFileSync('src/index.ts', 'utf8');
+          const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+          const root = [], subpaths = {};
+          for (const [, list, from] of index.matchAll(/^export \{([^}]*)\} from '\.\/([\w/]+)';$/gm)) {
+            const names = list.split(',').map((s) => s.trim()).filter(Boolean);
+            root.push(...names);
+            const sub = from === 'provider' ? 'provider' : from.startsWith('components/') ? kebab(from.slice('components/'.length)) : null;
+            if (sub) subpaths[sub] = names;
+          }
+          const components = root.filter((n) => /^[A-Z]/.test(n));
+          const readme = readFileSync('README.md', 'utf8');
+          const listed = [...new Set([...readme.matchAll(/\[`([A-Z]\w+)`\]\(docs\/components\//g)].map((m) => m[1]))];
+          const unlisted = listed.filter((n) => !components.includes(n));
+          if (unlisted.length) { console.error(`README lists components src/index.ts does not export: ${unlisted.join(', ')}`); process.exit(1); }
+          writeFileSync(process.argv[2], JSON.stringify({ root, components, subpaths, readme: listed }, null, 2));
+          console.log(`${components.length} components (${listed.length} in the README), ${root.length} exports, ${Object.keys(subpaths).length} subpaths`);
+          EOF
+          node "$RUNNER_TEMP/api.mjs" "$RUNNER_TEMP/exports.json"
+
+      # Next.js treats a module as a client boundary only when the file itself starts with "use client": check every
+      # ESM file in the tarball, chunks included, and that the per-component CSS is packed.
+      - name: Check the tarball
+        run: |
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf "$TARBALL" -C "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP/unpacked/package"
+          bad=0
+          count=0
+          for f in $(find dist -name '*.mjs'); do
+            count=$((count + 1))
+            if [ "$(head -c 13 "$f")" != '"use client";' ]; then
+              echo "$f does not start with \"use client\";"
+              bad=1
+            fi
+          done
+          echo "$count ESM modules checked"
+          test "$count" -gt 0
+          test -f dist/css/base.css || { echo "dist/css/base.css is not in the tarball"; bad=1; }
+          echo "$(ls dist/css/*.css | wc -l) per-component stylesheets in dist/css/"
+          exit $bad
+
+      - name: Write a fresh consumer
+        run: |
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          echo '{ "name": "consumer", "private": true, "type": "module" }' > package.json
+
+          # The app, through both the root entry and the subpaths.
+          cat > app.mjs <<'EOF'
+          import * as React from 'react';
+          import * as G from '@sheikh566/gallium';
+          import { TextField } from '@sheikh566/gallium/text-field';
+          import { Button } from '@sheikh566/gallium/button';
+          import { GalliumProvider } from '@sheikh566/gallium/provider';
+          if (TextField !== G.TextField || Button !== G.Button || GalliumProvider !== G.GalliumProvider) throw new Error('subpath and root exports differ');
+          const e = React.createElement;
+          export const app = () => e(GalliumProvider, null,
+            e(TextField, { label: 'Name' }),
+            e(Button, null, 'Go'),
+            e(G.Toggle, { label: 'On' }),
+            e(G.Select, { label: 'Pick', options: ['a', 'b'] }),
+            e(G.Tabs, { 'aria-label': 'Sections', tabs: [{ value: 'one', label: 'One', content: 'first' }, { value: 'two', label: 'Two', content: 'second' }] }),
+            e(G.Popover, { trigger: e('button', null, 'Open') }, 'Body'),
+            e(G.Toaster));
+          EOF
+
+          # Server render with no DOM at all, as on a real server.
+          cat > ssr.mjs <<'EOF'
+          import { writeFileSync } from 'node:fs';
+          import * as React from 'react';
+          import { renderToString } from 'react-dom/server';
+          import { app } from './app.mjs';
+          const html = renderToString(app());
+          if (!html.includes('Name') || !html.includes('Go')) throw new Error('SSR output is missing content');
+          writeFileSync('ssr.html', html);
+          console.log(`React ${React.version}: server-rendered ${html.length} chars`);
+          EOF
+
+          # Hydrate that markup in a DOM; any console error or recoverable (mismatch) error fails.
+          cat > hydrate.mjs <<'EOF'
+          import { readFileSync } from 'node:fs';
+          import { JSDOM, VirtualConsole } from 'jsdom';
+          const html = readFileSync('ssr.html', 'utf8');
+          const dom = new JSDOM(`<!doctype html><html><body><div id="root">${html}</div></body></html>`, { pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+          for (const k of ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Element', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+            Object.defineProperty(globalThis, k, { value: dom.window[k], configurable: true, writable: true });
+          }
+          const errors = [];
+          console.error = (...a) => { errors.push(a.map(String).join(' ')); };
+          const React = await import('react');
+          const { hydrateRoot } = await import('react-dom/client');
+          const { app } = await import('./app.mjs');
+          hydrateRoot(document.getElementById('root'), app(), { onRecoverableError: (err) => errors.push(`recoverable: ${err && err.message || err}`) });
+          await new Promise((r) => setTimeout(r, 300));
+          if (errors.length) { process.stderr.write(errors.join('\n') + '\n'); process.exit(1); }
+          console.log(`React ${React.version}: hydrated without errors or mismatches`);
+          EOF
+
+          # The published types, root and subpaths, with library checking on.
+          cat > types.ts <<'EOF'
+          import { TextField, Button, type TextFieldProps } from '@sheikh566/gallium';
+          import { TextField as SubTextField, type TextFieldProps as SubTextFieldProps } from '@sheikh566/gallium/text-field';
+          import { DataTable, type DataTableColumn } from '@sheikh566/gallium/data-table';
+          import { GalliumProvider, type GalliumProviderProps } from '@sheikh566/gallium/provider';
+          const field: TextFieldProps = { label: 'Name' };
+          const same: SubTextFieldProps = field;
+          const column = { key: 'id', header: 'ID' } as DataTableColumn<{ id: string }>;
+          const provider: GalliumProviderProps = { children: null };
+          export const all = [TextField, SubTextField, Button, DataTable, GalliumProvider, same, column, provider];
+          EOF
+
+          # Every export from the root, and every component from its own subpath, is the very same value.
+          cat > exports.mjs <<'EOF'
+          import { readFileSync } from 'node:fs';
+          const api = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/exports.json', 'utf8'));
+          const G = await import('@sheikh566/gallium');
+          const problems = api.root.filter((n) => G[n] == null).map((n) => `root: ${n} is missing`);
+          for (const [sub, names] of Object.entries(api.subpaths)) {
+            const S = await import(`@sheikh566/gallium/${sub}`);
+            for (const n of names) if (S[n] !== G[n]) problems.push(`@sheikh566/gallium/${sub}: ${n} ${S[n] == null ? 'is missing' : 'differs from the root export'}`);
+          }
+          if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+          console.log(`${api.root.length} exports from the root and ${Object.keys(api.subpaths).length} subpaths import from the tarball`);
+          EOF
+
+          # Each component subpath has a stylesheet under @sheikh566/gallium/css/, reachable through "exports", that
+          # parses cleanly and keeps its rules in @layer gallium.components.
+          cat > css.mjs <<'EOF'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { dirname, join } from 'node:path';
+          import { fileURLToPath } from 'node:url';
+          import postcss from 'postcss';
+          const api = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/exports.json', 'utf8'));
+          const dir = join(dirname(fileURLToPath(import.meta.resolve('@sheikh566/gallium/package.json'))), 'dist/css');
+          const files = readdirSync(dir).filter((f) => f.endsWith('.css'));
+          const problems = [];
+          for (const sub of ['base', ...Object.keys(api.subpaths).filter((s) => s !== 'provider')]) {
+            if (!files.includes(`${sub}.css`)) { problems.push(`dist/css/${sub}.css is missing`); continue; }
+            try { import.meta.resolve(`@sheikh566/gallium/css/${sub}.css`); } catch { problems.push(`"exports" does not reach @sheikh566/gallium/css/${sub}.css`); }
+          }
+          for (const f of files) {
+            const css = readFileSync(join(dir, f), 'utf8');
+            let ast;
+            try { ast = postcss.parse(css, { from: f }); } catch (e) { problems.push(`${f}: ${e.message}`); continue; }
+            const top = ast.nodes.filter((n) => n.type !== 'comment');
+            const order = top[0], layer = top[1];
+            if (!order || order.type !== 'atrule' || order.name !== 'layer' || order.params !== 'gallium.tokens, gallium.components') problems.push(`${f}: does not start with @layer gallium.tokens, gallium.components;`);
+            if (!layer || layer.type !== 'atrule' || layer.name !== 'layer' || layer.params !== 'gallium.components' || top.length !== 2) problems.push(`${f}: rules are not all inside @layer gallium.components { ... }`);
+          }
+          if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+          console.log(`${files.length} stylesheets in dist/css/ parse cleanly, one for each component subpath`);
+          EOF
+
+      - name: Consumer on React 18
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          npm install "$TARBALL" react@18 react-dom@18 @types/react@18 @types/react-dom@18 jsdom typescript postcss
+          node exports.mjs
+          node css.mjs
+          node ssr.mjs
+          node hydrate.mjs
+          npx tsc --noEmit --strict --skipLibCheck false --module esnext --moduleResolution bundler --lib es2020,dom types.ts
+          npx tsc --noEmit --strict --skipLibCheck false --module node16 --moduleResolution node16 --lib es2020,dom types.ts
+
+      - name: Consumer on React 19
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          npm install react@19 react-dom@19 @types/react@19 @types/react-dom@19
+          node ssr.mjs
+          node hydrate.mjs
+          npx tsc --noEmit --strict --skipLibCheck false --module esnext --moduleResolution bundler --lib es2020,dom types.ts
+          npx tsc --noEmit --strict --skipLibCheck false --module node16 --moduleResolution node16 --lib es2020,dom types.ts
+
+      # A Next.js App Router app on the tarball. The page is a server component ('server-only' fails the build if it
+      # is not) that renders Gallium components across the "use client" boundary; a client island checks every export
+      # and uses hooks and handlers; /subpaths imports every component subpath into a server component; the layout
+      # loads the per-component CSS through "exports". `next build` type-checks with strict on, compiles the server and
+      # client graphs and prerenders both pages, so a module missing "use client" or a CSS file that does not parse
+      # fails here.
+      - name: Write a Next.js App Router fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/next-app/app/subpaths"
+          cd "$RUNNER_TEMP/next-app"
+          echo '{ "name": "next-fixture", "private": true, "scripts": { "build": "next build" } }' > package.json
+          cp "$RUNNER_TEMP/exports.json" app/exports.json
+
+          cat > tsconfig.json <<'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2020", "lib": ["dom", "dom.iterable", "esnext"], "strict": true, "noEmit": true,
+              "module": "esnext", "moduleResolution": "bundler", "resolveJsonModule": true, "isolatedModules": true,
+              "jsx": "react-jsx", "allowJs": true, "esModuleInterop": true, "skipLibCheck": true, "incremental": true,
+              "plugins": [{ "name": "next" }]
+            },
+            "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+            "exclude": ["node_modules"]
+          }
+          EOF
+
+          cat > app/layout.tsx <<'EOF'
+          import type { ReactNode } from 'react';
+          import '@sheikh566/gallium/tokens.css';
+          import '@sheikh566/gallium/css/base.css';
+          import '@sheikh566/gallium/css/button.css';
+          import '@sheikh566/gallium/css/spinner.css';
+          import '@sheikh566/gallium/css/text-field.css';
+          import '@sheikh566/gallium/css/badge.css';
+          import '@sheikh566/gallium/css/card.css';
+          import '@sheikh566/gallium/css/tabs.css';
+          import '@sheikh566/gallium/css/checkbox.css';
+          import '@sheikh566/gallium/css/pagination.css';
+          import '@sheikh566/gallium/css/skeleton.css';
+          import '@sheikh566/gallium/css/data-table.css';
+          import '@sheikh566/gallium/css/toast.css';
+          import '@sheikh566/gallium/css/toaster.css';
+
+          export const metadata = { title: 'Gallium App Router fixture' };
+
+          export default function RootLayout({ children }: { children: ReactNode }) {
+            return <html lang="en"><body>{children}</body></html>;
+          }
+          EOF
+
+          cat > app/page.tsx <<'EOF'
+          import 'server-only';
+          import { Badge, Button, DataTable, GalliumProvider, Tabs, TextField, type DataTableColumn } from '@sheikh566/gallium';
+          import { Card } from '@sheikh566/gallium/card';
+          import { ClientIsland } from './client';
+
+          type Row = { id: string; name: string; mass: number };
+          const rows: Row[] = [{ id: 'a', name: 'Ga-2026-11', mass: 2.4 }, { id: 'b', name: 'Ga-2026-12', mass: 1.8 }];
+          const columns: Array<DataTableColumn<Row>> = [
+            { key: 'name', header: 'Name', accessor: 'name' },
+            { key: 'mass', header: 'Mass (kg)', accessor: 'mass', align: 'end' }
+          ];
+
+          export default function Page() {
+            return (
+              <GalliumProvider mode="flat" density="compact">
+                <main>
+                  <h1>Rendered on the server</h1>
+                  <TextField label="Batch name" defaultValue="Ga-2026-11" />
+                  <Button href="/subpaths">Every subpath</Button>
+                  <Badge tone="patina">Sealed</Badge>
+                  <Card title="A card from a subpath">Passed in from a server component.</Card>
+                  <Tabs aria-label="Stages" tabs={[{ value: 'melt', label: 'Melt', content: <p>Melt at 29.8 °C</p> }, { value: 'pour', label: 'Pour', content: 'Pour slowly' }]} />
+                  <DataTable caption="Batches" data={rows} columns={columns} />
+                  <ClientIsland />
+                </main>
+              </GalliumProvider>
+            );
+          }
+          EOF
+
+          cat > app/client.tsx <<'EOF'
+          'use client';
+          import * as G from '@sheikh566/gallium';
+          import { Button, Toaster, toast, useGallium } from '@sheikh566/gallium';
+          import api from './exports.json';
+
+          export function ClientIsland() {
+            const all = G as unknown as Record<string, unknown>;
+            const missing = api.root.filter((name) => all[name] == null);
+            if (missing.length) throw new Error(`Missing exports: ${missing.join(', ')}`);
+            const g = useGallium();
+            return (
+              <section>
+                <p>Client island: {api.root.length} exports, mode {g.mode}, density {g.density}</p>
+                <Button onClick={() => toast('Batch sealed')}>Seal</Button>
+                <Toaster />
+              </section>
+            );
+          }
+          EOF
+
+          # A server component that imports one value from every component subpath.
+          cat > subpaths.mjs <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const api = JSON.parse(readFileSync('app/exports.json', 'utf8'));
+          const entries = Object.entries(api.subpaths);
+          const lines = ["import 'server-only';"];
+          entries.forEach(([sub, names], i) => lines.push(`import { ${names[0]} as V${i} } from '@sheikh566/gallium/${sub}';`));
+          lines.push(`const all = [${entries.map((_, i) => `V${i}`).join(', ')}];`);
+          lines.push(`export default function Subpaths() { return <p>Subpaths imported on the server: {all.filter((v) => v != null).length} of ${entries.length}</p>; }`);
+          writeFileSync('app/subpaths/page.tsx', lines.join('\n') + '\n');
+          EOF
+          node subpaths.mjs
+
+      - name: Next.js App Router build on the tarball
+        working-directory: ${{ runner.temp }}/next-app
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          # npm installs the React that this Next.js release asks for as a peer.
+          npm install "$TARBALL" next@latest server-only typescript @types/react @types/react-dom @types/node
+          node -p "'Next ' + require('next/package.json').version + ', React ' + require('react/package.json').version"
+          npm run build
+          grep -rlq 'Batch name' .next/server/app || { echo 'The page did not prerender'; exit 1; }
+          grep -rlq 'Client island' .next/server/app || { echo 'The client island did not render on the server'; exit 1; }
+          grep -rlq 'Subpaths imported on the server' .next/server/app || { echo 'The subpaths page did not prerender'; exit 1; }
+
+      - name: Dashboard example on the tarball
+        working-directory: examples/dashboard
+        run: |
+          npm ci
+          # Replace the file:../.. link with the packed package, as a real install would see it.
+          npm install --no-save "$TARBALL"
+          test ! -L node_modules/@sheikh566/gallium
+          npm run typecheck --if-present
+          npm run build

@@ -21,7 +21,7 @@ describe('Glyph SHAPES', () => {
           expect(p).toHaveLength(12);
           p.forEach((v) => expect(Number.isFinite(v)).toBe(true));
           expect(Number.isInteger(p[0]) && p[0] >= 0 && p[0] <= 9).toBe(true);
-          expect(p[7]).toBeLessThan(0); // glyphs are inflated, never flat-topped puddles
+          expect(p[7]).toBeLessThan(0);
           expect(p[6]).toBeGreaterThan(0);
         }
       }
@@ -41,7 +41,7 @@ describe('Glyph SHAPES', () => {
         expect(q[2]).toBeCloseTo(p[2] * 2, 6);
         expect(q[3]).toBeCloseTo(p[3] * 2, 6);
         expect(q[7]).toBeCloseTo(p[7] * 2, 6);
-        expect(q[8]).toBeCloseTo(p[8], 9); // rotation is independent of size
+        expect(q[8]).toBeCloseTo(p[8], 9);
       });
     });
 

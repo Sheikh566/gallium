@@ -1,5 +1,3 @@
-// NavList: the landmark, the current page, links, buttons and disabled items, counts, router links, the thread, axe.
-// jsdom has no layout, so the tests that need the thread give the items boxes: a column, or a row with row.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import * as React from 'react';
@@ -15,7 +13,6 @@ const items: NavListItem[] = [
   { label: 'Settings', href: '#settings', icon: <Icon /> }
 ];
 
-/** Boxes for the list items: 200 by 40, 46px apart down a column, or 120 by 44, 126px apart along a row. */
 function layout(row = false) {
   const idx = (el: HTMLElement) => (el.classList.contains('ga-nav__item') ? Array.prototype.indexOf.call(el.parentElement!.children, el) : -1);
   const box = (el: HTMLElement) => {
@@ -26,7 +23,6 @@ function layout(row = false) {
     vi.spyOn(HTMLElement.prototype, k, 'get').mockImplementation(function (this: HTMLElement) { const b = box(this); return b ? b[f] : 0; });
   spy('offsetLeft', 'l'); spy('offsetTop', 't'); spy('offsetWidth', 'w'); spy('offsetHeight', 'h');
 }
-/** The thread NavList asks the renderer to draw, or null when it draws none. */
 function thread(nav: HTMLElement): number[] | null {
   const it = (nav as any).__gaItem;
   if (!it) return null;
@@ -46,7 +42,6 @@ export function navSuite(mode: Mode) {
       expect(screen.getByRole('link', { name: 'Batches 13 active' })).toHaveAttribute('aria-current', 'page');
       expect(links.filter((l) => l.hasAttribute('aria-current'))).toHaveLength(1);
       expect(screen.getByRole('link', { name: 'Batches 13 active' })).toHaveAttribute('data-state', 'active');
-      // No roving focus: every link is in the Tab order.
       expect(links.every((l) => l.tabIndex === 0)).toBe(true);
       expect(nav.querySelectorAll('li')).toHaveLength(4);
       await expectNoAxeViolations(container);
@@ -101,7 +96,6 @@ export function navSuite(mode: Mode) {
       expect(ref.current).toHaveAttribute('data-orientation', 'vertical');
       rerender(<NavList ref={ref} aria-label="Main" items={items} orientation="horizontal" layout="stacked" />);
       expect(ref.current).toHaveClass('ga-nav--horizontal', 'ga-nav--stacked');
-      // Stacked, the count sits on the icon's corner.
       expect(ref.current!.querySelector('.ga-nav__icon .ga-nav__count')).not.toBeNull();
       expect(screen.getByRole('link', { name: 'Batches 13 active' })).toBeInTheDocument();
     });
@@ -113,7 +107,6 @@ export function navSuite(mode: Mode) {
       if (mode === 'flat') { expect(nav).toHaveClass('ga-flat'); return; }
       const t = thread(nav)!;
       expect(t).not.toBeNull();
-      // Down the start edge of the third item (top 92, 40 tall): a vertical thread inside it.
       const [, ax, ay, bx, by] = t;
       expect(ax).toBe(bx);
       expect(ay).toBeGreaterThanOrEqual(92);

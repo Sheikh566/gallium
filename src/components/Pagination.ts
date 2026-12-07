@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
 import { useGallium, fill } from '../provider';
@@ -9,11 +9,6 @@ const R = React;
 
 function range(a: number, b: number): number[] { const r: number[] = []; for (let i = a; i <= b; i++) r.push(i); return r; }
 
-/**
- * The pages to show: the first and last `boundaries` pages, `siblings` pages either side of the current one, and an
- * ellipsis for each gap of two or more (a gap of one shows that page instead). The list keeps the same length as the
- * current page moves, so the controls do not jump.
- */
 export function pageItems(page: number, count: number, siblings = 1, boundaries = 1): Array<number | 'start-ellipsis' | 'end-ellipsis'> {
   if (count < 1) return [];
   const start = range(1, Math.min(boundaries, count));
@@ -27,13 +22,10 @@ export function pageItems(page: number, count: number, siblings = 1, boundaries 
   if (sibEnd < count - boundaries - 1) out.push('end-ellipsis');
   else if (count - boundaries > boundaries) out.push(count - boundaries);
   out.push(...end);
-  // Small counts can repeat a page across the parts; keep the first of each.
   const seen: Record<string, boolean> = {};
   return out.filter((x) => (seen[x] ? false : (seen[x] = true)));
 }
 
-// One gallium bead sits under the current page number and flows to the next page, like Segmented's bead: its two ends
-// ride lead and trail springs, so it stretches toward the new page and settles.
 /** Page navigation: previous and next, page numbers with ellipses, and a bead under the current page. */
 export const Pagination = R.forwardRef<HTMLElement, PaginationProps>(function Pagination(p, ref) {
   const g = useGallium();
@@ -43,14 +35,13 @@ export const Pagination = R.forwardRef<HTMLElement, PaginationProps>(function Pa
   const page = Math.max(1, Math.min(count || 1, ctrl ? p.page! : st[0]));
   const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
   const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), cur = R.useRef<HTMLElement | null>(null), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: (nextSeed() * 6.7) % 83, page: -1, cy: 18, r: 18, rest: 1, has: false,
       L: new Spring(0, LEAD[0], LEAD[1]), Rr: new Spring(0, TRAIL[0], TRAIL[1]),
       measure: (snap: boolean) => {
         const b = cur.current, hs = host.current;
         if (!b || !hs) { M.has = false; M.wake && M.wake(); return; }
-        // Offsets relative to the host, whichever ancestors are positioned in between.
         let x = 0, y = 0, n: HTMLElement | null = b;
         while (n && n !== hs) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; if (n && !hs.contains(n)) break; }
         M.r = b.offsetHeight / 2; M.cy = y + M.r;
@@ -71,7 +62,6 @@ export const Pagination = R.forwardRef<HTMLElement, PaginationProps>(function Pa
         const l = M.L.x, r = Math.max(M.Rr.x, l), len = r - l + 2 * M.r, rest = M.rest + 2 * M.r;
         const thin = Math.sqrt(Math.min(1, rest / Math.max(len, 1)));
         return {
-          // A narrow meniscus leaves a wide flat top under the number, so it stays legible on a 36px bead.
           prims: [[1, B + l, B + M.cy, B + r, B + M.cy, M.r, 0.9 * Math.max(0.55, thin), Math.min(12, M.r * 0.42), 0, 0.1, 0, 0]],
           k: 6, ripples: M.rip, wobble: 0.5, seed: M.seed, sag: 0.0002, center: [B + (l + r) / 2, B + M.cy], shadow: 0.8,
           alloy: pr.current.alloy || M.alloy

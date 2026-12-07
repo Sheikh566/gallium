@@ -1,41 +1,118 @@
-/* Gallium — generated from tokens.json */
-:root, [data-theme="light"] {
-  --ground: #e7e4df;
-  --ground-raised: #f2f0ec;
-  --well: #d6d2cc;
-  --ink: #15171a;
-  --ink-muted: #545a62;
-  --edge: #7e838a;
-  --hairline: #cdc8c1;
-  --focus: #15171a;
-  --liquid-halo: #ffffff8c;
-  --env-zenith: #c9c9ca;
-  --env-wall: #73767a;
-  --env-key: #fff8ee;
-  --env-window: #e6efff;
-  --env-shade: #1c1e21;
-  --gallium-f0: #e3e4e6;
-  --gilt-f0: #f0c97a;
-  --gilt: #c8933a;
-  --on-gilt: #1d1607;
-  --patina: #1e6b66;
-  --patina-wash: #cfe6e2;
-  --brass: #745510;
-  --brass-wash: #eee0bd;
-  --rust: #a23d19;
-  --rust-wash: #f3d8ca;
-  --wash: #15171a0f;
-  --chart-1: #257de0;
-  --chart-2: #ee7fac;
-  --chart-3: #008a17;
-  --chart-4: #6a4ce2;
-  --chart-5: #f47230;
-  --chart-6: #00b894;
-  --shadow-well: inset 0 2px 4px #0a0c1029, inset 0 1px 1px #0a0c101f, 0 1px 0 #ffffffb3;
-  --shadow-panel: 0 0 0 1px #00000014, 0 12px 32px -16px #0a0c104d;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+/* Gallium — generated from tokens.json by scripts/generate-tokens.mjs. Do not edit by hand. */
+/* Every token has two names: --ink and --ga-ink (which reads --ink), so overriding either at a theme scope works.
+   Everything sits in @layer gallium.tokens: unlayered app CSS wins without !important. To keep Tailwind utilities above
+   Gallium, declare the order first: @layer theme, base, gallium, components, utilities; */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.tokens {
+  :root, [data-theme="light"] {
+    --ground: #e7e4df;
+    --ground-raised: #f2f0ec;
+    --well: #d6d2cc;
+    --ink: #15171a;
+    --ink-muted: #545a62;
+    --edge: #7e838a;
+    --hairline: #cdc8c1;
+    --focus: #15171a;
+    --liquid-halo: #ffffff8c;
+    --env-zenith: #c9c9ca;
+    --env-wall: #73767a;
+    --env-key: #fff8ee;
+    --env-window: #e6efff;
+    --env-shade: #1c1e21;
+    --gallium-f0: #e3e4e6;
+    --gilt-f0: #f0c97a;
+    --gilt: #c8933a;
+    --on-gilt: #1d1607;
+    --patina: #1e6b66;
+    --patina-wash: #cfe6e2;
+    --brass: #745510;
+    --brass-wash: #eee0bd;
+    --rust: #a23d19;
+    --rust-wash: #f3d8ca;
+    --wash: #15171a0f;
+    --chart-1: #257de0;
+    --chart-2: #b02c84;
+    --chart-3: #008a17;
+    --chart-4: #6a4ce2;
+    --chart-5: #c2500a;
+    --chart-6: #0b6880;
+    --shadow-well: inset 0 2px 4px #0a0c1029, inset 0 1px 1px #0a0c101f, 0 1px 0 #ffffffb3;
+    --shadow-panel: 0 0 0 1px #00000014, 0 12px 32px -16px #0a0c104d;
+    --ga-ground: var(--ground);
+    --ga-ground-raised: var(--ground-raised);
+    --ga-well: var(--well);
+    --ga-ink: var(--ink);
+    --ga-ink-muted: var(--ink-muted);
+    --ga-edge: var(--edge);
+    --ga-hairline: var(--hairline);
+    --ga-focus: var(--focus);
+    --ga-liquid-halo: var(--liquid-halo);
+    --ga-env-zenith: var(--env-zenith);
+    --ga-env-wall: var(--env-wall);
+    --ga-env-key: var(--env-key);
+    --ga-env-window: var(--env-window);
+    --ga-env-shade: var(--env-shade);
+    --ga-gallium-f0: var(--gallium-f0);
+    --ga-gilt-f0: var(--gilt-f0);
+    --ga-gilt: var(--gilt);
+    --ga-on-gilt: var(--on-gilt);
+    --ga-patina: var(--patina);
+    --ga-patina-wash: var(--patina-wash);
+    --ga-brass: var(--brass);
+    --ga-brass-wash: var(--brass-wash);
+    --ga-rust: var(--rust);
+    --ga-rust-wash: var(--rust-wash);
+    --ga-wash: var(--wash);
+    --ga-chart-1: var(--chart-1);
+    --ga-chart-2: var(--chart-2);
+    --ga-chart-3: var(--chart-3);
+    --ga-chart-4: var(--chart-4);
+    --ga-chart-5: var(--chart-5);
+    --ga-chart-6: var(--chart-6);
+    --ga-shadow-well: var(--shadow-well);
+    --ga-shadow-panel: var(--shadow-panel);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0e0f11;
+      --ground-raised: #17191c;
+      --well: #060708;
+      --ink: #eef0f2;
+      --ink-muted: #a2a9b2;
+      --edge: #666d76;
+      --hairline: #25282c;
+      --focus: #f2f4f6;
+      --liquid-halo: #00000099;
+      --env-zenith: #4a4c50;
+      --env-wall: #6c7077;
+      --env-key: #eef3ff;
+      --env-window: #c2d2ee;
+      --env-shade: #040405;
+      --gallium-f0: #e3e4e6;
+      --gilt-f0: #f0c97a;
+      --gilt: #a87a2a;
+      --on-gilt: #1d1607;
+      --patina: #5cc6bd;
+      --patina-wash: #11302d;
+      --brass: #e0b54a;
+      --brass-wash: #33280c;
+      --rust: #ff8a5c;
+      --rust-wash: #3a1a0f;
+      --wash: #ffffff12;
+      --chart-1: #338ced;
+      --chart-2: #e24d8b;
+      --chart-3: #0aac23;
+      --chart-4: #9887ef;
+      --chart-5: #e76624;
+      --chart-6: #00a888;
+      --shadow-well: inset 0 2px 5px #000000b3, inset 0 1px 1px #00000080, 0 1px 0 #ffffff14;
+      --shadow-panel: 0 0 0 1px #000000, 0 20px 40px -20px #000000;
+      color-scheme: dark;
+    }
+  }
+  [data-theme="dark"] {
     --ground: #0e0f11;
     --ground-raised: #17191c;
     --well: #060708;
@@ -69,82 +146,116 @@
     --chart-6: #00a888;
     --shadow-well: inset 0 2px 5px #000000b3, inset 0 1px 1px #00000080, 0 1px 0 #ffffff14;
     --shadow-panel: 0 0 0 1px #000000, 0 20px 40px -20px #000000;
+    --ga-ground: var(--ground);
+    --ga-ground-raised: var(--ground-raised);
+    --ga-well: var(--well);
+    --ga-ink: var(--ink);
+    --ga-ink-muted: var(--ink-muted);
+    --ga-edge: var(--edge);
+    --ga-hairline: var(--hairline);
+    --ga-focus: var(--focus);
+    --ga-liquid-halo: var(--liquid-halo);
+    --ga-env-zenith: var(--env-zenith);
+    --ga-env-wall: var(--env-wall);
+    --ga-env-key: var(--env-key);
+    --ga-env-window: var(--env-window);
+    --ga-env-shade: var(--env-shade);
+    --ga-gallium-f0: var(--gallium-f0);
+    --ga-gilt-f0: var(--gilt-f0);
+    --ga-gilt: var(--gilt);
+    --ga-on-gilt: var(--on-gilt);
+    --ga-patina: var(--patina);
+    --ga-patina-wash: var(--patina-wash);
+    --ga-brass: var(--brass);
+    --ga-brass-wash: var(--brass-wash);
+    --ga-rust: var(--rust);
+    --ga-rust-wash: var(--rust-wash);
+    --ga-wash: var(--wash);
+    --ga-chart-1: var(--chart-1);
+    --ga-chart-2: var(--chart-2);
+    --ga-chart-3: var(--chart-3);
+    --ga-chart-4: var(--chart-4);
+    --ga-chart-5: var(--chart-5);
+    --ga-chart-6: var(--chart-6);
+    --ga-shadow-well: var(--shadow-well);
+    --ga-shadow-panel: var(--shadow-panel);
     color-scheme: dark;
   }
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-7: 28px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 28px;
+    --radius-pill: 999px;
+    /* How far the focus ring sits outside a control. */
+    --focus-offset: 3px;
+    --focus-offset-tight: 2px;
+    --focus-offset-metal: 4px;
+    /* The width of the curved rim, in px, before the top goes flat. Reference values for layout: the renderer has these widths built in, so changing the CSS variables does not change the metal. */
+    --meniscus-control: 12px;
+    --meniscus-pool: 16px;
+    --meniscus-thread: 3.5px;
+    /* Stiffness and damping ratio, as "k z". Gallium is underdamped: it overshoots and settles. The renderer reads these from :root when the first component renders and on a theme change or refreshTheme(). Components with their own motion (Slider, Checkbox, Progress, Stepper and others) keep their own springs. */
+    --spring-lead: 420 0.52;
+    --spring-trail: 150 0.42;
+    --spring-press: 300 0.36;
+    --spring-room: 28 0.9;
+    --opacity-disabled: 0.45;
+    --font-display: Unbounded, "Instrument Sans", system-ui, sans-serif;
+    --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --ga-space-1: var(--space-1);
+    --ga-space-2: var(--space-2);
+    --ga-space-3: var(--space-3);
+    --ga-space-4: var(--space-4);
+    --ga-space-6: var(--space-6);
+    --ga-space-7: var(--space-7);
+    --ga-space-8: var(--space-8);
+    --ga-space-12: var(--space-12);
+    --ga-radius-sm: var(--radius-sm);
+    --ga-radius-md: var(--radius-md);
+    --ga-radius-lg: var(--radius-lg);
+    --ga-radius-pill: var(--radius-pill);
+    --ga-focus-offset: var(--focus-offset);
+    --ga-focus-offset-tight: var(--focus-offset-tight);
+    --ga-focus-offset-metal: var(--focus-offset-metal);
+    --ga-meniscus-control: var(--meniscus-control);
+    --ga-meniscus-pool: var(--meniscus-pool);
+    --ga-meniscus-thread: var(--meniscus-thread);
+    --ga-spring-lead: var(--spring-lead);
+    --ga-spring-trail: var(--spring-trail);
+    --ga-spring-press: var(--spring-press);
+    --ga-spring-room: var(--spring-room);
+    --ga-opacity-disabled: var(--opacity-disabled);
+    --ga-font-display: var(--font-display);
+    --ga-font-sans: var(--font-sans);
+    --ga-font-mono: var(--font-mono);
+  }
+  .text-display-xl { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.02em; }
+  .text-display { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.015em; }
+  .text-title { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.01em; }
+  .text-body-lg { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+  .text-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+  .text-body-strong { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+  .text-label { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; }
+  .text-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+  .text-data-lg { font-family: var(--font-mono); font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .text-data { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ga-text-display-xl { font-family: var(--ga-font-display); font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.02em; }
+  .ga-text-display { font-family: var(--ga-font-display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.015em; }
+  .ga-text-title { font-family: var(--ga-font-display); font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.01em; }
+  .ga-text-body-lg { font-family: var(--ga-font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+  .ga-text-body { font-family: var(--ga-font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+  .ga-text-body-strong { font-family: var(--ga-font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+  .ga-text-label { font-family: var(--ga-font-sans); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; }
+  .ga-text-caption { font-family: var(--ga-font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+  .ga-text-data-lg { font-family: var(--ga-font-mono); font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ga-text-data { font-family: var(--ga-font-mono); font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
 }
-[data-theme="dark"] {
-  --ground: #0e0f11;
-  --ground-raised: #17191c;
-  --well: #060708;
-  --ink: #eef0f2;
-  --ink-muted: #a2a9b2;
-  --edge: #666d76;
-  --hairline: #25282c;
-  --focus: #f2f4f6;
-  --liquid-halo: #00000099;
-  --env-zenith: #4a4c50;
-  --env-wall: #6c7077;
-  --env-key: #eef3ff;
-  --env-window: #c2d2ee;
-  --env-shade: #040405;
-  --gallium-f0: #e3e4e6;
-  --gilt-f0: #f0c97a;
-  --gilt: #a87a2a;
-  --on-gilt: #1d1607;
-  --patina: #5cc6bd;
-  --patina-wash: #11302d;
-  --brass: #e0b54a;
-  --brass-wash: #33280c;
-  --rust: #ff8a5c;
-  --rust-wash: #3a1a0f;
-  --wash: #ffffff12;
-  --chart-1: #338ced;
-  --chart-2: #e24d8b;
-  --chart-3: #0aac23;
-  --chart-4: #9887ef;
-  --chart-5: #e76624;
-  --chart-6: #00a888;
-  --shadow-well: inset 0 2px 5px #000000b3, inset 0 1px 1px #00000080, 0 1px 0 #ffffff14;
-  --shadow-panel: 0 0 0 1px #000000, 0 20px 40px -20px #000000;
-  color-scheme: dark;
-}
-:root {
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
-  --space-12: 48px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 28px;
-  --radius-pill: 999px;
-  /* Focus ring offsets: 3px for a standalone control, 2px for items packed in a row or inside a field box, 4px where a liquid rim and its shadow extend past the box. */
-  --focus-offset: 3px;
-  --focus-offset-tight: 2px;
-  --focus-offset-metal: 4px;
-  /* meniscus-* are reference values for layout; the renderer has them built in. spring-* ("stiffness damping") drive the shared springs. */
-  --meniscus-control: 12px;
-  --meniscus-pool: 16px;
-  --meniscus-thread: 3.5px;
-  --spring-lead: 420 0.52;
-  --spring-trail: 150 0.42;
-  --spring-press: 300 0.36;
-  --spring-room: 28 0.9;
-  --opacity-disabled: 0.45;
-  --font-display: Unbounded, "Instrument Sans", system-ui, sans-serif;
-  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-}
-.text-display-xl { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.02em; }
-.text-display { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.015em; }
-.text-title { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.01em; }
-.text-body-lg { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
-.text-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
-.text-body-strong { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
-.text-label { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; }
-.text-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
-.text-data-lg { font-family: var(--font-mono); font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.text-data { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -7,7 +7,6 @@ import type { StepperProps } from '../types';
 
 const R = React;
 
-/** el's offset inside host, summed over the positioned ancestors in between. */
 function offsetIn(el: HTMLElement, host: HTMLElement): [number, number] {
   let x = 0, y = 0, n: HTMLElement | null = el;
   while (n && n !== host) {
@@ -19,9 +18,6 @@ function offsetIn(el: HTMLElement, host: HTMLElement): [number, number] {
   return [x, y];
 }
 
-// The liquid is one surface with two primitives, whatever the number of steps: a thread that pours along the
-// connectors from the first marker to the current one, and a bead on the current marker riding the thread's end.
-// Completed markers are matte discs resting on the thread; connectors past the current step are empty matte grooves.
 /** Progress through a known sequence of steps. With onStepClick, completed steps become buttons. */
 export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepper(p, ref) {
   const g = useGallium();
@@ -29,9 +25,9 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
   const n = steps.length;
   const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
   const vertical = p.orientation === 'vertical';
-  const done = current >= n; // every step complete: the thread reaches the last marker and no bead sits on it
+  const done = current >= n;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), marks = R.useRef<Array<HTMLElement | null>>([]), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 20, rip: [], seed: (nextSeed() * 4.7) % 61, cur: -1, has: false, sx: 0, sy: 0, r: 16, bead: true,
       ex: new Spring(0, 110, 0.78), ey: new Spring(0, 110, 0.78), grow: new Spring(0, 300, 0.45),
@@ -77,7 +73,6 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
       if (!first && M.has && bead) addRipple(M.rip, M.bleed + M.ex.t, M.bleed + M.ey.t, 1.1);
     }
   });
-  // A change of orientation moves every marker.
   useIsoLayoutEffect(() => { if (M.cur >= 0) M.measure(true); }, [vertical, n]);
   const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
   const completedLabel = p.completedLabel || g.strings.completed;

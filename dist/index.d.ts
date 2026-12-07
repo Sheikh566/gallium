@@ -391,6 +391,15 @@ interface MenuProps extends Div {
     onOpenChange?: (open: boolean) => void;
     /** The bead's alloy. */
     alloy?: Alloy;
+    /**
+     * Renders the content of an item row (actions and checkable items) in place of the default check, icon, label and
+     * hint. The row element keeps its role, keyboard handling and bead. Set textValue on items whose output is not plain
+     * text, so typeahead can match them.
+     */
+    renderItem?: (item: MenuAction | MenuCheckItem, state: {
+        active: boolean;
+        checked: boolean;
+    }) => ReactNode;
 }
 interface SelectOption {
     value: string;
@@ -419,6 +428,15 @@ interface SelectProps extends Omit<Div, 'placeholder'>, FormControlProps {
     side?: 'bottom' | 'top';
     /** The bead's alloy. */
     alloy?: Alloy;
+    /**
+     * Renders the content of an option row in place of the default label, hint and check mark (two-line options,
+     * avatars, badges). The row keeps its role, selection state and bead. Set textValue on options whose output is not
+     * plain text, so typeahead can match them.
+     */
+    renderOption?: (option: SelectOption, state: {
+        selected: boolean;
+        active: boolean;
+    }) => ReactNode;
 }
 /** Other attributes go on the wrapper <span>, which ref reaches. */
 interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'content' | 'children'> {
@@ -571,6 +589,8 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
     incrementLabel?: string;
     /** The − button's accessible name. Default "Decrease". */
     decrementLabel?: string;
+    /** The validation message while the text holds no valid number ("abc", "12e3"). Default "Enter a valid number". */
+    invalidMessage?: string;
 }
 interface SkeletonProps extends Div {
     /** "text" (default) draws lines; "rect" a block; "circle" a disc. */
@@ -810,6 +830,9 @@ declare const toast: ToastFn;
 /**
  * The fixed region that shows the toasts queued with toast(). Mount one per app, near the root. Up to max toasts show
  * at once, newest nearest the edge; the rest wait and appear as earlier ones drain away.
+ *
+ * While a modal Dialog or Drawer is open, the region renders inside that <dialog> (through a portal): showModal() makes
+ * everything outside it inert, so a toast's action and dismiss buttons would not take clicks or focus otherwise.
  */
 declare const Toaster: React.ForwardRefExoticComponent<ToasterProps & React.RefAttributes<HTMLElement>>;
 
@@ -888,6 +911,353 @@ declare const Pagination: React.ForwardRefExoticComponent<PaginationProps & Reac
 /** Progress through a known sequence of steps. With onStepClick, completed steps become buttons. */
 declare const Stepper: React.ForwardRefExoticComponent<StepperProps & React.RefAttributes<HTMLDivElement>>;
 
+type DataTableSortDirection = 'asc' | 'desc';
+interface DataTableSort {
+    key: string;
+    direction: DataTableSortDirection;
+}
+interface DataTableColumn<T> {
+    /** Unique per column; also the sort key. */
+    key: string;
+    header: ReactNode;
+    /** A field of the row, or a function that renders the cell. Default: the field named by key. */
+    accessor?: keyof T | ((row: T) => ReactNode);
+    /** The value client-side sorting compares. Default: the field, or the accessor's result when it is a string or number. */
+    sortValue?: (row: T) => string | number | Date | null | undefined;
+    sortable?: boolean;
+    align?: 'start' | 'end' | 'center';
+    width?: string | number;
+    /** Keeps the column at the inline start (an id, say) or end (row actions) while the table scrolls sideways. */
+    pinned?: 'start' | 'end';
+    /** The header's text when header is not a string: names the sort button. */
+    headerLabel?: string;
+}
+interface DataTablePagination {
+    /** The current page, from 1. */
+    page: number;
+    pageCount: number;
+    onPageChange: (page: number) => void;
+    /** Shown before the page controls, e.g. "1–20 of 312". */
+    summary?: ReactNode;
+}
+interface DataTableVirtualize {
+    /** Every row's height, px. Rows must not wrap. */
+    rowHeight: number;
+    /** Rows rendered above and below the visible ones. Default 6. */
+    overscan?: number;
+    /** The scroll area's height, px. Default 480. */
+    maxHeight?: number;
+}
+interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onSelect'> {
+    columns: Array<DataTableColumn<T>>;
+    data: T[];
+    /** Default: row.id, else the index. */
+    getRowId?: (row: T, index: number) => string;
+    /** Names the table. */
+    caption?: ReactNode;
+    /** Keeps the caption for assistive technology only. */
+    hideCaption?: boolean;
+    /** Controls the sort. null is unsorted. */
+    sort?: DataTableSort | null;
+    defaultSort?: DataTableSort | null;
+    /** Called with the next sort as a header is pressed (ascending, descending, unsorted). The table still sorts its rows unless manualSort is set. */
+    onSortChange?: (next: DataTableSort | null) => void;
+    /** The data arrives sorted (server-side sorting): the table only shows the sort in its headers. Default false. */
+    manualSort?: boolean;
+    /** @deprecated Use manualSort. false is the same as manualSort. */
+    clientSort?: boolean;
+    /** Adds a checkbox to every row and a select-all checkbox to the header. */
+    selectable?: boolean;
+    selectedIds?: string[];
+    defaultSelectedIds?: string[];
+    onSelectionChange?: (ids: string[]) => void;
+    /** Names a row's checkbox. Default: the provider's selectRow string ("Select row {n}", with the row id). */
+    rowLabel?: (row: T, id: string) => string;
+    /** Filters, search and other controls above the table. */
+    toolbar?: ReactNode;
+    /** Shown in the toolbar while rows are selected. */
+    bulkActions?: (selectedIds: string[], clear: () => void) => ReactNode;
+    /** Keeps the header row in view while the body scrolls. */
+    stickyHeader?: boolean;
+    /** Default: the provider's density, else "comfortable". */
+    density?: 'comfortable' | 'compact';
+    /** Shows skeleton rows and marks the table busy. */
+    loading?: boolean;
+    /** Skeleton rows while loading. Default 5. */
+    loadingRows?: number;
+    /** Shown when there are no rows. Default: the provider's noResults string. */
+    emptyState?: ReactNode;
+    pagination?: DataTablePagination;
+    /** Renders only the rows in view (plus overscan), for long lists. */
+    virtualize?: DataTableVirtualize;
+    onRowClick?: (row: T, id: string) => void;
+}
+/**
+ * A matte data table for dashboards on a native <table>: sortable headers (buttons inside the header cells, with
+ * aria-sort), row selection with a select-all checkbox, a toolbar for filters and bulk actions, skeleton loading, an
+ * empty state, pagination and built-in windowing for long lists. Sorting is client-side unless manualSort says the
+ * data arrives sorted. ref and other attributes reach the outer wrapper.
+ */
+declare const DataTable: <T>(p: DataTableProps<T> & {
+    ref?: React.Ref<HTMLDivElement>;
+}) => ReactElement | null;
+
+interface ComboboxOption {
+    value: string;
+    label: ReactNode;
+    /** Secondary text after the label. */
+    hint?: string;
+    disabled?: boolean;
+    /** The text filtered and shown in the input when label is not a string. */
+    textValue?: string;
+}
+interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children' | 'placeholder'> {
+    label: ReactNode;
+    options: Array<ComboboxOption | string>;
+    /** Picks several values, shown as tags in the field. */
+    multiple?: boolean;
+    /** Single mode: the selected value ('' for none). */
+    value?: string;
+    defaultValue?: string;
+    onChange?: (value: string) => void;
+    /** Multiple mode: the selected values. */
+    values?: string[];
+    defaultValues?: string[];
+    onValuesChange?: (values: string[]) => void;
+    /** Controls the text typed in the input. */
+    inputValue?: string;
+    onInputChange?: (query: string) => void;
+    /** Which options match the query. Default: the option's text contains it. false shows every option (server-side filtering). */
+    filter?: ((option: ComboboxOption, query: string) => boolean) | false;
+    /** Shows a loading row in the list (while results load). */
+    loading?: boolean;
+    /** Shown when nothing matches. Default: the provider's noOptions string ("No matching options"). */
+    emptyText?: ReactNode;
+    /** Adds a button that clears the selection. */
+    clearable?: boolean;
+    renderOption?: (option: ComboboxOption, state: {
+        selected: boolean;
+        active: boolean;
+    }) => ReactNode;
+    name?: string;
+    form?: string;
+    required?: boolean;
+    /** The message the browser shows when required and empty. Default: the provider's selectOption string. */
+    requiredMessage?: string;
+    disabled?: boolean;
+    invalid?: boolean;
+    hint?: ReactNode;
+    /** Replaces the hint; turns the border and note rust. */
+    error?: ReactNode;
+    placeholder?: string;
+    /** The input's id. */
+    id?: string;
+    'aria-describedby'?: string;
+}
+/**
+ * A searchable combobox (WAI-ARIA APG, list autocomplete): type to filter a matte list, arrow keys to move, Enter to
+ * pick. With multiple, picks become tags and Backspace in the empty input removes the last one. For server-side search,
+ * pass filter={false} and update options (and loading) from onInputChange.
+ *
+ * Forms: hidden inputs carry the value (one per pick with multiple) under name; required blocks submission through the
+ * browser's own validation while nothing is picked. ref reaches the input; other attributes go on the outer element.
+ */
+declare const Combobox: React.ForwardRefExoticComponent<ComboboxProps & React.RefAttributes<HTMLInputElement>>;
+
+/** A range of ISO dates ("YYYY-MM-DD"); either end may be open while it is being picked. */
+interface DateRange {
+    start: string | null;
+    end: string | null;
+}
+interface DatePreset {
+    label: string;
+    value: DateRange | string;
+}
+interface DateRangePickerBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children' | 'placeholder'> {
+    label: ReactNode;
+    /**
+     * Quick picks beside the calendar. true shows the built-in ones (Today, Last 7 days, Last 30 days, This month; Today
+     * and Yesterday in single mode). A preset outside min and max is disabled.
+     */
+    presets?: boolean | DatePreset[];
+    /** Earliest and latest pickable dates, ISO. Nothing outside them is committed, and a value outside them fails form validation. */
+    min?: string;
+    max?: string;
+    /** BCP 47 locale for month, weekday and date names. Default: the browser's. */
+    locale?: string;
+    /** First day of the week: 0 Sunday (default) or 1 Monday. */
+    weekStartsOn?: 0 | 1;
+    placeholder?: string;
+    hint?: ReactNode;
+    /** Replaces the hint; turns the border and note rust. */
+    error?: ReactNode;
+    invalid?: boolean;
+    disabled?: boolean;
+    required?: boolean;
+    /**
+     * Submits the value under this name: the ISO date in single mode; in range mode the ISO interval "start/end", plus
+     * name + "Start" and name + "End".
+     */
+    name?: string;
+    form?: string;
+    /** The trigger's id. */
+    id?: string;
+}
+interface DateRangePickerSingleProps extends DateRangePickerBaseProps {
+    /** Picks one date. */
+    mode: 'single';
+    /** An ISO date ("YYYY-MM-DD"). Strings that are not real calendar dates count as empty. */
+    value?: string | null;
+    defaultValue?: string | null;
+    /** Called with the picked ISO date, or null when cleared. */
+    onChange?: (next: string | null) => void;
+}
+interface DateRangePickerRangeProps extends DateRangePickerBaseProps {
+    /** Picks a start and an end (the default). */
+    mode?: 'range';
+    /** Ends that are not real calendar dates count as empty. */
+    value?: DateRange | null;
+    defaultValue?: DateRange | null;
+    /** Called with a complete DateRange, or both ends null when cleared. */
+    onChange?: (next: DateRange) => void;
+}
+type DateRangePickerProps = DateRangePickerSingleProps | DateRangePickerRangeProps;
+/**
+ * A date or date-range picker: a field-like button that opens a matte calendar (an APG date grid) with optional
+ * presets. Arrow keys move by a day or a week, Page Up and Page Down by a month (with Shift, a year), Home and End to
+ * the week's ends; Enter or Space picks, Escape closes and returns focus. Values are ISO dates ("YYYY-MM-DD"), free of
+ * time zones. ref reaches the trigger button; other attributes go on the outer element.
+ */
+declare const DateRangePicker: React.ForwardRefExoticComponent<DateRangePickerProps & React.RefAttributes<HTMLButtonElement>>;
+
+interface CommandItem {
+    id: string;
+    label: string;
+    description?: string;
+    /** Items with the same group are listed together under its name, in the order groups first appear. */
+    group?: string;
+    /** Extra words that find the item. */
+    keywords?: string[];
+    /** A hint such as "⌘ S", shown at the end. */
+    shortcut?: string;
+    icon?: ReactNode;
+    disabled?: boolean;
+    onSelect: () => void;
+}
+interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'children' | 'onSelect'> {
+    open?: boolean;
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    items: CommandItem[];
+    /** Toggles it with Cmd+K or Ctrl+K anywhere on the page. Default true. */
+    shortcut?: boolean;
+    /** Default: the provider's searchCommands string ("Type a command or search…"). */
+    placeholder?: string;
+    /** Shown when nothing matches. Default: the provider's noCommands string ("No matching commands"). */
+    emptyText?: ReactNode;
+    /** Names the palette. Default: the provider's commandPalette string. */
+    label?: string;
+    /** Controls the search text. */
+    query?: string;
+    onQueryChange?: (q: string) => void;
+    /** Which items match. Default: every word of the query appears in the label, description, keywords or group. false shows every item (server-side search). */
+    filter?: ((item: CommandItem, query: string) => boolean) | false;
+    footer?: ReactNode;
+}
+/**
+ * A command palette on a native modal <dialog>: a search input over a grouped list of commands. Cmd+K or Ctrl+K
+ * toggles it; arrow keys, Home and End move the highlight, Enter runs the command and closes, Escape closes and returns
+ * focus. Matte throughout: it is for reading and typing. ref reaches the <dialog>.
+ */
+declare const CommandPalette: React.ForwardRefExoticComponent<CommandPaletteProps & React.RefAttributes<HTMLDialogElement>>;
+
+interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
+    /** Navigation content for the sidebar: a NavList, a brand, links. */
+    sidebar?: ReactNode;
+    /** Pinned to the top of the sidebar (a brand); the collapse toggle sits beside it. */
+    sidebarHeader?: ReactNode;
+    /** Pinned to the bottom of the sidebar (an account, settings). */
+    sidebarFooter?: ReactNode;
+    /** The sidebar landmark's accessible name. Default 'Sidebar'. */
+    sidebarLabel?: string;
+    /** The top bar: breadcrumbs, a search or command trigger, an account menu. */
+    header?: ReactNode;
+    /** A bottom tab bar shown instead of the sidebar below 768px, e.g. a stacked horizontal NavList. */
+    mobileNav?: ReactNode;
+    /** Shows a toggle that collapses the sidebar to a rail on wide screens. */
+    collapsible?: boolean;
+    collapsed?: boolean;
+    defaultCollapsed?: boolean;
+    onCollapsedChange?: (collapsed: boolean) => void;
+    /** The collapse toggle's accessible name. Default 'Toggle sidebar'. */
+    collapseLabel?: string;
+    /** The skip link's text. Default 'Skip to main content'. */
+    skipLabel?: string;
+    /** The id of the main landmark, the skip link's target. Default 'ga-main'. */
+    mainId?: string;
+    /** Default 248 (px for a number). */
+    sidebarWidth?: number | string;
+    /** Default 68 (px for a number). */
+    collapsedWidth?: number | string;
+    children?: ReactNode;
+}
+/**
+ * AppShell: the matte frame of a dashboard. A skip link, a sidebar (complementary landmark) that can collapse to a rail,
+ * a sticky top bar (banner), the main landmark, and an optional bottom tab bar that replaces the sidebar on phones.
+ * No metal and no WebGL: the metal belongs to the controls inside it. ref reaches the root element.
+ */
+declare const AppShell: React.ForwardRefExoticComponent<AppShellProps & React.RefAttributes<HTMLDivElement>>;
+
+type StatTone = 'neutral' | 'patina' | 'brass' | 'rust';
+type StatDirection = 'up' | 'down' | 'flat';
+interface StatProps extends HTMLAttributes<HTMLDivElement> {
+    /** What is measured; also the tile's accessible name. */
+    label: ReactNode;
+    /** The figure, set in tabular monospace. */
+    value: ReactNode;
+    /** The change, e.g. "+4.2%" or "-12 ms". Write the sign into the text: the arrow is not read. */
+    delta?: ReactNode;
+    /** Default 'neutral'. Colour is never the only signal: the delta's text carries the meaning. */
+    deltaTone?: StatTone;
+    /** Draws an arrow beside the delta (hidden from assistive technology). */
+    deltaDirection?: StatDirection;
+    /** Context for the delta, e.g. "vs. previous 7 days". */
+    hint?: ReactNode;
+    icon?: ReactNode;
+    /** A slot for an inline sparkline. */
+    chart?: ReactNode;
+    /** Shows matte placeholders for the value, delta and hint, and sets aria-busy. */
+    loading?: boolean;
+    /** Default 'md'. */
+    size?: 'sm' | 'md' | 'lg';
+}
+/**
+ * Stat: a matte KPI tile with a label, a figure, an optional delta and hint, an icon and a sparkline slot. It is a group
+ * named by its label, so "Throughput, group" leads into the figure. ref reaches the root element.
+ */
+declare const Stat: React.ForwardRefExoticComponent<StatProps & React.RefAttributes<HTMLDivElement>>;
+
+interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+    title: ReactNode;
+    description?: ReactNode;
+    /** Decorative; hidden from assistive technology. */
+    icon?: ReactNode;
+    /** The primary call to action, e.g. a Button. */
+    action?: ReactNode;
+    secondaryAction?: ReactNode;
+    /** Default 'neutral'. 'rust' marks an error and makes the block an alert, so it is announced when it appears. */
+    tone?: 'neutral' | 'rust' | 'brass' | 'patina';
+    /** Tighter spacing, for a table body or a card. */
+    compact?: boolean;
+    /** Default 3. */
+    headingLevel?: 2 | 3 | 4;
+}
+/**
+ * EmptyState: a matte placeholder for no data yet, no results, or a failed load with a retry. A heading, an optional
+ * description and icon, and up to two actions. ref reaches the root element.
+ */
+declare const EmptyState: React.ForwardRefExoticComponent<EmptyStateProps & React.RefAttributes<HTMLDivElement>>;
+
 /** The words Gallium writes itself. Translate them here. */
 interface GalliumStrings {
     /** Spinner and loading Button name. Default "Loading". */
@@ -921,11 +1291,58 @@ interface GalliumStrings {
     away: string;
     busy: string;
     offline: string;
+    /** DataTable. Defaults "Select all rows", "Select row {n}" ({n} is the row id), "No results", "Loading". */
+    selectAllRows: string;
+    selectRow: string;
+    noResults: string;
+    loadingTable: string;
+    /** Combobox. Defaults "Clear selection", "Remove {item}", "No matching options", "Select an option." (required and empty). */
+    clearSelection: string;
+    removeItem: string;
+    noOptions: string;
+    selectOption: string;
+    /** DateRangePicker month arrows. Defaults "Previous month", "Next month". */
+    previousMonth: string;
+    nextMonth: string;
+    /** DateRangePicker trigger placeholders. Defaults "Choose a date", "Choose a date range". */
+    chooseDate: string;
+    chooseDateRange: string;
+    /** DateRangePicker status while a range is picked. Defaults "Choose a start date", "Choose an end date". */
+    chooseStartDate: string;
+    chooseEndDate: string;
+    /** DateRangePicker presets: the group's name and the built-in ones. */
+    datePresets: string;
+    presetToday: string;
+    presetYesterday: string;
+    presetLast7Days: string;
+    presetLast30Days: string;
+    presetThisMonth: string;
+    /** DateRangePicker clear button. Default "Clear". */
+    clearDate: string;
+    /** DateRangePicker form messages for a value outside min or max; {date} is the bound. */
+    dateTooEarly: string;
+    dateTooLate: string;
+    /** CommandPalette. Defaults "Command palette", "Type a command or search…", "No matching commands". */
+    commandPalette: string;
+    searchCommands: string;
+    noCommands: string;
 }
 interface GalliumDefaults {
     alloy?: Alloy;
     size?: 'sm' | 'md' | 'lg';
     strings?: Partial<GalliumStrings>;
+    /**
+     * "metal" (default) draws surfaces with the WebGL2 renderer; "flat" gives every surface inside its matte CSS look and
+     * never starts WebGL. A nested provider can switch back, e.g. one metal call to action inside a flat page.
+     */
+    mode?: 'metal' | 'flat';
+    /** False stops surfaces inside from redrawing as the pointer moves the reflected room. Default true. */
+    roomTracking?: boolean;
+    /**
+     * Spacing for the components inside, read from useGallium(). Default "comfortable". When set, the provider also wraps
+     * its children in a display: contents element with data-density, so the [data-density] CSS follows it.
+     */
+    density?: 'comfortable' | 'compact';
 }
 interface GalliumProviderProps extends GalliumDefaults {
     children?: ReactNode;
@@ -934,6 +1351,9 @@ interface Resolved {
     alloy?: Alloy;
     size?: 'sm' | 'md' | 'lg';
     strings: GalliumStrings;
+    mode: 'metal' | 'flat';
+    roomTracking: boolean;
+    density: 'comfortable' | 'compact';
 }
 /** Sets defaults for every Gallium component inside it. */
 declare function GalliumProvider(p: GalliumProviderProps): ReactElement;
@@ -947,5 +1367,5 @@ declare function setRoomTracking(on: boolean): void;
 /** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 declare function refreshTheme(): void;
 
-export { Accordion, Alert, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Dialog, Drawer, Field, GalliumProvider, Glyph, Menu, NavList, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, ScrollArea, Segmented, Select, Skeleton, Slider, Spinner, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
-export type { AccordionItem, AccordionProps, AlertProps, Alloy, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, DialogProps, DrawerProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NavListItem, NavListLinkProps, NavListProps, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, ScrollAreaProps, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };
+export { Accordion, Alert, AppShell, Avatar, Badge, Breadcrumbs, Button, Card, Checkbox, Combobox, CommandPalette, DataTable, DateRangePicker, Dialog, Drawer, EmptyState, Field, GalliumProvider, Glyph, Menu, NavList, NumberInput, Pagination, Pool, Popover, Progress, RadioGroup, ScrollArea, Segmented, Select, Skeleton, Slider, Spinner, Stat, Stepper, Tabs, TextField, Textarea, Toast, Toaster, Toggle, ToggleGroup, Tooltip, refreshTheme, setRoomTracking, supported, toast, useGallium };
+export type { AccordionItem, AccordionProps, AlertProps, Alloy, AppShellProps, AvatarProps, AvatarStatus, BadgeProps, BreadcrumbItem, BreadcrumbsProps, ButtonProps, CardProps, CheckboxProps, ComboboxOption, ComboboxProps, CommandItem, CommandPaletteProps, DataTableColumn, DataTablePagination, DataTableProps, DataTableSort, DataTableSortDirection, DataTableVirtualize, DatePreset, DateRange, DateRangePickerProps, DateRangePickerRangeProps, DateRangePickerSingleProps, DialogProps, DrawerProps, EmptyStateProps, FieldProps, FormControlProps, GalliumDefaults, GalliumProviderProps, GalliumStrings, GlyphProps, MenuAction, MenuCheckItem, MenuItem, MenuProps, ModalProps, ModalSlot, NavListItem, NavListLinkProps, NavListProps, NumberInputProps, PaginationProps, PoolProps, PopoverProps, ProgressProps, RadioGroupProps, RadioOption, ScrollAreaProps, SegmentedOption, SegmentedProps, SelectOption, SelectProps, SkeletonProps, SliderBaseProps, SliderMark, SliderProps, SliderRangeProps, SliderSingleProps, SpinnerProps, StatDirection, StatProps, StatTone, StepperProps, StepperStep, TabItem, TabsProps, TextFieldProps, TextareaProps, ToastOptions, ToastProps, ToastTone, ToasterProps, ToggleGroupOption, ToggleGroupProps, ToggleProps, TooltipProps };

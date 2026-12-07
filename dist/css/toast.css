@@ -1,0 +1,53 @@
+/* Gallium: Toast styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, spinner.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Toast ---------- */
+.ga-toast {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; box-sizing: border-box;
+  min-height: 52px; max-width: 100%; padding-block: 0; padding-inline: 24px 10px; border-radius: var(--ga-radius-pill, var(--radius-pill, 999px)); color: var(--ga-ink, var(--ink));
+}
+.ga-toast__body {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: var(--ga-space-3, var(--space-3, 12px)); min-width: 0;
+  font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); opacity: 0; transition: opacity 120ms;
+  text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo));
+}
+.ga-toast.is-open .ga-toast__body { opacity: 1; transition: opacity 260ms 200ms; }
+.ga-toast.is-closed { visibility: hidden; }
+.ga-toast__msg { padding-inline-end: 6px; }
+.ga-toast__close {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ga-ink, var(--ink)); cursor: pointer; transition: background-color 160ms;
+}
+.ga-toast__close:hover { background: var(--ga-wash, var(--wash)); }
+.ga-toast__close:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-toast:is(.ga-flat, :not([data-ga-painted])) { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+.ga-toast.ga-flat .ga-toast__body { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-toast__body, .ga-toast.is-open .ga-toast__body { transition: none; }
+}
+
+/* ---------- Toast (additions; the existing .ga-toast rules stay) ---------- */
+.ga-toast:has(.ga-toast__mark) { padding-inline-start: 18px; }
+/* Tone mark: a matte oxide dot in its wash, next to the message (the message carries the word). */
+.ga-toast__mark { flex: none; display: inline-grid; place-items: center; }
+.ga-toast__dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--ga-tone); box-shadow: 0 0 0 4px var(--ga-tone-wash);
+  margin-inline: 4px 2px;
+}
+.ga-toast--success { --ga-tone: var(--ga-patina, var(--patina)); --ga-tone-wash: var(--ga-patina-wash, var(--patina-wash)); }
+.ga-toast--warning { --ga-tone: var(--ga-brass, var(--brass)); --ga-tone-wash: var(--ga-brass-wash, var(--brass-wash)); }
+.ga-toast--error { --ga-tone: var(--ga-rust, var(--rust)); --ga-tone-wash: var(--ga-rust-wash, var(--rust-wash)); }
+.ga-toast__spin { width: 22px; height: 22px; }
+/* The flat fallback: tint the fill with the tone's wash so the status still reads without metal. */
+.ga-toast.ga-flat.ga-toast--success,
+.ga-toast.ga-flat.ga-toast--warning,
+.ga-toast.ga-flat.ga-toast--error { background: var(--ga-tone-wash); box-shadow: inset 0 0 0 1px var(--ga-tone); }
+.ga-toast.ga-flat .ga-toast__dot { box-shadow: none; }
+/* A morph (loading to success) swaps the mark: let it pop in. */
+.ga-toast__mark { animation: ga-toast-mark 220ms ease-out; }
+@keyframes ga-toast-mark { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+
+} /* @layer gallium.components */

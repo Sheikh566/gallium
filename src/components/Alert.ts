@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas } from '../renderer/hooks';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { AlertProps } from '../types';
@@ -12,7 +12,7 @@ const URGENT: Record<string, boolean> = { error: true, warning: true };
 export const Alert = R.forwardRef<HTMLDivElement, AlertProps>(function Alert(p, ref) {
   const g = useGallium();
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
-  const M = useConst(() => ({
+  const M = useModel(() => ({
     bleed: 8, seed: (nextSeed() * 3.1) % 61,
     floorEl: () => host.current && host.current.parentElement,
     scene: (w: number, hh: number, B: number) => {

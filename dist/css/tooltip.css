@@ -1,0 +1,41 @@
+/* Gallium: Tooltip styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+@media (prefers-reduced-motion: reduce) {
+  .ga-tip__text { transition: none !important; }
+}
+
+/* ---------- Tooltip ---------- */
+/* Placed by usePlacement (position: fixed, left/top written inline). The hover bridge follows data-side; sides are
+   physical (top/right/bottom/left), so the bridge uses physical properties. */
+.ga-tipwrap { position: relative; display: inline-flex; }
+.ga-tip {
+  position: fixed; z-index: 50; /* above Popover (40), Menu and Select (20): a tooltip on a control inside them shows on top */ left: 0; top: 0;
+  display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px;
+  white-space: nowrap; pointer-events: none;
+}
+/* Open tooltips take the pointer, and a bridge covers the 14px gap to the anchor on whichever side it opened, so the
+   pointer can move onto the text (WCAG 1.4.13). */
+.ga-tip.is-open { pointer-events: auto; }
+.ga-tip::after { content: ""; position: absolute; }
+.ga-tip[data-side="top"]::after { left: 0; right: 0; top: 100%; height: 16px; }
+.ga-tip[data-side="bottom"]::after { left: 0; right: 0; bottom: 100%; height: 16px; }
+.ga-tip[data-side="left"]::after { top: 0; bottom: 0; left: 100%; width: 16px; }
+.ga-tip[data-side="right"]::after { top: 0; bottom: 0; right: 100%; width: 16px; }
+/* A zero-size marker Floating UI measures to centre the tail bead on the anchor. */
+.ga-tip__arrow { position: absolute; width: 0; height: 0; pointer-events: none; }
+.ga-tip__text {
+  position: relative; z-index: 1; font: 600 13px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); letter-spacing: 0.01em;
+  opacity: 0; visibility: hidden; transition: opacity 100ms, visibility 0s 100ms; text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo));
+}
+.ga-tip.is-open .ga-tip__text { opacity: 1; visibility: visible; transition: opacity 200ms 140ms, visibility 0s; }
+.ga-tip.ga-flat { visibility: hidden; background: var(--ga-env-zenith, var(--env-zenith)); }
+.ga-tip.ga-flat.is-open { visibility: visible; }
+.ga-tip.ga-flat .ga-tip__text { opacity: 1; visibility: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-tip__text { transition: none !important; }
+}
+
+} /* @layer gallium.components */

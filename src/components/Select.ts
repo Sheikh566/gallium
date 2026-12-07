@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useFormReset, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef } from '../renderer/hooks';
+import { h, useModel, useLatest, useFormReset, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { usePlacement } from '../renderer/place';
 import { cx, nextSeed, normOpts, omit } from '../renderer/util';
@@ -33,15 +33,13 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
   const sel = opts.findIndex((o) => o.value === val);
   const [open, setOpenState] = R.useState(false);
   const [active, setActive] = R.useState(-1);
-  const auto = useIdSafe('ga-sel');
+  const auto = R.useId();
   const id = auto + '-trigger', labelId = auto + '-label', listId = auto + '-list', noteId = auto + '-note';
   const note = p.error || p.hint, bad = !!(p.error || p.invalid);
   const root = R.useRef<HTMLDivElement>(null), btn = R.useRef<HTMLButtonElement>(null), host = R.useRef<HTMLDivElement>(null);
   const cvs = R.useRef<HTMLCanvasElement>(null), list = R.useRef<HTMLDivElement>(null), rows = R.useRef<Array<HTMLDivElement | null>>([]);
   const ta = useTypeahead();
-  // The bead lives in the panel (the metal host); options scroll inside the list, so its position subtracts the
-  // list's scroll and is clamped to the list's visible band.
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 12, rip: [], seed: (nextSeed() * 3.1) % 53, idx: -1,
       top: new Spring(0, LEAD[0], LEAD[1]), bot: new Spring(0, TRAIL[0], TRAIL[1]), grow: new Spring(0, 300, 0.45),
@@ -78,7 +76,6 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
     if (!open) { M.idx = -1; M.grow.snap(0); return; }
     const sc = list.current, el = rows.current[active];
     if (sc && el) {
-      // Keep the active option in view (scrollIntoView would also scroll the page).
       if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
       else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
     }
@@ -91,11 +88,8 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
     return () => { document.removeEventListener('pointerdown', onDoc); };
   }, [open]);
   const live = useMetal(host, cvs, M, [M.alloy]);
-  // Disabled while open: close, so the list takes no more choices.
   R.useEffect(() => { if (p.disabled && open) setOpen(false); }, [p.disabled]);
-  // A form reset restores an uncontrolled Select to its defaultValue, so what it shows matches what the form submits.
   const nat = R.useRef<HTMLSelectElement>(null), dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
-  // Re-render after the reset either way, so the hidden select holds the value again.
   useFormReset(nat, () => { if (!ctrlRef.current) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name, p.required]);
 
   function ok(i: number) { return !!opts[i] && !opts[i].disabled; }
@@ -117,8 +111,8 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
     return opts.map((o, i) => {
       if (o.textValue != null) return o.textValue;
       if (typeof o.label === 'string' || typeof o.label === 'number') return String(o.label);
-      const el = rows.current[i], lab = el && el.querySelector('.ga-select__label');
-      return (lab && lab.textContent) || o.value;
+      const el = rows.current[i], lab = el && (el.querySelector('.ga-select__label') || el);
+      return (lab && lab.textContent && lab.textContent.trim()) || o.value;
     });
   }
   function onKey(e: React.KeyboardEvent<HTMLButtonElement>) {
@@ -148,7 +142,7 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
   const size = p.size || (g.size === 'sm' ? 'sm' : 'md');
   const shown = sel >= 0 ? opts[sel] : null;
   const rest = omit(p, ['options', 'value', 'defaultValue', 'onChange', 'label', 'hint', 'error', 'placeholder', 'disabled', 'size', 'side', 'alloy',
-    'name', 'form', 'required', 'invalid', 'className']);
+    'name', 'form', 'required', 'invalid', 'className', 'aria-describedby', 'renderOption']);
   const native = p.name || p.required
     ? h('select', {
       ref: nat, className: 'ga-select__native', 'aria-hidden': true, tabIndex: -1, name: p.name, form: p.form, required: p.required, disabled: p.disabled,
@@ -164,7 +158,6 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
   }),
     h('label', {
       id: labelId, htmlFor: id, className: 'ga-field__label',
-      // Like a native select's label: a click focuses the control without opening it.
       onClick: (e: React.MouseEvent) => { e.preventDefault(); if (!p.disabled && btn.current) btn.current.focus(); }
     }, p.label, p.required ? h('span', { className: 'ga-field__req', 'aria-hidden': true }, ' *') : null),
     h('div', { className: 'ga-select__anchor' },
@@ -172,9 +165,13 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
         ref: fork, id, type: 'button', role: 'combobox', disabled: p.disabled,
         'aria-haspopup': 'listbox', 'aria-expanded': open, 'aria-controls': listId, 'aria-labelledby': labelId,
         'aria-activedescendant': open && active >= 0 ? auto + '-opt' + active : undefined,
-        'aria-describedby': note ? noteId : undefined, 'aria-invalid': bad || undefined, 'aria-required': p.required || undefined,
+        'aria-describedby': cx(p['aria-describedby'], note && noteId) || undefined, 'aria-invalid': bad || undefined, 'aria-required': p.required || undefined,
         className: cx('ga-field__input', 'ga-select__trigger'),
-        onClick: () => { if (open) setOpen(false); else setOpen(true, ok(sel) ? sel : first()); },
+        onClick: () => {
+          // Safari/WebKit does not focus a <button> on pointer click, so Escape would otherwise bypass onKey.
+          btn.current && btn.current.focus();
+          if (open) setOpen(false); else setOpen(true, ok(sel) ? sel : first());
+        },
         onKeyDown: onKey,
         onBlur: (e: React.FocusEvent) => { if (open && !(root.current && root.current.contains(e.relatedTarget as Node))) setOpen(false); }
       },
@@ -184,7 +181,6 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
     h('div', {
       ref: host, hidden: !open, 'data-state': open ? 'open' : 'closed', 'data-side': placed.side,
       className: cx('ga-select__panel', !live && 'ga-flat'),
-      // Keep focus on the button while the pointer works the panel.
       onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); }
     }, metalCanvas(cvs),
       h('div', {
@@ -200,9 +196,10 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
           onPointerMove: () => { if (i !== active && ok(i)) setActive(i); },
           onClick: () => { if (ok(i)) choose(i); }
         },
-          h('span', { className: 'ga-select__label' }, o.label),
-          o.hint ? h('span', { className: 'ga-select__hint' }, o.hint) : null,
-          h('span', { className: 'ga-select__check', 'aria-hidden': true }, on ? CHECK : null));
+          p.renderOption ? p.renderOption(o, { selected: on, active: i === active }) : [
+            h('span', { key: 'l', className: 'ga-select__label' }, o.label),
+            o.hint ? h('span', { key: 'h', className: 'ga-select__hint' }, o.hint) : null,
+            h('span', { key: 'c', className: 'ga-select__check', 'aria-hidden': true }, on ? CHECK : null)]);
       }))),
     note ? h('p', { id: noteId, className: 'ga-field__note' }, note) : null);
 });

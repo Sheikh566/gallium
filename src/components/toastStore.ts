@@ -1,5 +1,3 @@
-// The module-level queue behind toast() and <Toaster>. Plain data and listeners: nothing here touches window, so it is
-// safe to import (and even to call toast()) on the server; a Toaster shows whatever is queued once it mounts.
 import type { ReactNode } from 'react';
 import type { ToastOptions, ToastTone } from '../types';
 
@@ -7,12 +5,10 @@ export interface ToastRecord {
   id: string;
   message: ReactNode;
   tone: ToastTone;
-  /** As given; undefined means the tone's default. */
   duration?: number;
   action?: ToastOptions['action'];
   onDismiss?: () => void;
   dismissible: boolean;
-  /** False while draining out; the record is removed once the drain finishes. */
   open: boolean;
 }
 
@@ -33,7 +29,6 @@ export function getToasts(): ToastRecord[] { return list; }
 const EMPTY: ToastRecord[] = [];
 export function getServerToasts(): ToastRecord[] { return EMPTY; }
 
-/** The countdown a toast gets when its options don't set one. */
 export function durationFor(r: Pick<ToastRecord, 'tone' | 'duration'>): number {
   if (r.duration !== undefined) return r.duration;
   return r.tone === 'loading' ? Infinity : r.tone === 'error' ? 8000 : 5000;
@@ -52,11 +47,9 @@ function patch(r: ToastRecord, o: ToastUpdate): ToastRecord {
 
 function add(message: ReactNode, o: ToastOptions = {}): string {
   const id = o.id != null ? String(o.id) : 'ga-toast-' + (++counter);
-  // On the server the queue would be shared by every request and never drained: toasts are a browser-only thing.
   if (typeof document === 'undefined') return id;
   const old = list.find((r) => r.id === id);
   if (old) {
-    // Same id: replace it in place (and bring it back if it was draining).
     set(list.map((r) => r.id === id ? Object.assign(patch(r, Object.assign({}, o, { message })), { open: true }) : r));
     return id;
   }
@@ -68,10 +61,7 @@ function add(message: ReactNode, o: ToastOptions = {}): string {
   return id;
 }
 
-// How many toasts the mounted Toaster shows (0 while none is mounted). Shown toasts drain before they are removed;
-// queued ones, and every toast while no Toaster is mounted, are removed at once.
 let maxShown = 0;
-/** Called by the Toaster on mount (its max) and unmount (0). */
 export function setMaxShown(n: number): void {
   maxShown = n;
   if (n === 0 && list.some((r) => !r.open)) set(list.filter((r) => r.open));
@@ -85,13 +75,12 @@ export function dismiss(id?: string): void {
     if (id !== undefined && r.id !== id) { next.push(r); return; }
     if (!r.open) { next.push(r); return; }
     if (r.onDismiss) fire.push(r.onDismiss);
-    if (i < vis) next.push(Object.assign({}, r, { open: false })); // drains, then remove() takes it out
+    if (i < vis) next.push(Object.assign({}, r, { open: false }));
   });
   if (fire.length || next.length !== list.length || next.some((r, i) => r !== list[i])) set(next);
   fire.forEach((fn) => fn());
 }
 
-/** Takes a drained toast out of the store (the Toaster calls it from onClosed). */
 export function remove(id: string): void {
   if (list.some((r) => r.id === id)) set(list.filter((r) => r.id !== id));
 }
@@ -101,7 +90,6 @@ export function update(id: string, o: ToastUpdate): void {
   set(list.map((r) => r.id === id ? patch(r, o) : r));
 }
 
-/** Clears every toast at once, without callbacks. For tests. */
 export function reset(): void { set([]); }
 
 type Shout = (message: ReactNode, opts?: Omit<ToastOptions, 'tone'>) => string;

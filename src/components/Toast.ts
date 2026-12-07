@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, animating, useForkRef } from '../renderer/hooks';
+import { h, useConst, useModel, useLatest, useMetal, metalCanvas, animating, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -8,7 +8,6 @@ import type { ToastProps } from '../types';
 
 const R = React;
 
-// Pauses a countdown while any reason holds (hover, focus, hidden page) and resumes it with the time that was left.
 function useCountdown(open: boolean, duration: number | undefined, tone: string, fire: () => void) {
   const T = useConst(() => ({ left: 0, at: 0, id: null as ReturnType<typeof setTimeout> | null, hover: false, focus: false, hidden: false, on: false }));
   const fr = useLatest(fire);
@@ -42,8 +41,6 @@ function useCountdown(open: boolean, duration: number | undefined, tone: string,
 const closeIcon = () => h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': true },
   h('path', { d: 'M4 4l8 8M12 4l-8 8', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', fill: 'none' }));
 
-// A drop lands at the leading end, splashes and spreads into a pill; dismissing drains it back to a drop. A change of
-// tone (loading to success, say) keeps the same surface and sends a ripple from the tone mark.
 /** A one-line status notice. open={false} drains it, then calls onClosed. Errors are assertive alerts. */
 export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, ref) {
   const g = useGallium();
@@ -52,7 +49,7 @@ export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, 
   const [shown, setShown] = R.useState(open);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const fork = useForkRef(host, ref);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 26, open, rip: [], seed: (nextSeed() * 3.3) % 47, fired: !open, tone,
       spread: new Spring(0, 150, 0.5),
@@ -65,7 +62,6 @@ export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, 
         const a = M.spread.step(dt), b = ripplesAlive(M.rip, now);
         if (!M.open && !a && !M.fired && M.spread.x <= 0.001) {
           M.fired = true;
-          // Reopened in the meantime (toast() reusing its id): it is not closed after all.
           setTimeout(() => { if (M.open) { M.fired = false; return; } setShown(false); pr.current.onClosed && pr.current.onClosed(); }, 0);
         }
         return a || b;
@@ -93,14 +89,12 @@ export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, 
   R.useEffect(() => {
     if (open) { M.spread.t = 1; M.land(); M.wake && M.wake(); }
   }, []);
-  // The same surface morphs: a new tone ripples out from the mark at the leading end instead of draining and re-landing.
   R.useEffect(() => {
     if (M.tone === tone) return;
     M.tone = tone;
     if (M.open) { M.land(); M.wake && M.wake(); }
   }, [tone]);
   const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
-  // Without a running renderer there is no drain to wait for: close at once.
   R.useEffect(() => {
     if (!open && !M.fired && !animating(live)) { M.fired = true; M.spread.snap(0); setShown(false); pr.current.onClosed && pr.current.onClosed(); }
   }, [open, live]);

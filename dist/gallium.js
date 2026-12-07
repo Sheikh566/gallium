@@ -1,7 +1,7 @@
-/* @ds-bundle: {"format":4,"namespace":"Gallium","components":[{"name":"Button"},{"name":"Toggle"},{"name":"Segmented"},{"name":"Slider"},{"name":"Pool"},{"name":"Glyph"},{"name":"Badge"},{"name":"TextField"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"Progress"},{"name":"Spinner"},{"name":"Toast"},{"name":"Dialog"},{"name":"Menu"},{"name":"Tooltip"},{"name":"Popover"},{"name":"Select"},{"name":"Toaster"},{"name":"Tabs"},{"name":"ToggleGroup"},{"name":"Accordion"},{"name":"Drawer"},{"name":"Alert"},{"name":"Card"},{"name":"Textarea"},{"name":"Field"},{"name":"NumberInput"},{"name":"Skeleton"},{"name":"Avatar"},{"name":"Breadcrumbs"},{"name":"Pagination"},{"name":"Stepper"},{"name":"GalliumProvider"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Gallium","components":[{"name":"Button"},{"name":"Toggle"},{"name":"Segmented"},{"name":"Slider"},{"name":"Pool"},{"name":"Glyph"},{"name":"Badge"},{"name":"TextField"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"Progress"},{"name":"Spinner"},{"name":"Toast"},{"name":"Dialog"},{"name":"Menu"},{"name":"Tooltip"},{"name":"Popover"},{"name":"Select"},{"name":"Toaster"},{"name":"Tabs"},{"name":"ScrollArea"},{"name":"ToggleGroup"},{"name":"Accordion"},{"name":"Drawer"},{"name":"Alert"},{"name":"Card"},{"name":"Textarea"},{"name":"Field"},{"name":"NumberInput"},{"name":"Skeleton"},{"name":"Avatar"},{"name":"Breadcrumbs"},{"name":"NavList"},{"name":"Pagination"},{"name":"Stepper"},{"name":"DataTable"},{"name":"Combobox"},{"name":"DateRangePicker"},{"name":"CommandPalette"},{"name":"AppShell"},{"name":"Stat"},{"name":"EmptyState"},{"name":"GalliumProvider"}]} */
 /*
-  Gallium 0.5.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
-  Browser script: reads React 18+ from window.React and sets window.Gallium.
+  Gallium 0.6.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
+  Browser script: reads React 18+ from window.React and window.ReactDOM, and sets window.Gallium.
   Built from src/ by tsup; edit the sources, not this file.
 */
 "use strict";
@@ -49,19 +49,33 @@ var Gallium = (() => {
     }
   });
 
+  // global-react:react-dom
+  var require_react_dom = __commonJS({
+    "global-react:react-dom"(exports, module) {
+      "use strict";
+      module.exports = window.ReactDOM;
+    }
+  });
+
   // src/index.ts
   var src_exports = {};
   __export(src_exports, {
     Accordion: () => Accordion,
     Alert: () => Alert,
+    AppShell: () => AppShell,
     Avatar: () => Avatar,
     Badge: () => Badge,
     Breadcrumbs: () => Breadcrumbs,
     Button: () => Button,
     Card: () => Card,
     Checkbox: () => Checkbox,
+    Combobox: () => Combobox,
+    CommandPalette: () => CommandPalette,
+    DataTable: () => DataTable,
+    DateRangePicker: () => DateRangePicker,
     Dialog: () => Dialog,
     Drawer: () => Drawer,
+    EmptyState: () => EmptyState,
     Field: () => Field,
     GalliumProvider: () => GalliumProvider,
     Glyph: () => Glyph,
@@ -69,7 +83,7 @@ var Gallium = (() => {
     NavList: () => NavList,
     NumberInput: () => NumberInput,
     Pagination: () => Pagination,
-    Pool: () => Pool2,
+    Pool: () => Pool,
     Popover: () => Popover,
     Progress: () => Progress,
     RadioGroup: () => RadioGroup,
@@ -79,6 +93,7 @@ var Gallium = (() => {
     Skeleton: () => Skeleton,
     Slider: () => Slider,
     Spinner: () => Spinner,
+    Stat: () => Stat,
     Stepper: () => Stepper,
     Tabs: () => Tabs,
     TextField: () => TextField,
@@ -96,10 +111,10 @@ var Gallium = (() => {
   });
 
   // src/components/Button.ts
-  var React4 = __toESM(require_react(), 1);
+  var React6 = __toESM(require_react(), 1);
 
   // src/renderer/hooks.ts
-  var React = __toESM(require_react(), 1);
+  var React3 = __toESM(require_react(), 1);
 
   // src/renderer/motion.ts
   var RM = false;
@@ -178,7 +193,8 @@ var Gallium = (() => {
     springsRead = true;
     const cs = getComputedStyle(document.documentElement);
     for (const [name, out, def] of SPRING_TOKENS) {
-      const v = cs.getPropertyValue(name).trim().split(/\s+/).map(Number);
+      const raw = cs.getPropertyValue("--ga-" + name.slice(2)).trim() || cs.getPropertyValue(name).trim();
+      const v = raw.split(/\s+/).map(Number);
       const ok = v.length === 2 && v[0] > 0 && v[1] > 0 && isFinite(v[0]) && isFinite(v[1]);
       out[0] = ok ? Math.min(5e3, Math.max(1, v[0])) : def[0];
       out[1] = ok ? Math.min(2, Math.max(0.05, v[1])) : def[1];
@@ -249,7 +265,6 @@ var Gallium = (() => {
     " if(s.z<0.0){hgt=s.y*sqrt(depth*(-s.z));x=min(depth/10.0,1.0);}",
     " else{float w=max(s.z,0.5);x=min(depth/w,1.0);hgt=sqrt(max(1.0-(1.0-x)*(1.0-x),0.0))*w*s.y;}",
     " float lump=s.w*x*(1.0-x);if(lump>0.0)hgt+=lump*abs(s.z)*4.0*(vnoise(p*0.07+uMisc.y*3.1)-0.5);",
-    // The sag saturates at under half the meniscus height, so very wide surfaces keep a level top.
     " if(uMisc.z>0.0){vec2 c=p-uCtr;float mh=0.45*max(abs(s.z),1.0)*max(s.y,0.05);hgt-=x*mh*tanh(uMisc.z*dot(c,c)/mh);}",
     " for(int j=0;j<6;j++){vec4 Q=uR[j];if(Q.w<=0.0)continue;float r=length(p-Q.xy);float t=Q.z;float f=t*240.0;",
     "  hgt+=Q.w*x*exp(-t*3.2)*(exp(-pow((r-f)/16.0,2.0))*cos((r-f)*0.38)-1.4*exp(-t*9.0)*exp(-r*r/260.0));}",
@@ -277,7 +292,6 @@ var Gallium = (() => {
     " float d;float h0=heightAt(p,d);",
     " float px=1.0/uDpr;",
     " float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}",
-    // Fade the shadow out over the last 16px of the canvas so it never ends in a hard line at the canvas border.
     " sh*=ss(0.0,16.0,min(min(p.x,p.y),min(uRes.x-p.x,uRes.y-p.y)));",
     " if(d>px){o=vec4(0.0,0.0,0.0,sh*uAlpha);return;}",
     " float e=0.6;float dd;",
@@ -440,6 +454,9 @@ var Gallium = (() => {
         e.preventDefault();
         E.ok = false;
         E.lost = true;
+        E.items.forEach((it) => {
+          it.host.removeAttribute("data-ga-painted");
+        });
         status();
       });
       cv.addEventListener("webglcontextrestored", () => {
@@ -463,11 +480,22 @@ var Gallium = (() => {
     }
     return E.ok;
   }
-  function readTheme() {
-    const cs = getComputedStyle(document.documentElement);
-    const tok = (n, fb) => lin(parseColor(cs.getPropertyValue(n), fb));
-    const ground = parseColor(cs.getPropertyValue("--ground"), [0.9, 0.9, 0.88, 1]);
-    E.theme = {
+  var themes = /* @__PURE__ */ new WeakMap();
+  var watched = /* @__PURE__ */ new WeakSet();
+  var mo = null;
+  function watch(el) {
+    if (!mo || watched.has(el)) return;
+    watched.add(el);
+    mo.observe(el, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  }
+  function readThemeFor(el) {
+    const hit = themes.get(el);
+    if (hit) return hit;
+    const cs = getComputedStyle(el);
+    const raw = (n) => cs.getPropertyValue(n).trim() || cs.getPropertyValue("--ga-" + n.slice(2)).trim();
+    const tok = (n, fb) => lin(parseColor(raw(n), fb));
+    const ground = parseColor(raw("--ground"), [0.9, 0.9, 0.88, 1]);
+    const T = {
       zen: tok("--env-zenith", [0.79, 0.79, 0.79, 1]),
       wall: tok("--env-wall", [0.45, 0.46, 0.48, 1]),
       key: tok("--env-key", [1, 0.97, 0.93, 1]),
@@ -476,6 +504,22 @@ var Gallium = (() => {
       f0: { gallium: tok("--gallium-f0", [0.89, 0.89, 0.9, 1]), gilt: tok("--gilt-f0", [0.94, 0.79, 0.48, 1]) },
       dark: luma(ground) < 0.2
     };
+    themes.set(el, T);
+    return T;
+  }
+  function themeOf(it) {
+    if (!it.themeEl) {
+      it.themeEl = it.host.closest("[data-theme]") || document.documentElement;
+      watch(it.themeEl);
+    }
+    return readThemeFor(it.themeEl);
+  }
+  function readTheme() {
+    themes = /* @__PURE__ */ new WeakMap();
+    E.items.forEach((it) => {
+      it.themeEl = null;
+    });
+    E.theme = readThemeFor(document.documentElement);
     readSprings(true);
     E.yaw.set(ROOM[0], ROOM[1]);
     E.pitch.set(ROOM[0], ROOM[1]);
@@ -486,9 +530,9 @@ var Gallium = (() => {
     wake();
   }
   function setupGlobal() {
+    mo = new MutationObserver(readTheme);
+    watch(document.documentElement);
     readTheme();
-    const mo = new MutationObserver(readTheme);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
     try {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
     } catch (e) {
@@ -496,7 +540,7 @@ var Gallium = (() => {
     window.addEventListener("pointermove", (e) => {
       E.pointer.x = e.clientX;
       E.pointer.y = e.clientY;
-      if (RM || E.still || !E.items.length) return;
+      if (RM || E.still || !E.items.some((it) => it.roomTracking !== false)) return;
       const w = Math.max(1, window.innerWidth), hh = Math.max(1, window.innerHeight);
       E.yaw.t = (e.clientX / w - 0.5) * 0.64;
       E.pitch.t = (e.clientY / hh - 0.5) * 0.48;
@@ -530,10 +574,17 @@ var Gallium = (() => {
     E.ro = new ResizeObserver((ents) => {
       ents.forEach((en) => {
         const it = en.target.__gaItem;
-        if (it) {
-          it.dirty = true;
-          if (it.model.onResize) it.model.onResize();
+        if (!it) return;
+        const b = en.borderBoxSize && en.borderBoxSize[0];
+        if (b) {
+          it.w = Math.round(b.inlineSize);
+          it.h = Math.round(b.blockSize);
+        } else {
+          it.w = it.host.offsetWidth;
+          it.h = it.host.offsetHeight;
         }
+        it.dirty = true;
+        if (it.model.onResize) it.model.onResize();
       });
       wake();
     });
@@ -552,7 +603,7 @@ var Gallium = (() => {
       const it = E.items[i];
       if (!it.visible && !(it.model.pending && it.model.pending())) continue;
       const act = it.model.step ? it.model.step(dt, now) : false;
-      if (it.visible && (act || room || it.dirty)) {
+      if (it.visible && (act || it.dirty || room && it.roomTracking !== false)) {
         draw(it, now);
         it.dirty = false;
       }
@@ -563,8 +614,14 @@ var Gallium = (() => {
   }
   function draw(it, now) {
     const gl = E.gl, U = E.U, m = it.model, host = it.host, cv = it.canvas, G = E.cv;
-    const w = host.offsetWidth, hh = host.offsetHeight;
-    if (!w || !hh) return;
+    let w = it.w || 0, hh = it.h || 0;
+    if (!w || !hh) {
+      w = host.offsetWidth;
+      hh = host.offsetHeight;
+      if (!w || !hh) return;
+      it.w = w;
+      it.h = hh;
+    }
     const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (W * H * dpr * dpr > 18e5) dpr = Math.max(1, Math.sqrt(18e5 / (W * H)));
@@ -581,7 +638,6 @@ var Gallium = (() => {
       G.height = Math.max(G.height, ph);
     }
     const sc = m.scene(w, hh, B, now);
-    if (!sc) return;
     const prims = sc.prims, n = Math.min(prims.length, 8);
     const ctx = it.ctx || (it.ctx = cv.getContext("2d"));
     if (!ctx) return;
@@ -610,7 +666,7 @@ var Gallium = (() => {
       E.bufR[r * 4 + 3] = rp[r].amp;
     }
     if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
-    const T = E.theme;
+    const T = themeOf(it);
     gl.viewport(0, 0, pw, ph);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.uRes, W, H);
@@ -621,7 +677,10 @@ var Gallium = (() => {
     gl.uniform4fv(U.uC, E.bufC);
     gl.uniform4fv(U.uR, E.bufR);
     gl.uniform1f(U.uK, sc.k || 8);
-    gl.uniform2f(U.uRot, E.yaw.x, E.pitch.x);
+    if (it.roomTracking === false) {
+      if (!it.rot) it.rot = [E.yaw.x, E.pitch.x];
+    } else it.rot = null;
+    gl.uniform2f(U.uRot, it.rot ? it.rot[0] : E.yaw.x, it.rot ? it.rot[1] : E.pitch.x);
     gl.uniform3fv(U.uZen, T.zen);
     gl.uniform3fv(U.uWall, T.wall);
     gl.uniform3fv(U.uKey, T.key);
@@ -645,14 +704,20 @@ var Gallium = (() => {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     ctx.clearRect(0, 0, pw, ph);
     ctx.drawImage(G, 0, G.height - ph, pw, ph, 0, 0, pw, ph);
+    if (!host.hasAttribute("data-ga-painted")) host.setAttribute("data-ga-painted", "");
   }
   function add(it) {
     E.items.push(it);
     it.host.__gaItem = it;
     it.visible = true;
     it.dirty = true;
+    const w = it.host.offsetWidth, hh = it.host.offsetHeight;
+    if (w > 0 && hh > 0) {
+      it.w = w;
+      it.h = hh;
+    }
     E.io.observe(it.host);
-    E.ro.observe(it.host);
+    E.ro.observe(it.host, { box: "border-box" });
     wake();
   }
   function remove(it) {
@@ -661,6 +726,7 @@ var Gallium = (() => {
     E.io.unobserve(it.host);
     E.ro.unobserve(it.host);
     delete it.host.__gaItem;
+    it.host.removeAttribute("data-ga-painted");
   }
   function supported() {
     return !!init();
@@ -677,71 +743,95 @@ var Gallium = (() => {
     if (E.ok) readTheme();
   }
 
-  // src/renderer/hooks.ts
+  // src/provider.ts
+  var React = __toESM(require_react(), 1);
   var R = React;
-  var h = React.createElement;
-  var useIsoLayoutEffect = typeof window !== "undefined" ? R.useLayoutEffect : R.useEffect;
-  function useConst(fn) {
-    return R.useState(() => {
-      readSprings();
-      return fn();
-    })[0];
+  function fill(s, n) {
+    return s.replace(/\{n\}/g, String(n));
   }
+  function fillToken(s, key, value) {
+    return s.split("{" + key + "}").join(String(value));
+  }
+  var STRINGS = {
+    loading: "Loading",
+    dismiss: "Dismiss",
+    close: "Close",
+    notifications: "Notifications",
+    increase: "Increase",
+    decrease: "Decrease",
+    minimum: "Minimum",
+    maximum: "Maximum",
+    charactersLeft: "{n} characters left",
+    pagination: "Pagination",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    page: "Page {n}",
+    breadcrumb: "Breadcrumb",
+    showMore: "Show {n} more levels",
+    completed: "completed",
+    online: "Online",
+    away: "Away",
+    busy: "Busy",
+    offline: "Offline",
+    selectAllRows: "Select all rows",
+    selectRow: "Select row {n}",
+    noResults: "No results",
+    loadingTable: "Loading",
+    clearSelection: "Clear selection",
+    removeItem: "Remove {item}",
+    noOptions: "No matching options",
+    selectOption: "Select an option.",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    chooseDate: "Choose a date",
+    chooseDateRange: "Choose a date range",
+    chooseStartDate: "Choose a start date",
+    chooseEndDate: "Choose an end date",
+    datePresets: "Presets",
+    presetToday: "Today",
+    presetYesterday: "Yesterday",
+    presetLast7Days: "Last 7 days",
+    presetLast30Days: "Last 30 days",
+    presetThisMonth: "This month",
+    clearDate: "Clear",
+    dateTooEarly: "Choose {date} or later.",
+    dateTooLate: "Choose {date} or earlier.",
+    commandPalette: "Command palette",
+    searchCommands: "Type a command or search\u2026",
+    noCommands: "No matching commands"
+  };
+  var Ctx = R.createContext({ strings: STRINGS, mode: "metal", roomTracking: true, density: "comfortable" });
+  function GalliumProvider(p) {
+    const parent = R.useContext(Ctx);
+    const s = p.strings;
+    const value = R.useMemo(() => ({
+      alloy: p.alloy || parent.alloy,
+      size: p.size || parent.size,
+      strings: s ? Object.assign({}, parent.strings, s) : parent.strings,
+      mode: p.mode || parent.mode,
+      roomTracking: p.roomTracking == null ? parent.roomTracking : p.roomTracking,
+      density: p.density || parent.density
+    }), [parent, p.alloy, p.size, s && JSON.stringify(s), p.mode, p.roomTracking, p.density]);
+    const children = p.density ? R.createElement("div", { "data-density": p.density, style: { display: "contents" } }, p.children) : p.children;
+    return R.createElement(Ctx.Provider, { value }, children);
+  }
+  function useGallium() {
+    return R.useContext(Ctx);
+  }
+
+  // src/renderer/domHooks.ts
+  var React2 = __toESM(require_react(), 1);
+  var R2 = React2;
+  var h = React2.createElement;
+  var useIsoLayoutEffect = typeof window !== "undefined" ? R2.useLayoutEffect : R2.useEffect;
   function useLatest(v) {
-    const r = R.useRef(v);
+    const r = R2.useRef(v);
     r.current = v;
     return r;
   }
-  function useIdSafe(fallback) {
-    return R.useId ? R.useId() : fallback;
-  }
-  function useMetal(hostRef, canvasRef, model, deps, refloor) {
-    const [live, setLive] = R.useState(true);
-    R.useEffect(() => {
-      if (!init() && !E.lost) {
-        setLive(false);
-        return;
-      }
-      if (!E.ok) setLive(false);
-      const it = { host: hostRef.current, canvas: canvasRef.current, model };
-      model.wake = (rf) => {
-        if (rf) it.floor = null;
-        it.dirty = true;
-        wake();
-      };
-      add(it);
-      const off = onStatus(() => {
-        setLive(!!E.ok);
-      });
-      return () => {
-        remove(it);
-        off();
-        model.wake = null;
-      };
-    }, []);
-    const first = R.useRef(true);
-    R.useEffect(() => {
-      if (first.current) {
-        first.current = false;
-        return;
-      }
-      model.wake && model.wake(refloor);
-    }, deps || []);
-    return live;
-  }
-  function useReducedMotion() {
-    const [rm, setRm] = R.useState(false);
-    R.useEffect(() => {
-      setRm(RM);
-      return onMotionChange((v) => {
-        setRm(v);
-      });
-    }, []);
-    return rm;
-  }
   function useFormReset(el, fn, deps, formId) {
     const cb = useLatest(fn);
-    R.useEffect(() => {
+    R2.useEffect(() => {
       const n = el.current;
       if (!n) return;
       let f;
@@ -765,14 +855,8 @@ var Gallium = (() => {
       };
     }, deps);
   }
-  function animating(live) {
-    return live && !!E.ok;
-  }
-  function metalCanvas(ref) {
-    return h("canvas", { ref, className: "ga-metal", "aria-hidden": true });
-  }
   function useForkRef(...refs) {
-    return R.useCallback((el) => {
+    return R2.useCallback((el) => {
       for (const r of refs) {
         if (typeof r === "function") r(el);
         else if (r) r.current = el;
@@ -783,7 +867,103 @@ var Gallium = (() => {
     return e.pointerType !== "touch";
   }
 
+  // src/renderer/hooks.ts
+  var R3 = React3;
+  function useConst(fn) {
+    return R3.useState(fn)[0];
+  }
+  function useModel(fn) {
+    return R3.useState(() => {
+      readSprings();
+      return fn();
+    })[0];
+  }
+  function useMetal(hostRef, canvasRef, model, deps, refloor, flatOverride) {
+    const g = useGallium();
+    const isFlat = !!(flatOverride || g.mode === "flat");
+    const [live, setLive] = R3.useState(true);
+    const track = useLatest(g.roomTracking);
+    const item = R3.useRef(null);
+    const bind = (host, canvas) => {
+      const it = { host, canvas, model, roomTracking: track.current };
+      model.wake = (rf) => {
+        if (rf) it.floor = null;
+        it.dirty = true;
+        wake();
+      };
+      add(it);
+      item.current = it;
+      return it;
+    };
+    R3.useEffect(() => {
+      if (isFlat) return;
+      if (!init() && !E.lost) {
+        setLive(false);
+        return;
+      }
+      setLive(!!E.ok);
+      const host = hostRef.current, canvas = canvasRef.current;
+      if (host && canvas) bind(host, canvas);
+      const off = onStatus(() => {
+        setLive(!!E.ok);
+      });
+      return () => {
+        if (item.current) {
+          remove(item.current);
+          item.current = null;
+        }
+        off();
+        model.wake = null;
+      };
+    }, [isFlat]);
+    R3.useEffect(() => {
+      if (isFlat || !E.ok) return;
+      const host = hostRef.current, canvas = canvasRef.current;
+      if (!host || !canvas) return;
+      if (item.current && item.current.host === host && item.current.canvas === canvas) return;
+      if (item.current) {
+        remove(item.current);
+        item.current = null;
+      }
+      bind(host, canvas);
+    });
+    R3.useEffect(() => {
+      const it = item.current;
+      if (it && it.roomTracking !== g.roomTracking) {
+        it.roomTracking = g.roomTracking;
+        it.dirty = true;
+        wake();
+      }
+    }, [g.roomTracking]);
+    const first = R3.useRef(true);
+    R3.useEffect(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      model.wake && model.wake(refloor);
+    }, deps || []);
+    return !isFlat && live;
+  }
+  function useReducedMotion() {
+    const [rm, setRm] = R3.useState(false);
+    R3.useEffect(() => {
+      setRm(RM);
+      return onMotionChange((v) => {
+        setRm(v);
+      });
+    }, []);
+    return rm;
+  }
+  function animating(live) {
+    return live && !!E.ok;
+  }
+  function metalCanvas(ref) {
+    return h("canvas", { ref, className: "ga-metal", "aria-hidden": true });
+  }
+
   // src/renderer/util.ts
+  var React4 = __toESM(require_react(), 1);
   function cx(...names) {
     return names.filter(Boolean).join(" ");
   }
@@ -815,6 +995,58 @@ var Gallium = (() => {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   }
+  function getElementRef(el) {
+    if (!el || typeof el !== "object") return void 0;
+    const props = el.props;
+    const own = props && typeof props === "object" ? Object.getOwnPropertyDescriptor(props, "ref") : void 0;
+    if (own && "value" in own && own.value != null) return own.value;
+    const desc = Object.getOwnPropertyDescriptor(el, "ref");
+    if (desc && "value" in desc && desc.value != null) return desc.value;
+    return void 0;
+  }
+  function isDisabledEl(el, propDisabled) {
+    if (propDisabled) return true;
+    if (!el || typeof el.closest !== "function") return false;
+    try {
+      if (el.matches(":disabled")) return true;
+    } catch (e) {
+    }
+    let fs;
+    try {
+      fs = el.closest("fieldset[disabled]");
+    } catch (e) {
+      return false;
+    }
+    while (fs) {
+      let legend = null;
+      for (let c = fs.firstElementChild; c; c = c.nextElementSibling) if (c.tagName === "LEGEND") {
+        legend = c;
+        break;
+      }
+      if (!(legend && legend.contains(el))) return true;
+      fs = fs.parentElement ? fs.parentElement.closest("fieldset[disabled]") : null;
+    }
+    return false;
+  }
+  var useLayout = typeof window !== "undefined" ? React4.useLayoutEffect : React4.useEffect;
+  function useInheritedDisabled(ref) {
+    const [off, setOff] = React4.useState(false);
+    const check = () => {
+      const v = isDisabledEl(ref.current);
+      setOff((o) => o === v ? o : v);
+    };
+    useLayout(check);
+    React4.useEffect(() => {
+      const el = ref.current;
+      if (!el || typeof MutationObserver === "undefined") return;
+      const mo2 = new MutationObserver(check);
+      for (let f = el.closest("fieldset"); f; f = f.parentElement && f.parentElement.closest("fieldset")) mo2.observe(f, { attributes: true, attributeFilter: ["disabled"] });
+      return () => {
+        mo2.disconnect();
+      };
+    }, []);
+    return off;
+  }
   function chain(own, theirs) {
     return (e) => {
       own(e);
@@ -822,57 +1054,14 @@ var Gallium = (() => {
     };
   }
 
-  // src/provider.ts
-  var React2 = __toESM(require_react(), 1);
-  var R2 = React2;
-  function fill(s, n) {
-    return s.replace(/\{n\}/g, String(n));
-  }
-  var STRINGS = {
-    loading: "Loading",
-    dismiss: "Dismiss",
-    close: "Close",
-    notifications: "Notifications",
-    increase: "Increase",
-    decrease: "Decrease",
-    minimum: "Minimum",
-    maximum: "Maximum",
-    charactersLeft: "{n} characters left",
-    pagination: "Pagination",
-    previousPage: "Previous page",
-    nextPage: "Next page",
-    page: "Page {n}",
-    breadcrumb: "Breadcrumb",
-    showMore: "Show {n} more levels",
-    completed: "completed",
-    online: "Online",
-    away: "Away",
-    busy: "Busy",
-    offline: "Offline"
-  };
-  var Ctx = R2.createContext({ strings: STRINGS });
-  function GalliumProvider(p) {
-    const parent = R2.useContext(Ctx);
-    const s = p.strings;
-    const value = R2.useMemo(() => ({
-      alloy: p.alloy || parent.alloy,
-      size: p.size || parent.size,
-      strings: s ? Object.assign({}, parent.strings, s) : parent.strings
-    }), [parent, p.alloy, p.size, s && JSON.stringify(s)]);
-    return R2.createElement(Ctx.Provider, { value }, p.children);
-  }
-  function useGallium() {
-    return R2.useContext(Ctx);
-  }
-
   // src/components/Spinner.ts
-  var React3 = __toESM(require_react(), 1);
-  var R3 = React3;
-  var Spinner = R3.forwardRef(function Spinner2(p, ref) {
+  var React5 = __toESM(require_react(), 1);
+  var R4 = React5;
+  var Spinner = R4.forwardRef(function Spinner2(p, ref) {
     const g = useGallium();
     const size3 = p.size || 40;
-    const host = R3.useRef(null), cvs = R3.useRef(null), pr = useLatest(p);
-    const M = useConst(() => ({
+    const host = R4.useRef(null), cvs = R4.useRef(null), pr = useLatest(p);
+    const M = useModel(() => ({
       bleed: 10,
       seed: nextSeed() * 9.1 % 53,
       step: () => !RM,
@@ -900,15 +1089,16 @@ var Gallium = (() => {
   });
 
   // src/components/Button.ts
-  var R4 = React4;
+  var R5 = React6;
   var OWN = ["variant", "size", "alloy", "shape", "className", "children", "loading", "loadingText", "iconStart", "iconEnd", "disabled", "type", "href", "onClick"];
   var HANDLED = ["onPointerDown", "onPointerUp", "onPointerLeave", "onPointerEnter", "onPointerCancel", "onKeyDown", "onKeyUp", "onBlur"];
-  function useShell(p, liquidPulse) {
+  function useShell(p, liquidPulse, inherited) {
     const g = useGallium();
     const link = p.href != null;
     const busy = !!p.loading;
     const off = !!p.disabled;
-    const inert = off || busy;
+    const dim = off || inherited && !link;
+    const inert = dim || busy;
     function onClick(e) {
       if (inert) {
         e.preventDefault();
@@ -919,7 +1109,7 @@ var Gallium = (() => {
     const attrs = {
       "aria-busy": busy || void 0,
       "data-loading": busy ? "" : void 0,
-      "data-disabled": off ? "" : void 0,
+      "data-disabled": dim ? "" : void 0,
       onClick
     };
     if (link) {
@@ -943,19 +1133,20 @@ var Gallium = (() => {
     );
     const tag = link ? "a" : "button";
     const size3 = p.size || g.size || "md";
-    return { g, link, busy, off, inert, attrs, label, tag, size: size3, alloy: p.alloy || g.alloy };
+    return { g, link, busy, off, dim, inert, attrs, label, tag, size: size3, alloy: p.alloy || g.alloy };
   }
   function QuietButton({ p, fref }) {
-    const s = useShell(p, false);
+    const host = R5.useRef(null), fork = useForkRef(host, fref);
+    const s = useShell(p, false, useInheritedDisabled(host));
     return h(s.tag, Object.assign(omit(p, OWN), s.attrs, {
-      ref: fref,
+      ref: fork,
       className: cx("ga-btn", "ga-btn--quiet", "ga-btn--" + s.size, p.shape === "circle" && "ga-btn--circle", p.className)
     }), s.label);
   }
   function MetalButton({ p, fref }) {
-    const host = R4.useRef(null), cvs = R4.useRef(null), pr = useLatest(p);
+    const host = R5.useRef(null), cvs = R5.useRef(null), pr = useLatest(p);
     const g = useGallium();
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 22,
         spread: new Spring(0, PRESS[0], PRESS[1]),
@@ -965,7 +1156,6 @@ var Gallium = (() => {
         busy: false,
         nextPulse: 0,
         alloy: void 0,
-        // While loading, the puddle breathes and sends a slow ripple out from its centre.
         step: (dt, now) => {
           const a = M2.spread.step(dt), b = M2.swell.step(dt);
           let d = false;
@@ -983,7 +1173,7 @@ var Gallium = (() => {
         scene: (w, hh, B, now) => {
           const q = pr.current, s2 = M2.spread.x, x = B + w / 2, y = B + hh / 2, r = q.shape === "rect" ? 14 : hh / 2;
           const breathe = M2.busy && !RM ? 1 + 0.07 * Math.sin(now / 1e3 * 5.2) : 1;
-          const dim = q.disabled ? 0.45 : M2.busy ? 0.8 : 1;
+          const dim = q.disabled || M2.off ? 0.45 : M2.busy ? 0.8 : 1;
           return {
             prims: [[0, x, y, w / 2 + s2, hh / 2 + s2 * 0.5, r + s2 * 0.5, 0.95 * M2.swell.x * breathe, 12, 0, 0.18, 0, 0]],
             k: 8,
@@ -1010,9 +1200,11 @@ var Gallium = (() => {
       }
       M.wake && M.wake();
     }
-    const live = useMetal(host, cvs, M, [p.disabled, p.alloy || g.alloy, p.shape, busy]);
+    const inherited = useInheritedDisabled(host);
+    M.off = inherited && p.href == null;
+    const live = useMetal(host, cvs, M, [p.disabled, M.off, p.alloy || g.alloy, p.shape, busy]);
     const rm = useReducedMotion();
-    const s = useShell(p, live && !rm);
+    const s = useShell(p, live && !rm, inherited);
     const fork = useForkRef(host, fref);
     const quietPress = s.inert;
     function local(e) {
@@ -1053,7 +1245,6 @@ var Gallium = (() => {
       onBlur: chain(() => {
         release();
       }, p.onBlur),
-      // Hover swell only for a mouse or pen: on touch it would flash on every tap.
       onPointerEnter: chain((e) => {
         if (!quietPress && hoverPointer(e)) {
           M.swell.t = 1.14;
@@ -1071,19 +1262,19 @@ var Gallium = (() => {
       }, p.onKeyUp)
     }), metalCanvas(cvs), s.label);
   }
-  var Button = R4.forwardRef(function Button2(p, ref) {
-    return p.variant === "quiet" ? h(QuietButton, { p, fref: ref }) : h(MetalButton, { key: p.href != null ? "a" : "button", p, fref: ref });
+  var Button = R5.forwardRef(function Button2(p, ref) {
+    return p.variant === "quiet" ? h(QuietButton, { p, fref: ref }) : h(MetalButton, { p, fref: ref });
   });
 
   // src/components/Toggle.ts
-  var React5 = __toESM(require_react(), 1);
-  var R5 = React5;
-  var Toggle = R5.forwardRef(function Toggle2(p, ref) {
+  var React7 = __toESM(require_react(), 1);
+  var R6 = React7;
+  var Toggle = R6.forwardRef(function Toggle2(p, ref) {
     const ctrl = p.checked !== void 0;
-    const st = R5.useState(!!p.defaultChecked);
+    const st = R6.useState(!!p.defaultChecked);
     const on = ctrl ? !!p.checked : st[0];
-    const host = R5.useRef(null), cvs = R5.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R6.useRef(null), cvs = R6.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const x0 = 16, x1 = 40;
       const M2 = {
         bleed: 18,
@@ -1122,8 +1313,8 @@ var Gallium = (() => {
           return a || b || c;
         },
         scene: (w, hh, B) => {
-          const l = Math.min(M2.L.x, M2.Rr.x), r = Math.max(M2.L.x, M2.Rr.x), len2 = r - l, y = B + hh / 2;
-          const thin = 1 / (1 + len2 / 24 * 0.55);
+          const l = Math.min(M2.L.x, M2.Rr.x), r = Math.max(M2.L.x, M2.Rr.x), len3 = r - l, y = B + hh / 2;
+          const thin = 1 / (1 + len3 / 24 * 0.55);
           return {
             prims: [[1, B + l, y, B + r, y, 12, 1 * thin, 12, 0, 0, 0, 0]],
             k: 6,
@@ -1132,7 +1323,7 @@ var Gallium = (() => {
             seed: M2.seed,
             center: [B + (l + r) / 2, y],
             shadow: 0.9,
-            alpha: pr.current.disabled ? 0.45 : 1
+            alpha: pr.current.disabled || M2.off ? 0.45 : 1
           };
         }
       };
@@ -1142,20 +1333,22 @@ var Gallium = (() => {
       M.on = on;
       M.aim(true);
     }
-    const live = useMetal(host, cvs, M, [p.disabled]);
+    const btn = R6.useRef(null), fork = useForkRef(btn, ref);
+    const inherited = useInheritedDisabled(btn), off = !!p.disabled || inherited;
+    M.off = off;
+    const live = useMetal(host, cvs, M, [off]);
     function flip3() {
-      if (p.disabled || p.readOnly) return;
+      if (off || p.readOnly) return;
       const v = !on;
       if (!ctrl) st[1](v);
       p.onChange && p.onChange(v);
     }
     function setPressed(v) {
-      if (p.disabled || p.readOnly) return;
+      if (off || p.readOnly) return;
       M.pressed = v;
       M.aim(false);
     }
-    const btn = R5.useRef(null), fork = useForkRef(btn, ref);
-    const carrier = R5.useRef(null), bump = R5.useState(0)[1];
+    const carrier = R6.useRef(null), bump = R6.useState(0)[1];
     useFormReset(carrier, () => {
       if (!ctrl) st[1](!!p.defaultChecked);
       bump((n) => n + 1);
@@ -1192,10 +1385,11 @@ var Gallium = (() => {
         "aria-invalid": p.invalid || p["aria-invalid"] || void 0,
         "aria-readonly": p.readOnly || void 0,
         "data-state": on ? "checked" : "unchecked",
-        "data-disabled": p.disabled ? "" : void 0,
+        "data-disabled": off ? "" : void 0,
         className: cx("ga-toggle", on && "is-on", p.invalid && "is-invalid", p.className),
         onClick: chain(flip3, p.onClick),
         onPointerDown: chain(() => {
+          if (off) return;
           setPressed(true);
           addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2);
         }, p.onPointerDown),
@@ -1217,7 +1411,7 @@ var Gallium = (() => {
     );
     if (!p.name && !p.required) return button;
     return h(
-      R5.Fragment,
+      R6.Fragment,
       null,
       button,
       h("input", {
@@ -1243,19 +1437,19 @@ var Gallium = (() => {
   });
 
   // src/components/Segmented.ts
-  var React6 = __toESM(require_react(), 1);
-  var R6 = React6;
-  var Segmented = R6.forwardRef(function Segmented2(p, ref) {
+  var React8 = __toESM(require_react(), 1);
+  var R7 = React8;
+  var Segmented = R7.forwardRef(function Segmented2(p, ref) {
     const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
     const firstOn = opts.find((o) => !o.disabled);
     const ctrl = p.value !== void 0;
-    const st = R6.useState(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value);
+    const st = R7.useState(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value);
     const val = ctrl ? p.value : st[0];
     const found = opts.findIndex((o) => o.value === val);
     const idx = found >= 0 ? found : Math.max(0, opts.indexOf(firstOn));
     const stop = opts[idx] && !opts[idx].disabled ? idx : opts.indexOf(firstOn);
-    const host = R6.useRef(null), cvs = R6.useRef(null), btns = R6.useRef([]);
-    const M = useConst(() => {
+    const host = R7.useRef(null), cvs = R7.useRef(null), btns = R7.useRef([]);
+    const M = useModel(() => {
       const M2 = {
         bleed: 18,
         rip: [],
@@ -1297,8 +1491,8 @@ var Gallium = (() => {
           return a || b || c;
         },
         scene: (w, hh, B) => {
-          const l = M2.L.x, r = Math.max(M2.Rr.x, l), len2 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
-          const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len2, 1)));
+          const l = M2.L.x, r = Math.max(M2.Rr.x, l), len3 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
+          const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len3, 1)));
           return {
             prims: [[1, B + l, B + M2.cy, B + r, B + M2.cy, M2.r, 0.9 * Math.max(0.55, thin), 12, 0, 0.1, 0, 0]],
             k: 6,
@@ -1347,7 +1541,7 @@ var Gallium = (() => {
       if (to >= 0) choose(to, true);
     }
     const fork = useForkRef(host, ref);
-    const dflt = useLatest(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value), bump = R6.useState(0)[1];
+    const dflt = useLatest(p.defaultValue !== void 0 ? p.defaultValue : (firstOn || opts[0] || { value: void 0 }).value), bump = R7.useState(0)[1];
     useFormReset(host, () => {
       if (!ctrl) st[1](dflt.current);
       bump((n) => n + 1);
@@ -1363,8 +1557,6 @@ var Gallium = (() => {
       "data-disabled": p.disabled ? "" : void 0,
       className: cx("ga-seg", !live && "ga-flat", p.size === "sm" && "ga-seg--sm", p.invalid && "is-invalid", p.className)
     }), metalCanvas(cvs), p.name || p.required ? h("input", {
-      // A visually hidden text input, not type="hidden", so required takes part in native validation. Never focused by Tab;
-      // when the browser focuses it to report a missing value, focus goes on to the option a person would choose from.
       className: "ga-vh",
       tabIndex: -1,
       "aria-hidden": true,
@@ -1406,8 +1598,8 @@ var Gallium = (() => {
   });
 
   // src/components/Slider.ts
-  var React7 = __toESM(require_react(), 1);
-  var R7 = React7;
+  var React9 = __toESM(require_react(), 1);
+  var R8 = React9;
   var OWN2 = [
     "value",
     "defaultValue",
@@ -1444,25 +1636,25 @@ var Gallium = (() => {
     const min2 = p.min == null ? 0 : p.min, max2 = p.max == null ? 100 : p.max, step = p.step == null ? 1 : p.step;
     const range2 = Array.isArray(p.value !== void 0 ? p.value : p.defaultValue);
     const ctrl = p.value !== void 0;
-    const st = R7.useState(() => p.defaultValue != null ? p.defaultValue : min2);
+    const st = R8.useState(() => p.defaultValue != null ? p.defaultValue : min2);
     const cur = ctrl ? p.value : st[0];
     const vals = range2 ? Array.isArray(cur) ? [cur[0], cur[1]] : [cur, cur] : [Array.isArray(cur) ? cur[0] : cur];
     const fracOf = (v) => max2 > min2 ? Math.max(0, Math.min(1, (v - min2) / (max2 - min2))) : 0;
     const fracs = vals.map(fracOf);
-    const auto = useIdSafe("ga-sl");
+    const auto = R8.useId();
     const id = p.id || auto, ids = range2 ? [id, id + "-2"] : [id], labelId = id + "-label";
     const marks = (p.marks || []).map((m) => typeof m === "number" ? { value: m } : m).filter((m) => m.value >= min2 && m.value <= max2);
-    const host = R7.useRef(null), cvs = R7.useRef(null), pr = useLatest(p);
-    const inputs = R7.useRef([]);
-    const dflt = useLatest(p.defaultValue != null ? p.defaultValue : min2), bump = R7.useState(0)[1];
-    const first = R7.useMemo(() => ({ get current() {
+    const host = R8.useRef(null), cvs = R8.useRef(null), pr = useLatest(p);
+    const inputs = R8.useRef([]);
+    const dflt = useLatest(p.defaultValue != null ? p.defaultValue : min2), bump = R8.useState(0)[1];
+    const first = R8.useMemo(() => ({ get current() {
       return inputs.current[0];
     } }), []);
     useFormReset(first, () => {
       if (!ctrl) st[1](dflt.current);
       bump((n) => n + 1);
     }, [p.form, p.name]);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 18,
         rip: [],
@@ -1517,7 +1709,7 @@ var Gallium = (() => {
             if (c - a > 1) prims.push([1, B + a, y, B + c, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
           }
           const lo = ends[0][0], hi = ends[M2.n - 1][1];
-          return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled ? 0.45 : 1 };
+          return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M2.off ? 0.45 : 1 };
         }
       };
       return M2;
@@ -1533,10 +1725,12 @@ var Gallium = (() => {
         M.aim();
       }
     }, [fkey]);
-    const live = useMetal(host, cvs, M, [p.disabled]);
-    const latest = R7.useRef(cur), committed = R7.useRef(cur), kbd = R7.useRef(false), timer = R7.useRef(0);
+    const inherited = useInheritedDisabled(first), off = !!p.disabled || inherited;
+    M.off = off;
+    const live = useMetal(host, cvs, M, [off]);
+    const latest = R8.useRef(cur), committed = R8.useRef(cur), kbd = R8.useRef(false), timer = R8.useRef(0);
     latest.current = cur;
-    const emitted = R7.useRef(cur);
+    const emitted = R8.useRef(cur);
     if (!same(cur, emitted.current)) {
       if (same(emitted.current, committed.current)) committed.current = cur;
       emitted.current = cur;
@@ -1547,7 +1741,7 @@ var Gallium = (() => {
       committed.current = v;
       q.onChangeEnd && q.onChangeEnd(v);
     }
-    R7.useEffect(() => {
+    R8.useEffect(() => {
       const els = inputs.current.slice(0, range2 ? 2 : 1);
       const on = () => {
         clearTimeout(timer.current);
@@ -1558,7 +1752,7 @@ var Gallium = (() => {
         els.forEach((el) => el && el.removeEventListener("change", on));
       };
     }, [range2]);
-    R7.useEffect(() => () => {
+    R8.useEffect(() => () => {
       clearTimeout(timer.current);
     }, []);
     function snap(nv, from) {
@@ -1589,11 +1783,11 @@ var Gallium = (() => {
       const m = marks.find((k) => k.value === v && typeof k.label === "string");
       return m ? m.label : void 0;
     };
-    const fmt = (v) => p.format ? p.format(v) : String(v);
-    const shown = range2 ? fmt(vals[0]) + " \u2013 " + fmt(vals[1]) : fmt(vals[0]);
+    const fmt2 = (v) => p.format ? p.format(v) : String(v);
+    const shown = range2 ? fmt2(vals[0]) + " \u2013 " + fmt2(vals[1]) : fmt2(vals[0]);
     const thumbs = p.thumbLabels || [g.strings.minimum, g.strings.maximum];
     const ai = p["aria-invalid"], bad = !!p.invalid || ai === true || ai === "true";
-    const setFirst = R7.useCallback((el) => {
+    const setFirst = R8.useCallback((el) => {
       inputs.current[0] = el;
     }, []);
     const fork = useForkRef(setFirst, ref);
@@ -1623,7 +1817,7 @@ var Gallium = (() => {
       onChange: (e) => onChange(i, e),
       onPointerDown: (e) => {
         kbd.current = false;
-        ripple(e);
+        if (!M.off) ripple(e);
       },
       onPointerUp: commit,
       onKeyDown: () => {
@@ -1638,7 +1832,7 @@ var Gallium = (() => {
       "div",
       Object.assign(rest, range2 ? { role: "group" } : {}, groupLabel, {
         className: cx("ga-slider", range2 && "ga-slider--range", marks.some((m) => m.label != null) && "ga-slider--scaled", bad && "is-invalid", p.className),
-        "data-disabled": p.disabled ? "" : void 0
+        "data-disabled": off ? "" : void 0
       }),
       p.label ? h(
         "div",
@@ -1665,16 +1859,16 @@ var Gallium = (() => {
       ) : null
     );
   }
-  var Slider = R7.forwardRef(SliderImpl);
+  var Slider = R8.forwardRef(SliderImpl);
 
   // src/components/Pool.ts
-  var React8 = __toESM(require_react(), 1);
-  var R8 = React8;
+  var React10 = __toESM(require_react(), 1);
+  var R9 = React10;
   var PULL = 9;
-  var PoolSurface = R8.forwardRef(function Pool(p, ref) {
+  var Pool = R9.forwardRef(function Pool2(p, ref) {
     const g = useGallium();
-    const host = R8.useRef(null), cvs = R8.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R9.useRef(null), cvs = R9.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const auto = nextSeed() * 101 + 7;
       const M2 = {
         bleed: 34,
@@ -1693,7 +1887,6 @@ var Gallium = (() => {
           }
           return { seed, drops: out };
         },
-        // The canvas reaches past the farthest droplet (plus its lean toward the pointer) far enough for its shadow to fade.
         fit: () => {
           let reach = 0;
           M2.specs().drops.forEach((d) => {
@@ -1757,7 +1950,7 @@ var Gallium = (() => {
       M2.fit();
       return M2;
     });
-    R8.useEffect(() => {
+    R9.useEffect(() => {
       M.drops = null;
       M.fit();
     }, [p.seed, p.droplets]);
@@ -1776,12 +1969,9 @@ var Gallium = (() => {
       }
     }), metalCanvas(cvs), h("div", { className: "ga-pool__content" }, p.children));
   });
-  var Pool2 = R8.forwardRef(function Pool3(p, ref) {
-    return h(PoolSurface, Object.assign({}, p, { ref, key: typeof p.as === "string" ? p.as : p.as ? "custom" : "div" }));
-  });
 
   // src/components/Glyph.ts
-  var React9 = __toESM(require_react(), 1);
+  var React11 = __toESM(require_react(), 1);
 
   // src/components/glyphShapes.ts
   function dirOf(a) {
@@ -1843,12 +2033,12 @@ var Gallium = (() => {
   };
 
   // src/components/Glyph.ts
-  var R9 = React9;
-  var Glyph = R9.forwardRef(function Glyph2(p, ref) {
+  var R10 = React11;
+  var Glyph = R10.forwardRef(function Glyph2(p, ref) {
     const gal = useGallium();
-    const host = R9.useRef(null), cvs = R9.useRef(null), pr = useLatest(p);
+    const host = R10.useRef(null), cvs = R10.useRef(null), pr = useLatest(p);
     const size3 = p.size || 64;
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 16,
         rip: [],
@@ -1904,11 +2094,11 @@ var Gallium = (() => {
   });
 
   // src/components/Badge.ts
-  var React10 = __toESM(require_react(), 1);
-  var R10 = React10;
-  var Badge = R10.forwardRef(function Badge2(p, ref) {
-    const host = R10.useRef(null), cvs = R10.useRef(null);
-    const M = useConst(() => ({
+  var React12 = __toESM(require_react(), 1);
+  var R11 = React12;
+  var Badge = R11.forwardRef(function Badge2(p, ref) {
+    const host = R11.useRef(null), cvs = R11.useRef(null);
+    const M = useModel(() => ({
       bleed: 8,
       seed: nextSeed() * 2.7 % 71,
       floorEl: () => host.current && host.current.parentElement,
@@ -1928,10 +2118,10 @@ var Gallium = (() => {
   });
 
   // src/components/TextField.ts
-  var React11 = __toESM(require_react(), 1);
-  var R11 = React11;
-  var TextField = R11.forwardRef(function TextField2(p, ref) {
-    const auto = useIdSafe("ga-tf");
+  var React13 = __toESM(require_react(), 1);
+  var R12 = React13;
+  var TextField = R12.forwardRef(function TextField2(p, ref) {
+    const auto = R12.useId();
     const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
     const rest = omit(p, ["label", "hint", "error", "invalid", "prefix", "suffix", "className", "id", "style"]);
     const own = p["aria-describedby"];
@@ -1958,15 +2148,20 @@ var Gallium = (() => {
   });
 
   // src/components/Checkbox.ts
-  var React12 = __toESM(require_react(), 1);
-  var R12 = React12;
-  var Checkbox = R12.forwardRef(function Checkbox2(p, ref) {
+  var React14 = __toESM(require_react(), 1);
+
+  // src/renderer/fieldMeta.ts
+  var ownLabelTypes = /* @__PURE__ */ new WeakSet();
+
+  // src/components/Checkbox.ts
+  var R13 = React14;
+  var Checkbox = R13.forwardRef(function Checkbox2(p, ref) {
     const ctrl = p.checked !== void 0;
-    const st = R12.useState(!!p.defaultChecked);
+    const st = R13.useState(!!p.defaultChecked);
     const on = ctrl ? !!p.checked : st[0];
     const ind = !!p.indeterminate;
-    const host = R12.useRef(null), cvs = R12.useRef(null), inp = R12.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R13.useRef(null), cvs = R13.useRef(null), inp = R13.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const M2 = {
         bleed: 10,
         on,
@@ -1982,7 +2177,7 @@ var Gallium = (() => {
         },
         scene: (w, hh, B) => {
           const q = pr.current, k = Math.max(0, Math.min(1, M2.prog.x)), s = w / 24, r = 2.9 * s, ht = 1.05 * M2.swell.x;
-          const base = { k: 1.6 * s, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, B + hh / 2], shadow: 0.5, small: true, alpha: q.disabled ? 0.45 : 1 };
+          const base = { k: 1.6 * s, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, B + hh / 2], shadow: 0.5, small: true, alpha: q.disabled || M2.off ? 0.45 : 1 };
           if (k < 0.01) {
             base.prims = [];
             return base;
@@ -1993,11 +2188,11 @@ var Gallium = (() => {
             return base;
           }
           const A = [6.4 * s, 12.6 * s], P = [10.2 * s, 16.4 * s], C = [17.8 * s, 8 * s];
-          const L1 = Math.hypot(P[0] - A[0], P[1] - A[1]), L2 = Math.hypot(C[0] - P[0], C[1] - P[1]), len2 = k * (L1 + L2);
-          const f1 = Math.min(1, len2 / L1);
+          const L1 = Math.hypot(P[0] - A[0], P[1] - A[1]), L2 = Math.hypot(C[0] - P[0], C[1] - P[1]), len3 = k * (L1 + L2);
+          const f1 = Math.min(1, len3 / L1);
           const prims = [[1, B + A[0], B + A[1], B + A[0] + (P[0] - A[0]) * f1, B + A[1] + (P[1] - A[1]) * f1, r, ht, r, 0, 0, 0, 0]];
-          if (len2 > L1) {
-            const f2 = (len2 - L1) / L2;
+          if (len3 > L1) {
+            const f2 = (len3 - L1) / L2;
             prims.push([1, B + P[0], B + P[1], B + P[0] + (C[0] - P[0]) * f2, B + P[1] + (C[1] - P[1]) * f2, r, ht, r, 0, 0, 0, 0]);
           }
           base.prims = prims;
@@ -2014,12 +2209,14 @@ var Gallium = (() => {
       if (filled) M.swell.v += 1.6;
       M.wake && M.wake();
     }
-    R12.useEffect(() => {
+    R13.useEffect(() => {
       if (inp.current && inp.current.indeterminate !== ind) inp.current.indeterminate = ind;
     });
-    const live = useMetal(host, cvs, M, [p.disabled]);
+    const inherited = useInheritedDisabled(inp), off = !!p.disabled || inherited;
+    M.off = off;
+    const live = useMetal(host, cvs, M, [off]);
     const fork = useForkRef(inp, ref);
-    const dflt = useLatest(!!p.defaultChecked), bump = R12.useState(0)[1];
+    const dflt = useLatest(!!p.defaultChecked), bump = R13.useState(0)[1];
     useFormReset(inp, () => {
       if (!ctrl) st[1](dflt.current);
       bump((n) => n + 1);
@@ -2045,9 +2242,9 @@ var Gallium = (() => {
     return h(
       "label",
       Object.assign(rest, {
-        className: cx("ga-check", p.disabled && "is-disabled", p.invalid && "is-invalid", p.className),
+        className: cx("ga-check", off && "is-disabled", p.invalid && "is-invalid", p.className),
         "data-state": ind ? "indeterminate" : on ? "checked" : "unchecked",
-        "data-disabled": p.disabled ? "" : void 0
+        "data-disabled": off ? "" : void 0
       }),
       h(
         "span",
@@ -2079,6 +2276,7 @@ var Gallium = (() => {
             p.onChange && p.onChange(v);
           },
           onPointerDown: () => {
+            if (M.off) return;
             addRipple(M.rip, M.bleed + 12, M.bleed + 12, 0.8);
             M.wake && M.wake();
           }
@@ -2087,26 +2285,26 @@ var Gallium = (() => {
       p.children ? h("span", { className: "ga-check__label" }, p.children) : null
     );
   });
-  Checkbox.ownLabel = true;
+  ownLabelTypes.add(Checkbox);
 
   // src/components/RadioGroup.ts
-  var React13 = __toESM(require_react(), 1);
-  var R13 = React13;
-  var RadioGroup = R13.forwardRef(function RadioGroup2(p, ref) {
+  var React15 = __toESM(require_react(), 1);
+  var R14 = React15;
+  var RadioGroup = R14.forwardRef(function RadioGroup2(p, ref) {
     const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
     const ctrl = p.value !== void 0;
-    const st = R13.useState(p.defaultValue);
+    const st = R14.useState(p.defaultValue);
     const val = ctrl ? p.value : st[0];
     const idx = opts.findIndex((o) => o.value === val);
-    const autoName = useIdSafe("ga-rg");
+    const autoName = R14.useId();
     const name = p.name || autoName;
-    const host = R13.useRef(null), cvs = R13.useRef(null), wells = R13.useRef([]);
-    const radio0 = R13.useRef(null), dflt = useLatest(p.defaultValue), bump = R13.useState(0)[1];
+    const host = R14.useRef(null), cvs = R14.useRef(null), wells = R14.useRef([]);
+    const radio0 = R14.useRef(null), dflt = useLatest(p.defaultValue), bump = R14.useState(0)[1];
     useFormReset(radio0, () => {
       if (!ctrl) st[1](dflt.current);
       bump((n) => n + 1);
     }, [p.form, name, opts.length]);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 14,
         idx: -2,
@@ -2157,14 +2355,15 @@ var Gallium = (() => {
             base.prims = [];
             return base;
           }
-          const len2 = Math.hypot(M2.lx.x - M2.tx.x, M2.ly.x - M2.ty.x), r = M2.r * Math.min(g, 1.15), thin = 1 / (1 + len2 / (2 * M2.r) * 0.5);
+          const len3 = Math.hypot(M2.lx.x - M2.tx.x, M2.ly.x - M2.ty.x), r = M2.r * Math.min(g, 1.15), thin = 1 / (1 + len3 / (2 * M2.r) * 0.5);
           base.prims = [[1, B + M2.tx.x, B + M2.ty.x, B + M2.lx.x, B + M2.ly.x, r, thin, r, 0, 0, 0, 0]];
           return base;
         }
       };
       return M2;
     });
-    const dim = !!(opts[idx] && opts[idx].disabled);
+    const inherited = useInheritedDisabled(radio0);
+    const dim = inherited || !!(opts[idx] && opts[idx].disabled);
     useIsoLayoutEffect(() => {
       M.dim = dim;
       if (M.idx !== idx) {
@@ -2187,14 +2386,14 @@ var Gallium = (() => {
       role: "radiogroup",
       "aria-required": p.required || void 0,
       "aria-invalid": p.invalid || void 0,
-      "aria-disabled": p.disabled || void 0,
-      "data-disabled": p.disabled ? "" : void 0,
+      "aria-disabled": p.disabled || inherited || void 0,
+      "data-disabled": p.disabled || inherited ? "" : void 0,
       className: cx("ga-radios", p.direction === "row" && "ga-radios--row", p.invalid && "is-invalid", !live && "ga-flat", p.className)
     }), metalCanvas(cvs), opts.map((o, i) => {
       const sel = i === idx;
       return h(
         "label",
-        { key: String(o.value), className: cx("ga-radio", sel && "is-selected", o.disabled && "is-disabled"), "data-state": sel ? "checked" : "unchecked" },
+        { key: String(o.value), className: cx("ga-radio", sel && "is-selected", (o.disabled || inherited) && "is-disabled"), "data-state": sel ? "checked" : "unchecked" },
         h(
           "span",
           { className: "ga-radio__well", ref: (el) => {
@@ -2222,15 +2421,15 @@ var Gallium = (() => {
   });
 
   // src/components/Progress.ts
-  var React14 = __toESM(require_react(), 1);
-  var R14 = React14;
-  var Progress = R14.forwardRef(function Progress2(p, ref) {
+  var React16 = __toESM(require_react(), 1);
+  var R15 = React16;
+  var Progress = R15.forwardRef(function Progress2(p, ref) {
     const g = useGallium();
     const max2 = p.max == null ? 100 : p.max;
     const indet = p.value == null;
     const frac = indet ? 0 : Math.max(0, Math.min(1, p.value / max2));
-    const host = R14.useRef(null), cvs = R14.useRef(null), groove = R14.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R15.useRef(null), cvs = R15.useRef(null), groove = R15.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const M2 = {
         bleed: 14,
         frac,
@@ -2274,7 +2473,7 @@ var Gallium = (() => {
     M.alloy = g.alloy;
     const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
     const pct = Math.round(frac * 100);
-    const labelId = useIdSafe("ga-pg") + "-l";
+    const labelId = R15.useId() + "-l";
     const shown = indet ? null : p.format ? p.format(p.value) : pct + "%";
     const rest = omit(p, ["value", "max", "label", "format", "alloy", "className", "aria-label"]);
     return h(
@@ -2302,8 +2501,8 @@ var Gallium = (() => {
   });
 
   // src/components/Toast.ts
-  var React15 = __toESM(require_react(), 1);
-  var R15 = React15;
+  var React17 = __toESM(require_react(), 1);
+  var R16 = React17;
   function useCountdown(open, duration, tone2, fire) {
     const T = useConst(() => ({ left: 0, at: 0, id: null, hover: false, focus: false, hidden: false, on: false }));
     const fr = useLatest(fire);
@@ -2327,7 +2526,7 @@ var Gallium = (() => {
         fr.current();
       }, Math.max(0, T.left));
     };
-    R15.useEffect(() => {
+    R16.useEffect(() => {
       if (T.id) {
         clearTimeout(T.id);
         T.id = null;
@@ -2342,7 +2541,7 @@ var Gallium = (() => {
         }
       };
     }, [open, duration, tone2]);
-    R15.useEffect(() => {
+    R16.useEffect(() => {
       const doc = document;
       const vis = () => {
         T.hidden = doc.visibilityState === "hidden";
@@ -2368,14 +2567,14 @@ var Gallium = (() => {
     { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
     h("path", { d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", fill: "none" })
   );
-  var Toast = R15.forwardRef(function Toast2(p, ref) {
+  var Toast = R16.forwardRef(function Toast2(p, ref) {
     const g = useGallium();
     const open = p.open !== false;
     const tone2 = p.tone || "neutral";
-    const [shown, setShown] = R15.useState(open);
-    const host = R15.useRef(null), cvs = R15.useRef(null), pr = useLatest(p);
+    const [shown, setShown] = R16.useState(open);
+    const host = R16.useRef(null), cvs = R16.useRef(null), pr = useLatest(p);
     const fork = useForkRef(host, ref);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 26,
         open,
@@ -2434,14 +2633,14 @@ var Gallium = (() => {
       M.spread.t = open ? 1 : 0;
       M.wake && M.wake();
     }
-    R15.useEffect(() => {
+    R16.useEffect(() => {
       if (open) {
         M.spread.t = 1;
         M.land();
         M.wake && M.wake();
       }
     }, []);
-    R15.useEffect(() => {
+    R16.useEffect(() => {
       if (M.tone === tone2) return;
       M.tone = tone2;
       if (M.open) {
@@ -2450,7 +2649,7 @@ var Gallium = (() => {
       }
     }, [tone2]);
     const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
-    R15.useEffect(() => {
+    R16.useEffect(() => {
       if (!open && !M.fired && !animating(live)) {
         M.fired = true;
         M.spread.snap(0);
@@ -2510,12 +2709,33 @@ var Gallium = (() => {
   });
 
   // src/components/Dialog.ts
-  var React17 = __toESM(require_react(), 1);
+  var React19 = __toESM(require_react(), 1);
 
   // src/components/modal.ts
-  var React16 = __toESM(require_react(), 1);
-  var R16 = React16;
+  var React18 = __toESM(require_react(), 1);
+  var R17 = React18;
   var MODAL_OPEN = "ga-modal-open";
+  var MODAL_CLOSE = "ga-modal-close";
+  var stack = [];
+  function trackModal(d) {
+    const i = stack.indexOf(d);
+    if (i >= 0) stack.splice(i, 1);
+    stack.push(d);
+    document.dispatchEvent(new Event(MODAL_OPEN));
+  }
+  function releaseModal(d) {
+    const i = d ? stack.indexOf(d) : -1;
+    if (i < 0) return;
+    stack.splice(i, 1);
+    if (typeof document !== "undefined") document.dispatchEvent(new Event(MODAL_CLOSE));
+  }
+  function getActiveModal() {
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const d = stack[i];
+      if (d.isConnected && (d.open || d.hasAttribute("open"))) return d;
+    }
+    return null;
+  }
   var OWN3 = [
     "open",
     "defaultOpen",
@@ -2548,16 +2768,16 @@ var Gallium = (() => {
     return s || void 0;
   }
   function useModalShell(p, fref, dismissDefault) {
-    const ref = R16.useRef(null), pr = useLatest(p), down = R16.useRef(false), selfClose = R16.useRef(false), returnTo = R16.useRef(null);
+    const ref = R17.useRef(null), pr = useLatest(p), down = R17.useRef(false), selfClose = R17.useRef(false), returnTo = R17.useRef(null);
     const ctrl = p.open !== void 0;
-    const st = R16.useState(!!p.defaultOpen), setSt = st[1];
+    const st = R17.useState(!!p.defaultOpen), setSt = st[1];
     const open = ctrl ? !!p.open : st[0];
     const openRef = useLatest(open);
-    const [mounted, setMounted] = R16.useState(open);
-    const base = useIdSafe("ga-dlg");
+    const [mounted, setMounted] = R17.useState(open);
+    const base = R17.useId();
     const id = p.id || base + "-d";
     const ids = { title: base + "-t", desc: base + "-x", content: base + "-c" };
-    const close = R16.useCallback(() => {
+    const close = R17.useCallback(() => {
       const q = pr.current;
       if (!(q.open !== void 0 ? q.open : openRef.current)) return;
       if (q.open === void 0) setSt(false);
@@ -2571,7 +2791,7 @@ var Gallium = (() => {
       if (q.open === void 0) setSt(true);
       q.onOpenChange && q.onOpenChange(true);
     }
-    R16.useEffect(() => {
+    R17.useEffect(() => {
       const d = ref.current;
       if (!d || !open) return;
       if (!returnTo.current) {
@@ -2586,9 +2806,9 @@ var Gallium = (() => {
           d.setAttribute("open", "");
         }
       }
-      document.dispatchEvent(new Event(MODAL_OPEN));
+      trackModal(d);
     }, [open]);
-    R16.useEffect(() => {
+    R17.useEffect(() => {
       const d = ref.current;
       if (!d) return;
       function onCancel(e) {
@@ -2600,6 +2820,7 @@ var Gallium = (() => {
           selfClose.current = false;
           return;
         }
+        if (!d.open) releaseModal(d);
         if (openRef.current) close();
       }
       d.addEventListener("cancel", onCancel);
@@ -2607,6 +2828,7 @@ var Gallium = (() => {
       return () => {
         d.removeEventListener("cancel", onCancel);
         d.removeEventListener("close", onNativeClose);
+        releaseModal(d);
       };
     }, []);
     function finish() {
@@ -2616,6 +2838,7 @@ var Gallium = (() => {
         selfClose.current = true;
         d.close();
       }
+      releaseModal(d);
       setMounted(false);
       const r = returnTo.current;
       returnTo.current = null;
@@ -2625,7 +2848,7 @@ var Gallium = (() => {
       pr.current.onClosed && pr.current.onClosed();
     }
     const t = p.trigger;
-    const trigger = t && R16.isValidElement(t) ? R16.cloneElement(t, {
+    const trigger = t && R17.isValidElement(t) ? R17.cloneElement(t, {
       "aria-haspopup": "dialog",
       "aria-expanded": open,
       "aria-controls": open ? id : void 0,
@@ -2646,7 +2869,6 @@ var Gallium = (() => {
         "aria-label": p.title ? void 0 : p["aria-label"],
         "aria-describedby": join(p["aria-describedby"], p.description ? ids.desc : null, alert && hasKids && ids.content),
         "data-state": open ? "open" : "closed",
-        // Only a press that starts and ends on the backdrop closes it, so dragging a text selection out does not.
         onPointerDown: chain((e) => {
           down.current = e.target === ref.current;
         }, p.onPointerDown),
@@ -2661,11 +2883,11 @@ var Gallium = (() => {
     return { ref, open, mounted, close, finish, ids, trigger, slot, attrs };
   }
   function withTrigger(shell, dialog) {
-    return shell.trigger ? h(R16.Fragment, null, shell.trigger, dialog) : dialog;
+    return shell.trigger ? h(R17.Fragment, null, shell.trigger, dialog) : dialog;
   }
 
   // src/components/Dialog.ts
-  var R17 = React17;
+  var R18 = React19;
   function dialogFrame(p, shell, surface) {
     const size3 = p.size || "md";
     return withTrigger(shell, h("dialog", shell.attrs({
@@ -2686,7 +2908,6 @@ var Gallium = (() => {
       p.children != null && p.children !== false ? h("div", {
         id: ids.content,
         className: "ga-dialog__content",
-        // Marks scrolled content for the hairline under the title (matte). Set on the element, so scrolling never re-renders.
         onScroll: (e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)
       }, shell.slot(p.children)) : null,
       p.actions ? h("div", { className: "ga-dialog__actions" }, shell.slot(p.actions)) : null
@@ -2694,10 +2915,10 @@ var Gallium = (() => {
   }
   function LiquidDialog(p) {
     const g = useGallium();
-    const host = R17.useRef(null), cvs = R17.useRef(null), pr = useLatest(p);
+    const host = R18.useRef(null), cvs = R18.useRef(null), pr = useLatest(p);
     const shell = useModalShell(p, p.fref, true);
     const fin = useLatest(shell.finish);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 30,
         rip: [],
@@ -2742,7 +2963,7 @@ var Gallium = (() => {
       if (!shell.open && !shell.mounted) M.spread.snap(0);
       M.wake && M.wake();
     }
-    R17.useEffect(() => {
+    R18.useEffect(() => {
       if (shell.open && host.current && M.spread.x < 0.01) {
         addRipple(M.rip, M.bleed + host.current.offsetWidth / 2, M.bleed + host.current.offsetHeight / 2, 2.6);
         M.spread.t = 1;
@@ -2750,7 +2971,7 @@ var Gallium = (() => {
       }
     }, [shell.open]);
     const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.size, p.width]);
-    R17.useEffect(() => {
+    R18.useEffect(() => {
       if (!shell.open && shell.mounted && !animating(live)) {
         M.closing = false;
         M.spread.snap(0);
@@ -2767,7 +2988,7 @@ var Gallium = (() => {
   function MatteDialog(p) {
     const shell = useModalShell(p, p.fref, true);
     const fin = useLatest(shell.finish);
-    R17.useEffect(() => {
+    R18.useEffect(() => {
       if (!shell.open && shell.mounted) {
         const t = setTimeout(() => {
           fin.current();
@@ -2779,16 +3000,16 @@ var Gallium = (() => {
     }, [shell.open]);
     return dialogFrame(p, shell, h("div", { className: "ga-dialog__surface ga-dialog__surface--matte", style: surfaceStyle(p) }, dialogBody(p, shell)));
   }
-  var Dialog = R17.forwardRef(function Dialog2(p, ref) {
+  var Dialog = R18.forwardRef(function Dialog2(p, ref) {
     const inner = Object.assign({}, p, { fref: ref });
     return p.surface === "matte" ? h(MatteDialog, inner) : h(LiquidDialog, inner);
   });
 
   // src/components/Menu.ts
-  var React19 = __toESM(require_react(), 1);
+  var React21 = __toESM(require_react(), 1);
 
   // src/renderer/place.ts
-  var React18 = __toESM(require_react(), 1);
+  var React20 = __toESM(require_react(), 1);
 
   // node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
   var min = Math.min;
@@ -4254,13 +4475,13 @@ var Gallium = (() => {
   };
 
   // src/renderer/place.ts
-  var R18 = React18;
+  var R19 = React20;
   function placementOf(side, align) {
     return align === "center" ? side : side + "-" + align;
   }
   function usePlacement(open, anchor, floating, o) {
     const want = { side: o.side || "bottom", align: o.align || "center" };
-    const [placed, setPlaced] = R18.useState(want);
+    const [placed, setPlaced] = R19.useState(want);
     const opts = useLatest(o);
     useIsoLayoutEffect(() => {
       const a = anchor.current, f = floating.current;
@@ -4268,11 +4489,11 @@ var Gallium = (() => {
       let alive = true;
       f.style.position = "fixed";
       const update2 = () => {
-        const q = opts.current, pad = q.padding == null ? 8 : q.padding;
-        const mw = [offset2(q.gap == null ? 8 : q.gap), flip2({ padding: pad }), shift2({ padding: pad })];
+        const q = opts.current, pad2 = q.padding == null ? 8 : q.padding;
+        const mw = [offset2(q.gap == null ? 8 : q.gap), flip2({ padding: pad2 }), shift2({ padding: pad2 })];
         if (q.matchWidth || q.fitHeight) {
           mw.push(size2({
-            padding: pad,
+            padding: pad2,
             apply({ rects, availableHeight }) {
               if (q.matchWidth) f.style.minWidth = rects.reference.width + "px";
               if (q.fitHeight) f.style.maxHeight = Math.max(120, Math.floor(availableHeight)) + "px";
@@ -4301,10 +4522,10 @@ var Gallium = (() => {
   }
 
   // src/components/Menu.ts
-  var R19 = React19;
+  var R20 = React21;
   function useTypeahead() {
-    const buf = R19.useRef(""), timer = R19.useRef(0);
-    R19.useEffect(() => () => {
+    const buf = R20.useRef(""), timer = R20.useRef(0);
+    R20.useEffect(() => () => {
       clearTimeout(timer.current);
     }, []);
     return useConst(() => ({
@@ -4341,18 +4562,36 @@ var Gallium = (() => {
   function isRow(it) {
     return !!it && !("separator" in it) && !("group" in it);
   }
-  var Menu = R19.forwardRef(function Menu2(p, ref) {
+  var PANEL_OPEN = { display: "flex", flexDirection: "column" };
+  var LIST = { position: "relative", zIndex: 1, flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" };
+  function rowBox(el, sc) {
+    let top = 0, left = 0, n = el;
+    while (n && n !== sc) {
+      top += n.offsetTop;
+      left += n.offsetLeft;
+      const next = n.offsetParent;
+      if (!next || !sc.contains(next)) {
+        top -= sc.offsetTop;
+        left -= sc.offsetLeft;
+        break;
+      }
+      n = next;
+    }
+    return { top, left };
+  }
+  var Menu = R20.forwardRef(function Menu2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
     const ctrl = p.open !== void 0;
-    const st = R19.useState(!!p.defaultOpen);
+    const st = R20.useState(!!p.defaultOpen);
     const open = ctrl ? !!p.open : st[0];
-    const [active, setActive] = R19.useState(-1);
-    const baseId = useIdSafe("ga-menu");
-    const wrap = R19.useRef(null), trig = R19.useRef(null), host = R19.useRef(null), cvs = R19.useRef(null);
-    const rows = R19.useRef([]), picking = R19.useRef(0), pending = R19.useRef(null);
+    const [active, setActive] = R20.useState(-1);
+    const baseId = R20.useId();
+    const wrap = R20.useRef(null), trig = R20.useRef(null), host = R20.useRef(null), cvs = R20.useRef(null);
+    const list2 = R20.useRef(null);
+    const rows = R20.useRef([]), picking = R20.useRef(0), pending = R20.useRef(null);
     const ta = useTypeahead();
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 12,
         rip: [],
@@ -4363,17 +4602,21 @@ var Gallium = (() => {
         grow: new Spring(0, 300, 0.45),
         x0: 6,
         x1: 100,
+        v0: 0,
+        v1: 1e5,
         floorEl: () => host.current,
         aim: (i, snap) => {
-          const el = rows.current[i];
-          if (!el) {
+          const el = rows.current[i], sc = list2.current;
+          if (!el || !sc) {
             M2.grow.t = 0;
             M2.wake && M2.wake();
             return;
           }
-          const t = el.offsetTop, b = t + el.offsetHeight;
-          M2.x0 = el.offsetLeft;
-          M2.x1 = el.offsetLeft + el.offsetWidth;
+          const r = rowBox(el, sc), t = sc.offsetTop - sc.scrollTop + r.top, b = t + el.offsetHeight;
+          M2.v0 = sc.offsetTop;
+          M2.v1 = sc.offsetTop + (sc.clientHeight || 1e5);
+          M2.x0 = sc.offsetLeft + r.left;
+          M2.x1 = M2.x0 + el.offsetWidth;
           if (snap || M2.grow.x < 0.05) {
             M2.top.snap(t);
             M2.bot.snap(b);
@@ -4401,7 +4644,9 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           const gr = Math.max(0, M2.grow.x);
           if (gr < 0.02) return { prims: [] };
-          const t = Math.min(M2.top.x, M2.bot.x), b = Math.max(M2.top.x, M2.bot.x), cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
+          const t = Math.max(M2.v0, Math.min(M2.top.x, M2.bot.x)), b = Math.min(M2.v1, Math.max(M2.top.x, M2.bot.x));
+          if (b - t < 4) return { prims: [] };
+          const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
           const rest2 = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest2 / Math.max(hy, 1)));
           return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M2.alloy };
         }
@@ -4409,13 +4654,19 @@ var Gallium = (() => {
       return M2;
     });
     M.alloy = p.alloy || g.alloy;
-    const placed = usePlacement(open, trig, host, { side: p.side || "bottom", align: p.align === "end" ? "end" : "start", gap: 10 });
+    const placed = usePlacement(open, trig, host, { side: p.side || "bottom", align: p.align === "end" ? "end" : "start", gap: 10, fitHeight: true });
     useIsoLayoutEffect(() => {
       if (!open) {
         M.idx = -1;
         M.grow.snap(0);
         if (active !== -1) setActive(-1);
         return;
+      }
+      const sc = list2.current, el = rows.current[active];
+      if (sc && el) {
+        const top = rowBox(el, sc).top;
+        if (top < sc.scrollTop) sc.scrollTop = top;
+        else if (top + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = top + el.offsetHeight - sc.clientHeight;
       }
       if (M.idx !== active) {
         const first = M.idx < 0;
@@ -4428,7 +4679,7 @@ var Gallium = (() => {
       if (!ctrl) st[1](v);
       p.onOpenChange && p.onOpenChange(v);
     }
-    R19.useEffect(() => {
+    R20.useEffect(() => {
       if (!open) return;
       function onDoc(e) {
         if (!wrap.current || wrap.current.contains(e.target)) return;
@@ -4448,13 +4699,13 @@ var Gallium = (() => {
         document.removeEventListener("pointerdown", onDoc);
       };
     });
-    R19.useEffect(() => {
-      if (open && active >= 0 && rows.current[active]) rows.current[active].focus();
+    R20.useEffect(() => {
+      if (open && active >= 0 && rows.current[active]) rows.current[active].focus({ preventScroll: true });
     }, [open, active]);
-    R19.useEffect(() => () => {
+    R20.useEffect(() => () => {
       clearTimeout(picking.current);
     }, []);
-    R19.useEffect(() => {
+    R20.useEffect(() => {
       if (open || !picking.current) return;
       clearTimeout(picking.current);
       picking.current = 0;
@@ -4492,8 +4743,10 @@ var Gallium = (() => {
       if (!enabled(i) || picking.current) return;
       const it = items[i];
       const el = rows.current[i];
-      if (el) {
-        addRipple(M.rip, M.bleed + el.offsetLeft + el.offsetWidth / 2, M.bleed + el.offsetTop + el.offsetHeight / 2, 1.6);
+      const sc = list2.current;
+      if (el && sc) {
+        const r = rowBox(el, sc);
+        addRipple(M.rip, M.bleed + sc.offsetLeft + r.left + el.offsetWidth / 2, M.bleed + sc.offsetTop - sc.scrollTop + r.top + el.offsetHeight / 2, 1.6);
         M.wake && M.wake();
       }
       const checkable = it.type === "checkbox" || it.type === "radio";
@@ -4519,8 +4772,8 @@ var Gallium = (() => {
         if (!isRow(it)) return "";
         if (it.textValue != null) return it.textValue;
         if (typeof it.label === "string" || typeof it.label === "number") return String(it.label);
-        const el = rows.current[i], lab = el && el.querySelector(".ga-menu__label");
-        return lab && lab.textContent || "";
+        const el = rows.current[i], lab = el && (el.querySelector(".ga-menu__label") || el);
+        return lab && lab.textContent && lab.textContent.trim() || "";
       });
     }
     function onTrigKey(e) {
@@ -4569,39 +4822,37 @@ var Gallium = (() => {
     const own = p.trigger;
     const trigId = own && own.props && own.props.id || baseId + "-trigger";
     const aria = { id: trigId, "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": baseId };
-    const trigger = own ? R19.cloneElement(own, Object.assign({}, aria, { onClick: chain(onTrigClick, own.props.onClick), onKeyDown: chain(onTrigKey, own.props.onKeyDown) })) : h(Button, Object.assign({ variant: p.variant || "liquid", size: p.size || g.size, onClick: onTrigClick, onKeyDown: onTrigKey }, aria), p.label);
+    const trigger = own ? R20.cloneElement(own, Object.assign({}, aria, { onClick: chain(onTrigClick, own.props.onClick), onKeyDown: chain(onTrigKey, own.props.onKeyDown) })) : h(Button, Object.assign({ variant: p.variant || "liquid", size: p.size || g.size, onClick: onTrigClick, onKeyDown: onTrigKey }, aria), p.label);
     const named = p["aria-label"] || (typeof p.label === "string" ? p.label : void 0);
     const checks = items.some((it) => isRow(it) && (it.type === "checkbox" || it.type === "radio"));
     function row(it, i) {
       const role = it.type === "checkbox" ? "menuitemcheckbox" : it.type === "radio" ? "menuitemradio" : "menuitem";
       const checkable = role !== "menuitem";
-      return h(
-        "div",
-        {
-          key: i,
-          id: baseId + "-i" + i,
-          role,
-          tabIndex: -1,
-          "aria-disabled": it.disabled || void 0,
-          "aria-checked": checkable ? !!it.checked : void 0,
-          "data-state": checkable ? it.checked ? "checked" : "unchecked" : void 0,
-          "data-disabled": it.disabled ? "" : void 0,
-          ref: (el) => {
-            rows.current[i] = el;
-          },
-          className: cx("ga-menu__item", i === active && "is-active", it.tone === "rust" && "ga-menu__item--rust"),
-          onPointerMove: () => {
-            if (i !== active && enabled(i)) setActive(i);
-          },
-          onClick: () => {
-            pick(i);
-          }
+      return h("div", {
+        key: i,
+        id: baseId + "-i" + i,
+        role,
+        tabIndex: -1,
+        "aria-disabled": it.disabled || void 0,
+        "aria-checked": checkable ? !!it.checked : void 0,
+        "data-state": checkable ? it.checked ? "checked" : "unchecked" : void 0,
+        "data-disabled": it.disabled ? "" : void 0,
+        ref: (el) => {
+          rows.current[i] = el;
         },
-        checks ? h("span", { className: "ga-menu__check", "aria-hidden": true }, it.checked ? it.type === "radio" ? DOT : it.type === "checkbox" ? CHECK : null : null) : null,
-        it.icon ? h("span", { className: "ga-menu__icon", "aria-hidden": true }, it.icon) : null,
-        h("span", { className: "ga-menu__label" }, it.label),
-        it.hint ? h("span", { className: "ga-menu__hint" }, it.hint) : null
-      );
+        className: cx("ga-menu__item", i === active && "is-active", it.tone === "rust" && "ga-menu__item--rust"),
+        onPointerMove: () => {
+          if (i !== active && enabled(i)) setActive(i);
+        },
+        onClick: () => {
+          pick(i);
+        }
+      }, p.renderItem ? p.renderItem(it, { active: i === active, checked: !!it.checked }) : [
+        checks ? h("span", { key: "c", className: "ga-menu__check", "aria-hidden": true }, it.checked ? it.type === "radio" ? DOT : it.type === "checkbox" ? CHECK : null : null) : null,
+        it.icon ? h("span", { key: "i", className: "ga-menu__icon", "aria-hidden": true }, it.icon) : null,
+        h("span", { key: "l", className: "ga-menu__label" }, it.label),
+        it.hint ? h("span", { key: "h", className: "ga-menu__hint" }, it.hint) : null
+      ]);
     }
     const body = [];
     let grp = null;
@@ -4630,46 +4881,54 @@ var Gallium = (() => {
     });
     flush();
     const fork = useForkRef(wrap, ref);
-    const rest = omit(p, ["label", "trigger", "items", "variant", "size", "align", "side", "open", "defaultOpen", "onOpenChange", "alloy", "className", "aria-label"]);
+    const rest = omit(p, ["label", "trigger", "items", "variant", "size", "align", "side", "open", "defaultOpen", "onOpenChange", "alloy", "className", "aria-label", "renderItem"]);
     return h(
       "div",
       Object.assign(rest, { ref: fork, className: cx("ga-menu", p.className), "data-state": open ? "open" : "closed" }),
       h("span", { ref: trig, className: "ga-menu__trigger" }, trigger),
-      h("div", {
-        ref: host,
-        id: baseId,
-        role: "menu",
-        "aria-label": named,
-        "aria-labelledby": named ? void 0 : trigId,
-        hidden: !open,
-        "data-state": open ? "open" : "closed",
-        "data-side": placed.side,
-        className: cx("ga-menu__panel", !live && "ga-flat"),
-        onKeyDown: onMenuKey
-      }, metalCanvas(cvs), body)
+      h(
+        "div",
+        {
+          ref: host,
+          id: baseId,
+          role: "menu",
+          "aria-label": named,
+          "aria-labelledby": named ? void 0 : trigId,
+          hidden: !open,
+          "data-state": open ? "open" : "closed",
+          "data-side": placed.side,
+          style: open ? PANEL_OPEN : void 0,
+          className: cx("ga-menu__panel", !live && "ga-flat"),
+          onKeyDown: onMenuKey
+        },
+        metalCanvas(cvs),
+        h("div", { ref: list2, role: "none", className: "ga-menu__list", style: LIST, onScroll: () => {
+          if (M.idx >= 0) M.aim(M.idx, true);
+        } }, body)
+      )
     );
   });
 
   // src/components/Tooltip.ts
-  var React20 = __toESM(require_react(), 1);
-  var R20 = React20;
+  var React22 = __toESM(require_react(), 1);
+  var R21 = React22;
   var WARM_MS = 500;
   var warmth = { open: 0, closedAt: -Infinity, current: null };
   function warm() {
     return warmth.open > 0 || Date.now() - warmth.closedAt < WARM_MS;
   }
   var GAP = 14;
-  var Tooltip = R20.forwardRef(function Tooltip2(p, ref) {
-    const st = R20.useState(false);
+  var Tooltip = R21.forwardRef(function Tooltip2(p, ref) {
+    const st = R21.useState(false);
     const open = !p.disabled && (p.open != null ? !!p.open : st[0]);
     const pr = useLatest(p), openRef = useLatest(open);
-    const id = useIdSafe("ga-tip") + "-tip";
-    const wrap = R20.useRef(null), host = R20.useRef(null), cvs = R20.useRef(null);
-    const arrowEl = R20.useRef(null), timer = R20.useRef(0);
-    const byUser = R20.useRef(false), counted = R20.useRef(false), pressed = R20.useRef(false);
+    const id = R21.useId() + "-tip";
+    const wrap = R21.useRef(null), host = R21.useRef(null), cvs = R21.useRef(null);
+    const arrowEl = R21.useRef(null), timer = R21.useRef(0);
+    const byUser = R21.useRef(false), counted = R21.useRef(false), pressed = R21.useRef(false);
     const fork = useForkRef(wrap, ref);
     const placed = usePlacement(open, wrap, host, { side: p.side || "top", align: p.align || "center", gap: GAP, arrow: arrowEl });
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 16,
         seed: nextSeed() * 1.9 % 37,
@@ -4680,8 +4939,8 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           const e = Math.max(0, M2.spread.x), e1 = Math.min(e, 1), r0 = 5 * Math.min(1, e * 6);
           if (r0 < 0.3) return { prims: [] };
-          const s = M2.side, along = s === "top" || s === "bottom", len2 = along ? w : hh;
-          const lo = Math.min(len2 / 2, 16), a = M2.arrow == null ? len2 / 2 : Math.max(lo, Math.min(len2 - lo, M2.arrow));
+          const s = M2.side, along = s === "top" || s === "bottom", len3 = along ? w : hh;
+          const lo = Math.min(len3 / 2, 16), a = M2.arrow == null ? len3 / 2 : Math.max(lo, Math.min(len3 - lo, M2.arrow));
           const sx = along ? a : s === "left" ? w - r0 : r0, sy = along ? s === "top" ? hh - r0 : r0 : a;
           const cx0 = B + sx + (w / 2 - sx) * e1, cy0 = B + sy + (hh / 2 - sy) * e1;
           const hx = r0 + (w / 2 - r0) * e, hy = r0 + (hh / 2 - r0) * Math.min(e, 1.05);
@@ -4755,7 +5014,7 @@ var Gallium = (() => {
       M.arrow = placed.arrow == null ? null : placed.arrow;
       M.wake && M.wake();
     }, [placed.side, placed.arrow]);
-    R20.useEffect(() => () => {
+    R21.useEffect(() => () => {
       clearTimeout(timer.current);
       if (counted.current) {
         warmth.open--;
@@ -4763,7 +5022,7 @@ var Gallium = (() => {
       }
       if (warmth.current === me) warmth.current = null;
     }, []);
-    R20.useEffect(() => {
+    R21.useEffect(() => {
       if (!open) return;
       function onKey(e) {
         if (e.key === "Escape") request(false);
@@ -4773,12 +5032,12 @@ var Gallium = (() => {
         document.removeEventListener("keydown", onKey);
       };
     }, [open]);
-    R20.useEffect(() => {
+    R21.useEffect(() => {
       if (p.disabled) clearTimeout(timer.current);
     }, [p.disabled]);
-    const child = R20.Children.only(p.children);
+    const child = R21.Children.only(p.children);
     const own = child.props && child.props["aria-describedby"];
-    const anchor = p.disabled ? child : R20.cloneElement(child, { "aria-describedby": own ? own + " " + id : id });
+    const anchor = p.disabled ? child : R21.cloneElement(child, { "aria-describedby": own ? own + " " + id : id });
     const state = open ? "open" : "closed";
     const rest = omit(p, [
       "content",
@@ -4810,7 +5069,6 @@ var Gallium = (() => {
         onPointerLeave: chain((e) => {
           if (hoverPointer(e)) hideSoon();
         }, p.onPointerLeave),
-        // A press on the anchor hides the tip, and the focus that follows it does not reopen it (keyboard focus does).
         onPointerDown: chain((e) => {
           if (host.current && host.current.contains(e.target)) return;
           pressed.current = true;
@@ -4853,24 +5111,24 @@ var Gallium = (() => {
   });
 
   // src/components/Popover.ts
-  var React21 = __toESM(require_react(), 1);
-  var R21 = React21;
+  var React23 = __toESM(require_react(), 1);
+  var R22 = React23;
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
-  var Popover = R21.forwardRef(function Popover2(p, ref) {
+  var Popover = R22.forwardRef(function Popover2(p, ref) {
     const g = useGallium();
-    const st = R21.useState(!!p.defaultOpen);
+    const st = R22.useState(!!p.defaultOpen);
     const open = p.open !== void 0 ? !!p.open : st[0];
-    const [shown, setShown] = R21.useState(open);
+    const [shown, setShown] = R22.useState(open);
     const vis = open || shown;
     const pr = useLatest(p), openRef = useLatest(open), alloy = useLatest(p.alloy || g.alloy);
-    const baseId = useIdSafe("ga-pop"), panelId = p.id || baseId + "-panel", titleId = baseId + "-title";
-    const trig = R21.useRef(null), host = R21.useRef(null), cvs = R21.useRef(null);
-    const arrowEl = R21.useRef(null), wasOpen = R21.useRef(open);
+    const baseId = R22.useId(), panelId = p.id || baseId + "-panel", titleId = baseId + "-title";
+    const trig = R22.useRef(null), host = R22.useRef(null), cvs = R22.useRef(null);
+    const arrowEl = R22.useRef(null), wasOpen = R22.useRef(open);
     const child = p.trigger;
-    const trigFork = useForkRef(trig, child.ref);
+    const trigFork = useForkRef(trig, getElementRef(child));
     const fork = useForkRef(host, ref);
     const placed = usePlacement(vis, trig, host, { side: p.side || "bottom", align: p.align || "center", gap: p.gap == null ? 16 : p.gap, arrow: arrowEl });
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 30,
         seed: nextSeed() * 4.7 % 53,
@@ -4893,8 +5151,8 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           const gr = Math.max(0, M2.grow.x), g1 = Math.min(gr, 1);
           if (gr < 0.02) return { prims: [] };
-          const s = M2.side, along2 = s === "top" || s === "bottom", len2 = along2 ? w : hh;
-          const lo = Math.min(len2 / 2, 26), a = M2.arrow == null ? len2 / 2 : Math.max(lo, Math.min(len2 - lo, M2.arrow));
+          const s = M2.side, along2 = s === "top" || s === "bottom", len3 = along2 ? w : hh;
+          const lo = Math.min(len3 / 2, 26), a = M2.arrow == null ? len3 / 2 : Math.max(lo, Math.min(len3 - lo, M2.arrow));
           const nx = s === "left" ? 1 : s === "right" ? -1 : 0, ny = s === "top" ? 1 : s === "bottom" ? -1 : 0;
           const ex = B + (along2 ? a : s === "left" ? w : 0), ey = B + (along2 ? s === "top" ? hh : 0 : a);
           const run = 5 + 4 * g1, thick = 0.6 + 2.4 * g1;
@@ -4939,7 +5197,7 @@ var Gallium = (() => {
         M.wake && M.wake();
       }
     }, [open]);
-    R21.useEffect(() => {
+    R22.useEffect(() => {
       if (!open && shown && !animating(live)) {
         M.closing = false;
         M.grow.snap(0);
@@ -4951,7 +5209,7 @@ var Gallium = (() => {
       M.arrow = placed.arrow == null ? null : placed.arrow;
       M.wake && M.wake();
     }, [placed.side, placed.arrow]);
-    R21.useEffect(() => {
+    R22.useEffect(() => {
       const was = wasOpen.current;
       wasOpen.current = open;
       const el = host.current;
@@ -4964,7 +5222,7 @@ var Gallium = (() => {
       }
       el.focus({ preventScroll: true });
     }, [open]);
-    R21.useEffect(() => {
+    R22.useEffect(() => {
       if (!open) return;
       function onDown(e) {
         const t = e.target;
@@ -4990,7 +5248,7 @@ var Gallium = (() => {
     }
     const tp = child && child.props || {};
     const state = open ? "open" : "closed";
-    const trigger = R21.cloneElement(child, {
+    const trigger = R22.cloneElement(child, {
       ref: trigFork,
       "aria-haspopup": "dialog",
       "aria-expanded": open,
@@ -5022,7 +5280,7 @@ var Gallium = (() => {
       "onBlur"
     ]);
     return h(
-      R21.Fragment,
+      R22.Fragment,
       null,
       trigger,
       h(
@@ -5066,8 +5324,8 @@ var Gallium = (() => {
   });
 
   // src/components/Select.ts
-  var React22 = __toESM(require_react(), 1);
-  var R22 = React22;
+  var React24 = __toESM(require_react(), 1);
+  var R23 = React24;
   var CHEVRON = h(
     "svg",
     { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", "aria-hidden": true, focusable: "false" },
@@ -5078,23 +5336,23 @@ var Gallium = (() => {
     { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
     h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
   );
-  var Select = R22.forwardRef(function Select2(p, ref) {
+  var Select = R23.forwardRef(function Select2(p, ref) {
     const g = useGallium();
     const opts = normOpts(p.options);
     const ctrl = p.value !== void 0;
-    const st = R22.useState(p.defaultValue);
+    const st = R23.useState(p.defaultValue);
     const ctrlRef = useLatest(ctrl);
     const val = ctrl ? p.value : st[0];
     const sel = opts.findIndex((o) => o.value === val);
-    const [open, setOpenState] = R22.useState(false);
-    const [active, setActive] = R22.useState(-1);
-    const auto = useIdSafe("ga-sel");
+    const [open, setOpenState] = R23.useState(false);
+    const [active, setActive] = R23.useState(-1);
+    const auto = R23.useId();
     const id = auto + "-trigger", labelId = auto + "-label", listId = auto + "-list", noteId = auto + "-note";
     const note = p.error || p.hint, bad = !!(p.error || p.invalid);
-    const root = R22.useRef(null), btn = R22.useRef(null), host = R22.useRef(null);
-    const cvs = R22.useRef(null), list2 = R22.useRef(null), rows = R22.useRef([]);
+    const root = R23.useRef(null), btn = R23.useRef(null), host = R23.useRef(null);
+    const cvs = R23.useRef(null), list2 = R23.useRef(null), rows = R23.useRef([]);
     const ta = useTypeahead();
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 12,
         rip: [],
@@ -5174,7 +5432,7 @@ var Gallium = (() => {
         M.aim(active, first2);
       }
     });
-    R22.useEffect(() => {
+    R23.useEffect(() => {
       if (!open) return;
       function onDoc(e) {
         if (root.current && !root.current.contains(e.target)) setOpen(false);
@@ -5185,10 +5443,10 @@ var Gallium = (() => {
       };
     }, [open]);
     const live = useMetal(host, cvs, M, [M.alloy]);
-    R22.useEffect(() => {
+    R23.useEffect(() => {
       if (p.disabled && open) setOpen(false);
     }, [p.disabled]);
-    const nat = R22.useRef(null), dflt = useLatest(p.defaultValue), bump = R22.useState(0)[1];
+    const nat = R23.useRef(null), dflt = useLatest(p.defaultValue), bump = R23.useState(0)[1];
     useFormReset(nat, () => {
       if (!ctrlRef.current) st[1](dflt.current);
       bump((n) => n + 1);
@@ -5227,8 +5485,8 @@ var Gallium = (() => {
       return opts.map((o, i) => {
         if (o.textValue != null) return o.textValue;
         if (typeof o.label === "string" || typeof o.label === "number") return String(o.label);
-        const el = rows.current[i], lab = el && el.querySelector(".ga-select__label");
-        return lab && lab.textContent || o.value;
+        const el = rows.current[i], lab = el && (el.querySelector(".ga-select__label") || el);
+        return lab && lab.textContent && lab.textContent.trim() || o.value;
       });
     }
     function onKey(e) {
@@ -5311,7 +5569,9 @@ var Gallium = (() => {
       "form",
       "required",
       "invalid",
-      "className"
+      "className",
+      "aria-describedby",
+      "renderOption"
     ]);
     const native = p.name || p.required ? h("select", {
       ref: nat,
@@ -5344,7 +5604,6 @@ var Gallium = (() => {
         id: labelId,
         htmlFor: id,
         className: "ga-field__label",
-        // Like a native select's label: a click focuses the control without opening it.
         onClick: (e) => {
           e.preventDefault();
           if (!p.disabled && btn.current) btn.current.focus();
@@ -5366,11 +5625,12 @@ var Gallium = (() => {
             "aria-controls": listId,
             "aria-labelledby": labelId,
             "aria-activedescendant": open && active >= 0 ? auto + "-opt" + active : void 0,
-            "aria-describedby": note ? noteId : void 0,
+            "aria-describedby": cx(p["aria-describedby"], note && noteId) || void 0,
             "aria-invalid": bad || void 0,
             "aria-required": p.required || void 0,
             className: cx("ga-field__input", "ga-select__trigger"),
             onClick: () => {
+              btn.current && btn.current.focus();
               if (open) setOpen(false);
               else setOpen(true, ok(sel) ? sel : first());
             },
@@ -5392,7 +5652,6 @@ var Gallium = (() => {
           "data-state": open ? "open" : "closed",
           "data-side": placed.side,
           className: cx("ga-select__panel", !live && "ga-flat"),
-          // Keep focus on the button while the pointer works the panel.
           onMouseDown: (e) => {
             e.preventDefault();
           }
@@ -5431,9 +5690,11 @@ var Gallium = (() => {
                 if (ok(i)) choose(i);
               }
             },
-            h("span", { className: "ga-select__label" }, o.label),
-            o.hint ? h("span", { className: "ga-select__hint" }, o.hint) : null,
-            h("span", { className: "ga-select__check", "aria-hidden": true }, on ? CHECK2 : null)
+            p.renderOption ? p.renderOption(o, { selected: on, active: i === active }) : [
+              h("span", { key: "l", className: "ga-select__label" }, o.label),
+              o.hint ? h("span", { key: "h", className: "ga-select__hint" }, o.hint) : null,
+              h("span", { key: "c", className: "ga-select__check", "aria-hidden": true }, on ? CHECK2 : null)
+            ]
           );
         }))
       ),
@@ -5442,7 +5703,8 @@ var Gallium = (() => {
   });
 
   // src/components/Toaster.ts
-  var React23 = __toESM(require_react(), 1);
+  var React25 = __toESM(require_react(), 1);
+  var import_react_dom = __toESM(require_react_dom(), 1);
 
   // src/components/toastStore.ts
   var list = [];
@@ -5554,19 +5816,32 @@ var Gallium = (() => {
   });
 
   // src/components/Toaster.ts
-  var R23 = React23;
-  var Toaster = R23.forwardRef(function Toaster2(p, ref) {
+  var R24 = React25;
+  var Toaster = R24.forwardRef(function Toaster2(p, ref) {
     const g = useGallium();
-    const list2 = R23.useSyncExternalStore(subscribe, getToasts, getServerToasts);
+    const list2 = R24.useSyncExternalStore(subscribe, getToasts, getServerToasts);
     const max2 = Math.max(1, Math.floor(p.max == null ? 3 : p.max));
     const placement = p.placement || "bottom-end";
     useIsoLayoutEffect(() => {
       setMaxShown(max2);
     }, [max2]);
-    R23.useEffect(() => () => {
+    R24.useEffect(() => () => {
       setMaxShown(0);
     }, []);
-    const sec = R23.useRef(null), fork = useForkRef(sec, ref);
+    const sec = R24.useRef(null), fork = useForkRef(sec, ref);
+    const [modal, setModal] = R24.useState(null);
+    useIsoLayoutEffect(() => {
+      const sync = () => {
+        setModal(getActiveModal());
+      };
+      sync();
+      document.addEventListener(MODAL_OPEN, sync);
+      document.addEventListener(MODAL_CLOSE, sync);
+      return () => {
+        document.removeEventListener(MODAL_OPEN, sync);
+        document.removeEventListener(MODAL_CLOSE, sync);
+      };
+    }, []);
     useIsoLayoutEffect(() => {
       const el = sec.current;
       if (!el || typeof el.showPopover !== "function") return;
@@ -5587,15 +5862,15 @@ var Gallium = (() => {
         } catch (e) {
         }
       };
-    }, []);
+    }, [modal]);
     const shown = list2.slice(0, max2);
-    R23.useEffect(() => {
+    R24.useEffect(() => {
       getToasts().slice(max2).forEach((r) => {
         if (!r.open) remove2(r.id);
       });
     }, [list2, max2]);
     const rest = omit(p, ["placement", "max", "gap", "alloy", "className", "style"]);
-    return h(
+    const region = h(
       "section",
       Object.assign(rest, {
         ref: fork,
@@ -5630,29 +5905,30 @@ var Gallium = (() => {
         })
       )))
     );
+    return modal && modal.isConnected ? (0, import_react_dom.createPortal)(region, modal) : region;
   });
 
   // src/components/Tabs.ts
-  var React24 = __toESM(require_react(), 1);
-  var R24 = React24;
+  var React26 = __toESM(require_react(), 1);
+  var R25 = React26;
   var PAD = 14;
   var TH = 2.6;
   var LEAN = 14;
-  var Tabs = R24.forwardRef(function Tabs2(p, ref) {
+  var Tabs = R25.forwardRef(function Tabs2(p, ref) {
     const g = useGallium();
     const tabs = p.tabs || [];
     const manual = p.activation === "manual";
     const firstOn = tabs.findIndex((t) => !t.disabled);
     const ctrl = p.value !== void 0;
-    const st = R24.useState(p.defaultValue !== void 0 ? p.defaultValue : firstOn >= 0 ? tabs[firstOn].value : void 0);
+    const st = R25.useState(p.defaultValue !== void 0 ? p.defaultValue : firstOn >= 0 ? tabs[firstOn].value : void 0);
     const val = ctrl ? p.value : st[0];
     const sel = tabs.findIndex((t) => t.value === val);
     const stop = sel >= 0 && !tabs[sel].disabled ? sel : firstOn;
     const alloy = p.alloy || g.alloy;
-    const base = useIdSafe("ga-tabs");
-    const host = R24.useRef(null), cvs = R24.useRef(null), btns = R24.useRef([]);
+    const base = R25.useId();
+    const host = R25.useRef(null), cvs = R25.useRef(null), btns = R25.useRef([]);
     const pr = useLatest({ alloy });
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 16,
         rip: [],
@@ -5664,7 +5940,6 @@ var Gallium = (() => {
         on: false,
         L: new Spring(0, LEAD[0], LEAD[1]),
         Rr: new Spring(0, TRAIL[0], TRAIL[1]),
-        // The thread's end-cap centres under tab i, in the list's own pixels.
         span: (i) => {
           const b = btns.current[i];
           if (!b) return null;
@@ -5831,8 +6106,6 @@ var Gallium = (() => {
           }
         }, t.label);
       })),
-      // Every panel element exists, so each tab's aria-controls resolves; only the selected one is shown (and, unless
-      // keepMounted, only it renders its content).
       tabs.map((t, i) => {
         const on = i === sel;
         return h("div", {
@@ -5850,8 +6123,8 @@ var Gallium = (() => {
   });
 
   // src/components/ScrollArea.ts
-  var React25 = __toESM(require_react(), 1);
-  var R25 = React25;
+  var React27 = __toESM(require_react(), 1);
+  var R26 = React27;
   var MIN = 24;
   var PAD2 = 2;
   function dims(vp, bar, axis) {
@@ -5865,14 +6138,14 @@ var Gallium = (() => {
   function measure(vp, bar, axis, rtl, d = dims(vp, bar, axis)) {
     const { size: size3, total, track } = d;
     const max2 = Math.max(0, total - size3), raw = axis === "y" ? vp.scrollTop : vp.scrollLeft;
-    const len2 = max2 > 0 && total > 0 ? Math.min(track, Math.max(MIN, track * size3 / total)) : track;
+    const len3 = max2 > 0 && total > 0 ? Math.min(track, Math.max(MIN, track * size3 / total)) : track;
     const f = max2 > 0 ? Math.min(1, Math.max(0, Math.abs(raw) / max2)) : 0;
-    return { track, len: len2, start: PAD2 + (rtl ? 1 - f : f) * (track - len2), max: max2, raw, size: size3 };
+    return { track, len: len3, start: PAD2 + (rtl ? 1 - f : f) * (track - len3), max: max2, raw, size: size3 };
   }
   function Bar(p) {
-    const host = R25.useRef(null), cvs = R25.useRef(null), thumb = R25.useRef(null);
+    const host = R26.useRef(null), cvs = R26.useRef(null), thumb = R26.useRef(null);
     const pr = useLatest(p), y = p.axis === "y";
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 10,
         rip: [],
@@ -5984,8 +6257,8 @@ var Gallium = (() => {
       M.O.t = p.shown ? 1 : 0;
       M.heat();
     }, [p.shown]);
-    const drag = R25.useRef(null);
-    R25.useEffect(() => () => {
+    const drag = R26.useRef(null);
+    R26.useEffect(() => () => {
       if (drag.current) pr.current.onDrag(false);
     }, []);
     const at = (e) => localPoint(host.current, e)[y ? 1 : 0];
@@ -6054,17 +6327,17 @@ var Gallium = (() => {
       }
     }, metalCanvas(cvs), h("div", { ref: thumb, className: "ga-scroll__thumb" }));
   }
-  var ScrollArea = R25.forwardRef(function ScrollArea2(p, ref) {
+  var ScrollArea = R26.forwardRef(function ScrollArea2(p, ref) {
     const g = useGallium();
     const type = p.type || "hover", bars = p.scrollbars || "vertical", delay = p.hideDelay == null ? 600 : Math.max(0, p.hideDelay);
     const alloy = p.alloy || g.alloy;
-    const vp = R25.useRef(null), forkVp = useForkRef(vp, p.viewportRef);
-    const [over, setOver] = R25.useState({ x: false, y: false });
-    const [hover, setHover] = R25.useState(false);
-    const [moving, setMoving] = R25.useState(false);
-    const [dragging, setDragging] = R25.useState(false);
-    const [focus, setFocus] = R25.useState(false);
-    const moveT = R25.useRef(0), hoverT = R25.useRef(0);
+    const vp = R26.useRef(null), forkVp = useForkRef(vp, p.viewportRef);
+    const [over, setOver] = R26.useState({ x: false, y: false });
+    const [hover, setHover] = R26.useState(false);
+    const [moving, setMoving] = R26.useState(false);
+    const [dragging, setDragging] = R26.useState(false);
+    const [focus, setFocus] = R26.useState(false);
+    const moveT = R26.useRef(0), hoverT = R26.useRef(0);
     useIsoLayoutEffect(() => {
       const el = vp.current;
       if (!el) return;
@@ -6081,7 +6354,7 @@ var Gallium = (() => {
         ro.disconnect();
       };
     }, []);
-    R25.useEffect(() => () => {
+    R26.useEffect(() => () => {
       clearTimeout(moveT.current);
       clearTimeout(hoverT.current);
     }, []);
@@ -6139,8 +6412,6 @@ var Gallium = (() => {
       h("div", {
         ref: forkVp,
         className: cx("ga-scroll__viewport", "ga-scroll__viewport--" + bars),
-        // A scrolling area takes focus so keys can scroll it (axe: scrollable-region-focusable).
-        // The name, the description and any role go on the viewport, the element that takes focus.
         tabIndex: scrolls ? 0 : void 0,
         role: p.role || (named ? "region" : void 0),
         "aria-label": label,
@@ -6150,7 +6421,6 @@ var Gallium = (() => {
         onFocus: () => {
           setFocus(true);
         },
-        // Focus moving between the viewport and something inside it is still focus inside.
         onBlur: (e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
         }
@@ -6161,10 +6431,10 @@ var Gallium = (() => {
   });
 
   // src/components/ToggleGroup.ts
-  var React26 = __toESM(require_react(), 1);
-  var R26 = React26;
+  var React28 = __toESM(require_react(), 1);
+  var R27 = React28;
   var MAX_METAL = 8;
-  var ToggleGroup = R26.forwardRef(function ToggleGroup2(p, ref) {
+  var ToggleGroup = R27.forwardRef(function ToggleGroup2(p, ref) {
     const g = useGallium();
     const opts = normOpts(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
     const single = p.type === "single";
@@ -6176,24 +6446,24 @@ var Gallium = (() => {
       return single ? out.slice(0, 1) : out;
     };
     const ctrl = p.value !== void 0;
-    const st = R26.useState(() => clean(p.defaultValue));
+    const st = R27.useState(() => clean(p.defaultValue));
     const vals = clean(ctrl ? p.value : st[0]);
     const pressed = opts.map((o) => vals.indexOf(o.value) >= 0);
     let count = 0;
     const metal = pressed.map((on) => on && count++ < MAX_METAL);
-    const [focusIdx, setFocusIdx] = R26.useState(-1);
+    const [focusIdx, setFocusIdx] = R27.useState(-1);
     const firstOn = opts.findIndex((o) => !o.disabled);
     const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
     const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
     const alloy = p.alloy || g.alloy;
-    const host = R26.useRef(null), cvs = R26.useRef(null), btns = R26.useRef([]);
+    const host = R27.useRef(null), cvs = R27.useRef(null), btns = R27.useRef([]);
     const pr = useLatest({ alloy, disabled: !!p.disabled });
-    const dflt = useLatest(p.defaultValue), bump = R26.useState(0)[1];
+    const dflt = useLatest(p.defaultValue), bump = R27.useState(0)[1];
     useFormReset(host, () => {
       if (!ctrl) st[1](clean(dflt.current));
       bump((n) => n + 1);
     }, [p.form, p.name], p.form);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 20,
         rip: [],
@@ -6201,7 +6471,6 @@ var Gallium = (() => {
         init: false,
         key: "",
         order: [],
-        // No prototype: an option value such as "__proto__" or "constructor" is an ordinary key here.
         g: /* @__PURE__ */ Object.create(null),
         rects: /* @__PURE__ */ Object.create(null),
         metal: /* @__PURE__ */ Object.create(null),
@@ -6314,7 +6583,6 @@ var Gallium = (() => {
         className: cx("ga-tgroup", size3 === "sm" && "ga-tgroup--sm", !live && "ga-flat", p.className)
       }),
       metalCanvas(cvs),
-      // A button never submits a value: one hidden input per pressed value carries it, all under the same name.
       p.name ? vals.map((v) => h("input", { key: "v:" + v, type: "hidden", name: p.name, form: p.form, value: v, disabled: p.disabled })) : null,
       opts.map((o, i) => h("button", {
         key: String(o.value),
@@ -6346,11 +6614,11 @@ var Gallium = (() => {
   });
 
   // src/components/Accordion.ts
-  var React27 = __toESM(require_react(), 1);
-  var R27 = React27;
+  var React29 = __toESM(require_react(), 1);
+  var R28 = React29;
   function Bead(p) {
-    const host = R27.useRef(null), cvs = R27.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R28.useRef(null), cvs = R28.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const M2 = {
         bleed: 14,
         open: p.open,
@@ -6401,7 +6669,7 @@ var Gallium = (() => {
     const live = useMetal(host, cvs, M, [p.disabled, p.alloy]);
     return h("span", { ref: host, className: cx("ga-acc__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
-  var Accordion = R27.forwardRef(function Accordion2(p, ref) {
+  var Accordion = R28.forwardRef(function Accordion2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
     const multi = p.type === "multiple";
@@ -6414,12 +6682,12 @@ var Gallium = (() => {
       return multi ? out : out.slice(0, 1);
     };
     const ctrl = p.value !== void 0;
-    const st = R27.useState(() => clean(p.defaultValue));
+    const st = R28.useState(() => clean(p.defaultValue));
     const open = clean(ctrl ? p.value : st[0]);
     const level = p.headingLevel && p.headingLevel >= 2 && p.headingLevel <= 6 ? p.headingLevel : 3;
     const alloy = p.alloy || g.alloy;
-    const base = useIdSafe("ga-acc");
-    const btns = R27.useRef([]), apis = R27.useRef({});
+    const base = R28.useId();
+    const btns = R28.useRef([]), apis = R28.useRef({});
     function toggle(i) {
       const it = items[i];
       if (!it || it.disabled) return;
@@ -6503,18 +6771,18 @@ var Gallium = (() => {
   });
 
   // src/components/Drawer.ts
-  var React28 = __toESM(require_react(), 1);
-  var R28 = React28;
+  var React30 = __toESM(require_react(), 1);
+  var R29 = React30;
   var SLIDE_MS = 260;
   var POUR_DELAY_MS = 180;
-  var Drawer = R28.forwardRef(function Drawer2(p, ref) {
+  var Drawer = R29.forwardRef(function Drawer2(p, ref) {
     const g = useGallium();
     const side = p.side || "end", across = side === "start" || side === "end";
     const shell = useModalShell(p, ref, true);
-    const host = R28.useRef(null), cvs = R28.useRef(null), panel = R28.useRef(null);
+    const host = R29.useRef(null), cvs = R29.useRef(null), panel = R29.useRef(null);
     const pr = useLatest(p), fin = useLatest(shell.finish), openRef = useLatest(shell.open);
-    const [entered, setEntered] = R28.useState(false);
-    const timers = R28.useRef([]);
+    const [entered, setEntered] = R29.useState(false);
+    const timers = R29.useRef([]);
     function later(fn, ms) {
       timers.current.push(setTimeout(fn, ms));
     }
@@ -6530,7 +6798,7 @@ var Gallium = (() => {
       }, RM ? 0 : SLIDE_MS);
     }
     const slideRef = useLatest(slideOut);
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 26,
         rip: [],
@@ -6554,8 +6822,8 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           const e = Math.max(0, M2.a.x, M2.b.x);
           if (e < 0.01) return { prims: [] };
-          const len2 = M2.across ? hh : w, thick = M2.across ? w : hh, r = thick / 2 * Math.min(1, e * 5), half = Math.max(0, len2 / 2 - thick / 2);
-          const c = B + len2 / 2, o = B + thick / 2, p0 = c - half * Math.max(0, M2.a.x), p1 = c + half * Math.max(0, M2.b.x);
+          const len3 = M2.across ? hh : w, thick = M2.across ? w : hh, r = thick / 2 * Math.min(1, e * 5), half = Math.max(0, len3 / 2 - thick / 2);
+          const c = B + len3 / 2, o = B + thick / 2, p0 = c - half * Math.max(0, M2.a.x), p1 = c + half * Math.max(0, M2.b.x);
           const prim = M2.across ? [1, o, p0, o, p1, r, 0.95, r, 0, 0.03, 0, 0] : [1, p0, o, p1, o, r, 0.95, r, 0, 0.03, 0, 0];
           return {
             prims: [prim],
@@ -6584,16 +6852,17 @@ var Gallium = (() => {
       M.a.t = M.b.t = 1;
       M.wake && M.wake();
     }
-    R28.useEffect(() => {
+    R29.useEffect(() => {
       clearTimers();
       if (shell.open) {
         M.closing = false;
         const d = shell.ref.current;
         if (d) void d.offsetWidth;
         setEntered(true);
-        if (animating(liveRef.current)) later(pour, RM ? 0 : POUR_DELAY_MS);
+        const canAnimate = liveRef.current && init();
+        if (canAnimate) later(pour, RM ? 0 : POUR_DELAY_MS);
       } else if (shell.mounted) {
-        if (animating(liveRef.current) && Math.max(M.a.x, M.b.x, M.a.t, M.b.t) > 1e-3) {
+        if (liveRef.current && init() && Math.max(M.a.x, M.b.x, M.a.t, M.b.t) > 1e-3) {
           M.closing = true;
           M.a.t = M.b.t = 0;
           M.wake && M.wake();
@@ -6606,7 +6875,7 @@ var Gallium = (() => {
         }
       }
     }, [shell.open]);
-    R28.useEffect(() => {
+    R29.useEffect(() => {
       if (!shell.open && M.closing && !animating(live)) {
         M.closing = false;
         M.a.snap(0);
@@ -6614,7 +6883,7 @@ var Gallium = (() => {
         slideOut();
       }
     }, [live]);
-    R28.useEffect(() => () => {
+    R29.useEffect(() => () => {
       clearTimers();
     }, []);
     const ids = shell.ids;
@@ -6650,7 +6919,6 @@ var Gallium = (() => {
           kids ? h("div", {
             id: ids.content,
             className: "ga-drawer__content",
-            // A hairline under the head once the content scrolls under it. Set on the element, so scrolling never re-renders.
             onScroll: (e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)
           }, shell.slot(p.children)) : null,
           p.actions ? h("div", { className: "ga-drawer__actions" }, shell.slot(p.actions)) : null
@@ -6661,13 +6929,13 @@ var Gallium = (() => {
   });
 
   // src/components/Alert.ts
-  var React29 = __toESM(require_react(), 1);
-  var R29 = React29;
+  var React31 = __toESM(require_react(), 1);
+  var R30 = React31;
   var URGENT = { error: true, warning: true };
-  var Alert = R29.forwardRef(function Alert2(p, ref) {
+  var Alert = R30.forwardRef(function Alert2(p, ref) {
     const g = useGallium();
-    const host = R29.useRef(null), cvs = R29.useRef(null);
-    const M = useConst(() => ({
+    const host = R30.useRef(null), cvs = R30.useRef(null);
+    const M = useModel(() => ({
       bleed: 8,
       seed: nextSeed() * 3.1 % 61,
       floorEl: () => host.current && host.current.parentElement,
@@ -6708,11 +6976,11 @@ var Gallium = (() => {
   });
 
   // src/components/Card.ts
-  var React30 = __toESM(require_react(), 1);
-  var R30 = React30;
+  var React32 = __toESM(require_react(), 1);
+  var R31 = React32;
   function Accent(p) {
-    const host = R30.useRef(null), cvs = R30.useRef(null), pr = useLatest(p);
-    const M = useConst(() => ({
+    const host = R31.useRef(null), cvs = R31.useRef(null), pr = useLatest(p);
+    const M = useModel(() => ({
       bleed: 12,
       seed: nextSeed() * 8.3 % 59,
       floorEl: () => host.current && host.current.parentElement,
@@ -6732,13 +7000,13 @@ var Gallium = (() => {
     const live = useMetal(host, cvs, M, [p.alloy], true);
     return h("span", { ref: host, className: cx("ga-card__accent", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
-  var Card = R30.forwardRef(function Card2(p, ref) {
+  var Card = R31.forwardRef(function Card2(p, ref) {
     const g = useGallium();
     const titled = p.title != null && p.title !== false;
     const Root = p.as || (titled ? "section" : "div");
     const level = p.headingLevel || 3;
     const link = !!p.href && titled;
-    const interactive = !!(p.interactive || link);
+    const interactive2 = !!(p.interactive || link);
     const rest = omit(p, ["title", "headingLevel", "description", "media", "actions", "children", "as", "href", "interactive", "accent", "alloy", "className"]);
     const title = titled ? h(
       "h" + level,
@@ -6749,7 +7017,7 @@ var Gallium = (() => {
       Root,
       Object.assign(rest, {
         ref,
-        className: cx("ga-card", interactive && "ga-card--interactive", link && "ga-card--link", p.media && "ga-card--media", p.className)
+        className: cx("ga-card", interactive2 && "ga-card--interactive", link && "ga-card--link", p.media && "ga-card--media", p.className)
       }),
       p.accent ? h(Accent, { alloy: p.alloy || g.alloy }) : null,
       p.media ? h("div", { className: "ga-card__media" }, p.media) : null,
@@ -6765,15 +7033,15 @@ var Gallium = (() => {
   });
 
   // src/components/Textarea.ts
-  var React31 = __toESM(require_react(), 1);
-  var R31 = React31;
+  var React33 = __toESM(require_react(), 1);
+  var R32 = React33;
   function lengthOf(v) {
     return v == null ? 0 : Array.isArray(v) ? v.join(",").length : String(v).length;
   }
   function fit(el, maxRows) {
     const cs = getComputedStyle(el);
     const line = parseFloat(cs.lineHeight) || 22;
-    const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const pad2 = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
     const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
     const prev = el.style.height;
     el.style.height = "auto";
@@ -6782,25 +7050,25 @@ var Gallium = (() => {
       el.style.height = prev;
       return;
     }
-    const cap = line * maxRows + pad + border;
+    const cap = line * maxRows + pad2 + border;
     const want = content + border;
     el.style.height = Math.min(want, cap) + "px";
     el.style.overflowY = want > cap ? "auto" : "hidden";
   }
-  var Textarea = R31.forwardRef(function Textarea2(p, ref) {
+  var Textarea = R32.forwardRef(function Textarea2(p, ref) {
     const g = useGallium();
-    const auto = useIdSafe("ga-ta");
+    const auto = R32.useId();
     const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
-    const ta = R31.useRef(null), fork = useForkRef(ta, ref);
+    const ta = R32.useRef(null), fork = useForkRef(ta, ref);
     const ctrl = p.value !== void 0;
-    const [typed, setTyped] = R31.useState(() => lengthOf(p.defaultValue));
+    const [typed, setTyped] = R32.useState(() => lengthOf(p.defaultValue));
     const count = ctrl ? lengthOf(p.value) : typed;
     const maxRows = p.maxRows || 8;
     const limit = p.maxLength != null && p.maxLength > 0 ? p.maxLength : 0;
     const left = limit ? limit - count : 0;
     const near = !!limit && left <= Math.max(10, Math.round(limit * 0.1));
-    const wasAuto = R31.useRef(!!p.autoResize);
-    const [resets, setResets] = R31.useState(0);
+    const wasAuto = R32.useRef(!!p.autoResize);
+    const [resets, setResets] = R32.useState(0);
     useIsoLayoutEffect(() => {
       const el = ta.current;
       if (!el) return;
@@ -6844,18 +7112,17 @@ var Gallium = (() => {
         note ? h("p", { id: id + "-note", className: "ga-field__note" }, note) : null,
         p.showCount ? h("span", { id: countId, className: cx("ga-field__count", near && "is-near", limit && left <= 0 && "is-full") }, limit ? count + "/" + limit : String(count)) : null
       ) : null,
-      // Announced only near the limit, so every keystroke is not read out.
       p.showCount && limit ? h("span", { className: "ga-vh", "aria-live": "polite" }, near ? remaining(Math.max(0, left)) : "") : null
     );
   });
 
   // src/components/Field.ts
-  var React32 = __toESM(require_react(), 1);
-  var R32 = React32;
-  var Field = R32.forwardRef(function Field2(p, ref) {
-    const child = R32.Children.only(p.children);
+  var React34 = __toESM(require_react(), 1);
+  var R33 = React34;
+  var Field = R33.forwardRef(function Field2(p, ref) {
+    const child = R33.Children.only(p.children);
     const cp = child.props || {};
-    const auto = useIdSafe("ga-fd");
+    const auto = R33.useId();
     const id = p.id || cp.id || auto, labelId = id + "-label", noteId = id + "-note";
     const note = p.error || p.hint, bad = !!(p.error || p.invalid);
     const native = typeof child.type === "string";
@@ -6867,7 +7134,7 @@ var Gallium = (() => {
     if (!cp["aria-label"] && !cp["aria-labelledby"]) {
       const own = !native && cp.children != null && cp.children !== false;
       if (!own) extra["aria-labelledby"] = labelId;
-      else if (!child.type.ownLabel) extra["aria-labelledby"] = labelId + " " + id;
+      else if (typeof child.type !== "object" || child.type === null || !ownLabelTypes.has(child.type)) extra["aria-labelledby"] = labelId + " " + id;
     }
     if (p.required) extra.required = true;
     if (bad && !native) extra.invalid = true;
@@ -6880,14 +7147,14 @@ var Gallium = (() => {
         "data-invalid": bad ? "" : void 0
       }),
       h("label", { id: labelId, htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
-      R32.cloneElement(child, extra),
+      R33.cloneElement(child, extra),
       note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
     );
   });
 
   // src/components/NumberInput.ts
-  var React33 = __toESM(require_react(), 1);
-  var R33 = React33;
+  var React35 = __toESM(require_react(), 1);
+  var R34 = React35;
   var cache = {};
   function syntax(locale) {
     const key = locale || "";
@@ -6906,21 +7173,44 @@ var Gallium = (() => {
     }
     return cache[key] = { group, decimal, digits };
   }
+  var SPACE = /\s/;
   function parseNumber(text, locale, format) {
     const s = syntax(locale);
-    let out = "", neg = false;
-    for (const ch of text.trim()) {
-      if (s.digits[ch] !== void 0) out += s.digits[ch];
-      else if (ch >= "0" && ch <= "9") out += ch;
-      else if (ch === s.decimal) {
-        if (out.indexOf(".") < 0) out += ".";
-      } else if (ch === "." && s.group !== ".") {
-        if (out.indexOf(".") < 0) out += ".";
-      } else if ((ch === "-" || ch === "\u2212") && !out) neg = true;
-      else if (ch === "(" && !out) neg = true;
+    const chars = [];
+    for (const ch of text.trim()) chars.push(s.digits[ch] !== void 0 ? s.digits[ch] : ch);
+    const digit = (ch) => ch >= "0" && ch <= "9";
+    const point = (ch) => ch === s.decimal || ch === "." && s.group !== ".";
+    const group = (ch) => ch === s.group || SPACE.test(ch);
+    let a = -1, b = -1;
+    for (let i = 0; i < chars.length; i++) if (digit(chars[i])) {
+      if (a < 0) a = i;
+      b = i;
     }
-    if (!out || out === ".") return NaN;
+    if (a < 0) return NaN;
+    if (a > 0 && point(chars[a - 1])) a--;
+    if (b + 1 < chars.length && point(chars[b + 1])) b++;
+    let out = "", dot = false;
+    for (let i = a; i <= b; i++) {
+      const ch = chars[i];
+      if (digit(ch)) out += ch;
+      else if (point(ch)) {
+        if (dot) return NaN;
+        dot = true;
+        out += ".";
+      } else if (group(ch)) {
+        if (dot || !out) return NaN;
+      } else return NaN;
+    }
+    if (a > 0 && point(chars[a - 1]) || b + 1 < chars.length && point(chars[b + 1])) return NaN;
+    let neg = 0;
+    for (let i = 0; i < chars.length; i++) {
+      if (i >= a && i <= b) continue;
+      const ch = chars[i];
+      if (ch === "-" || ch === "\u2212" || i < a && ch === "(") neg++;
+    }
+    if (neg > 1) return NaN;
     let n = parseFloat(out) * (neg ? -1 : 1);
+    if (!isFinite(n)) return NaN;
     if (format && format.style === "percent") n = n / 100;
     return n;
   }
@@ -6931,16 +7221,18 @@ var Gallium = (() => {
     const d = s.indexOf(".");
     return d < 0 ? 0 : s.length - d - 1;
   }
-  var NumberInput = R33.forwardRef(function NumberInput2(p, ref) {
+  var NumberInput = R34.forwardRef(function NumberInput2(p, ref) {
     const g = useGallium();
-    const auto = useIdSafe("ga-num");
-    const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+    const auto = R34.useId();
+    const id = p.id || auto, note = p.error || p.hint;
     const ctrl = p.value !== void 0;
-    const st = R33.useState(p.defaultValue == null ? null : p.defaultValue);
+    const st = R34.useState(p.defaultValue == null ? null : p.defaultValue);
     const value = ctrl ? p.value == null ? null : p.value : st[0];
-    const [draft, setDraft] = R33.useState(null);
-    const inp = R33.useRef(null), fork = useForkRef(inp, ref);
-    const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R33.useState(0)[1];
+    const [draft, setDraft] = R34.useState(null);
+    const malformed = draft !== null && draft.trim() !== "" && isNaN(parseNumber(draft, p.locale, p.format));
+    const bad = !!(p.error || p.invalid || malformed);
+    const inp = R34.useRef(null), fork = useForkRef(inp, ref);
+    const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R34.useState(0)[1];
     useFormReset(inp, () => {
       if (!ctrl) st[1](dflt.current);
       setDraft(null);
@@ -6948,14 +7240,14 @@ var Gallium = (() => {
     }, [p.form, p.name]);
     const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
     const min2 = p.min, max2 = p.max, locked = !!(p.disabled || p.readOnly);
-    const nf = R33.useMemo(() => {
+    const nf = R34.useMemo(() => {
       try {
         return new Intl.NumberFormat(p.locale, p.format);
       } catch (e) {
         return new Intl.NumberFormat();
       }
     }, [p.locale, p.format && JSON.stringify(p.format)]);
-    const fmt = (v) => v == null ? "" : nf.format(v);
+    const fmt2 = (v) => v == null ? "" : nf.format(v);
     const places = Math.max(decimals(step), decimals(min2 == null ? 0 : min2));
     function clamp2(v) {
       if (min2 != null && v < min2) v = min2;
@@ -7009,7 +7301,7 @@ var Gallium = (() => {
           to = max2;
           break;
         case "Enter":
-          if (draft !== null) commit(settle(draft));
+          if (draft !== null && !malformed) commit(settle(draft));
           return;
         default:
           return;
@@ -7021,8 +7313,13 @@ var Gallium = (() => {
       stepBy(d);
       if (inp.current && document.activeElement !== inp.current) inp.current.focus();
     }
-    const shown = draft !== null ? draft : fmt(value);
-    const raw = current();
+    const shown = draft !== null ? draft : fmt2(value);
+    const raw = malformed ? null : current();
+    const invalidMsg = p.invalidMessage || "Enter a valid number";
+    useIsoLayoutEffect(() => {
+      const el = inp.current;
+      if (el && el.setCustomValidity) el.setCustomValidity(malformed ? invalidMsg : "");
+    }, [malformed, invalidMsg]);
     const atMin = value != null && min2 != null && value <= min2, atMax = value != null && max2 != null && value >= max2;
     const rest = omit(p, [
       "label",
@@ -7045,6 +7342,7 @@ var Gallium = (() => {
       "form",
       "incrementLabel",
       "decrementLabel",
+      "invalidMessage",
       "onKeyDown",
       "onBlur"
     ]);
@@ -7056,7 +7354,6 @@ var Gallium = (() => {
       "aria-controls": id,
       disabled: locked || off,
       className: cx("ga-number__step", cls),
-      // Keep focus where it is (in the input, or wherever it was) while the pointer presses.
       onMouseDown: (e) => {
         e.preventDefault();
       },
@@ -7078,7 +7375,7 @@ var Gallium = (() => {
       "aria-valuenow": value == null ? void 0 : value,
       "aria-valuemin": min2,
       "aria-valuemax": max2,
-      "aria-valuetext": value == null ? void 0 : fmt(value),
+      "aria-valuetext": value == null ? void 0 : fmt2(value),
       "aria-invalid": bad || void 0,
       "aria-describedby": cx(own, note && id + "-note") || void 0,
       onChange: (e) => {
@@ -7111,12 +7408,12 @@ var Gallium = (() => {
   });
 
   // src/components/Skeleton.ts
-  var React34 = __toESM(require_react(), 1);
-  var R34 = React34;
+  var React36 = __toESM(require_react(), 1);
+  var R35 = React36;
   function len(v) {
     return v == null ? void 0 : typeof v === "number" ? v + "px" : v;
   }
-  var Skeleton = R34.forwardRef(function Skeleton2(p, ref) {
+  var Skeleton = R35.forwardRef(function Skeleton2(p, ref) {
     const variant = p.variant || "text", animate = p.animate !== false;
     const lines = variant === "text" ? Math.max(1, Math.floor(p.lines || 1)) : 0;
     const w = len(p.width), hh = len(p.height);
@@ -7140,8 +7437,8 @@ var Gallium = (() => {
   });
 
   // src/components/Avatar.ts
-  var React35 = __toESM(require_react(), 1);
-  var R35 = React35;
+  var React37 = __toESM(require_react(), 1);
+  var R36 = React37;
   var SIZES = { sm: 28, md: 40, lg: 56 };
   function initials(name) {
     const words = (name || "").trim().split(/\s+/).filter(Boolean);
@@ -7150,8 +7447,8 @@ var Gallium = (() => {
     return (first + last).toLocaleUpperCase();
   }
   function StatusBead(p) {
-    const host = R35.useRef(null), cvs = R35.useRef(null);
-    const M = useConst(() => {
+    const host = R36.useRef(null), cvs = R36.useRef(null);
+    const M = useModel(() => {
       const M2 = {
         bleed: 8,
         seed: nextSeed() * 3.9 % 53,
@@ -7175,12 +7472,12 @@ var Gallium = (() => {
       h("span", { className: "ga-avatar__sr" }, p.label)
     );
   }
-  var Avatar = R35.forwardRef(function Avatar2(p, ref) {
+  var Avatar = R36.forwardRef(function Avatar2(p, ref) {
     const g = useGallium();
-    const [failedSrc, setFailedSrc] = R35.useState(null);
+    const [failedSrc, setFailedSrc] = R36.useState(null);
     const failed = !!p.src && failedSrc === p.src;
-    const img = R35.useRef(null);
-    R35.useEffect(() => {
+    const img = R36.useRef(null);
+    R36.useEffect(() => {
       const el = img.current;
       if (el && p.src && el.complete && el.naturalWidth === 0) setFailedSrc(p.src);
     }, [p.src]);
@@ -7217,13 +7514,13 @@ var Gallium = (() => {
   });
 
   // src/components/Breadcrumbs.ts
-  var React36 = __toESM(require_react(), 1);
-  var R36 = React36;
-  var Breadcrumbs = R36.forwardRef(function Breadcrumbs2(p, ref) {
+  var React38 = __toESM(require_react(), 1);
+  var R37 = React38;
+  var Breadcrumbs = R37.forwardRef(function Breadcrumbs2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
-    const [expanded, setExpanded] = R36.useState(false);
-    const links = R36.useRef([]), focusTo = R36.useRef(-1);
+    const [expanded, setExpanded] = R37.useState(false);
+    const links = R37.useRef([]), focusTo = R37.useRef(-1);
     const max2 = p.maxItems == null ? Infinity : Math.max(2, Math.floor(p.maxItems));
     const collapse = !expanded && items.length > max2;
     const tail = collapse ? max2 - 1 : 0;
@@ -7280,25 +7577,25 @@ var Gallium = (() => {
   });
 
   // src/components/NavList.ts
-  var React37 = __toESM(require_react(), 1);
-  var R37 = React37;
+  var React39 = __toESM(require_react(), 1);
+  var R38 = React39;
   var TH2 = 2.6;
   var INSET = 5;
   var PAD_COL = 10;
   var PAD_ROW = 14;
   var LEAN2 = 10;
   var itemKey = (it) => it.value != null ? it.value : it.href;
-  var NavList = R37.forwardRef(function NavList2(p, ref) {
+  var NavList = R38.forwardRef(function NavList2(p, ref) {
     const g = useGallium();
     const items = p.items || [];
     const sel = p.value == null ? -1 : items.findIndex((it) => itemKey(it) === p.value);
     const alloy = p.alloy || g.alloy;
     const vertical = p.orientation !== "horizontal";
     const stacked = !vertical && p.layout === "stacked";
-    const host = R37.useRef(null), cvs = R37.useRef(null), lis = R37.useRef([]);
+    const host = R38.useRef(null), cvs = R38.useRef(null), lis = R38.useRef([]);
     const setHost = useForkRef(host, ref);
     const pr = useLatest({ alloy, vertical });
-    const M = useConst(() => {
+    const M = useModel(() => {
       const M2 = {
         bleed: 16,
         rip: [],
@@ -7309,7 +7606,6 @@ var Gallium = (() => {
         row: false,
         rest: 1,
         rk: "",
-        // The thread's two ends, each a point: a (top or start) and b (bottom or end).
         ax: new Spring(0, LEAD[0], LEAD[1]),
         ay: new Spring(0, LEAD[0], LEAD[1]),
         bx: new Spring(0, TRAIL[0], TRAIL[1]),
@@ -7319,12 +7615,10 @@ var Gallium = (() => {
           if (!li || !li.offsetWidth) return null;
           return [li.offsetLeft, li.offsetTop, li.offsetWidth, li.offsetHeight];
         },
-        // Laid out in a row? Read from the items themselves, so a stylesheet that turns the list at a breakpoint is followed.
         isRow: () => {
           const a = M2.box(0), b = M2.box(1);
           return a && b ? Math.abs(a[1] - b[1]) < 1 : !pr.current.vertical;
         },
-        // The thread's end-cap centres for item i: [ax, ay, bx, by] in the host's own pixels.
         ends: (i) => {
           const r = M2.box(i);
           if (!r) return null;
@@ -7399,8 +7693,8 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           if (!M2.on) return { prims: [] };
           const ax = M2.ax.x, ay = M2.ay.x, bx = M2.bx.x, by = M2.by.x;
-          const len2 = Math.hypot(bx - ax, by - ay);
-          const thin = Math.sqrt(Math.min(1, (M2.rest + 2 * TH2) / Math.max(len2 + 2 * TH2, 1))), rad = TH2 * Math.max(0.55, thin);
+          const len3 = Math.hypot(bx - ax, by - ay);
+          const thin = Math.sqrt(Math.min(1, (M2.rest + 2 * TH2) / Math.max(len3 + 2 * TH2, 1))), rad = TH2 * Math.max(0.55, thin);
           return {
             prims: [[1, B + ax, B + ay, B + bx, B + by, rad, 0.9, rad, 0, 0, 0, 0]],
             k: 4,
@@ -7438,7 +7732,7 @@ var Gallium = (() => {
     function item(it, i) {
       const on = i === sel, off = !!it.disabled;
       const hasCount = it.count != null && it.count !== "";
-      const said = hasCount && it.countLabel ? h(R37.Fragment, null, " ", h("span", { className: "ga-vh" }, it.countLabel)) : null;
+      const said = hasCount && it.countLabel ? h(R38.Fragment, null, " ", h("span", { className: "ga-vh" }, it.countLabel)) : null;
       const onIcon = stacked && it.icon != null;
       const count = hasCount ? h("span", { className: "ga-nav__count", "aria-hidden": onIcon ? true : void 0 }, it.count, onIcon ? null : said) : null;
       const icon = it.icon != null ? h(
@@ -7479,7 +7773,7 @@ var Gallium = (() => {
           href: it.href,
           "aria-current": on ? "page" : void 0,
           onClick: it.onClick,
-          children: h(R37.Fragment, null, ...children)
+          children: h(R38.Fragment, null, ...children)
         });
         el = p.renderLink ? p.renderLink(it, props) : h("a", omit(props, ["children"]), props.children);
       } else {
@@ -7499,8 +7793,8 @@ var Gallium = (() => {
   });
 
   // src/components/Pagination.ts
-  var React38 = __toESM(require_react(), 1);
-  var R38 = React38;
+  var React40 = __toESM(require_react(), 1);
+  var R39 = React40;
   function range(a, b) {
     const r = [];
     for (let i = a; i <= b; i++) r.push(i);
@@ -7522,15 +7816,15 @@ var Gallium = (() => {
     const seen = {};
     return out.filter((x) => seen[x] ? false : seen[x] = true);
   }
-  var Pagination = R38.forwardRef(function Pagination2(p, ref) {
+  var Pagination = R39.forwardRef(function Pagination2(p, ref) {
     const g = useGallium();
     const count = Math.max(0, Math.floor(p.count || 0));
     const ctrl = p.page !== void 0;
-    const st = R38.useState(p.defaultPage || 1);
+    const st = R39.useState(p.defaultPage || 1);
     const page = Math.max(1, Math.min(count || 1, ctrl ? p.page : st[0]));
     const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
-    const host = R38.useRef(null), cvs = R38.useRef(null), cur = R38.useRef(null), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R39.useRef(null), cvs = R39.useRef(null), cur = R39.useRef(null), pr = useLatest(p);
+    const M = useModel(() => {
       const M2 = {
         bleed: 16,
         rip: [],
@@ -7586,10 +7880,9 @@ var Gallium = (() => {
         },
         scene: (w, hh, B) => {
           if (!M2.has || !M2.r) return { prims: [] };
-          const l = M2.L.x, r = Math.max(M2.Rr.x, l), len2 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
-          const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len2, 1)));
+          const l = M2.L.x, r = Math.max(M2.Rr.x, l), len3 = r - l + 2 * M2.r, rest2 = M2.rest + 2 * M2.r;
+          const thin = Math.sqrt(Math.min(1, rest2 / Math.max(len3, 1)));
           return {
-            // A narrow meniscus leaves a wide flat top under the number, so it stays legible on a 36px bead.
             prims: [[1, B + l, B + M2.cy, B + r, B + M2.cy, M2.r, 0.9 * Math.max(0.55, thin), Math.min(12, M2.r * 0.42), 0, 0.1, 0, 0]],
             k: 6,
             ripples: M2.rip,
@@ -7689,8 +7982,8 @@ var Gallium = (() => {
   });
 
   // src/components/Stepper.ts
-  var React39 = __toESM(require_react(), 1);
-  var R39 = React39;
+  var React41 = __toESM(require_react(), 1);
+  var R40 = React41;
   function offsetIn(el, host) {
     let x = 0, y = 0, n = el;
     while (n && n !== host) {
@@ -7702,15 +7995,15 @@ var Gallium = (() => {
     }
     return [x, y];
   }
-  var Stepper = R39.forwardRef(function Stepper2(p, ref) {
+  var Stepper = R40.forwardRef(function Stepper2(p, ref) {
     const g = useGallium();
     const steps = p.steps || [];
     const n = steps.length;
     const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
     const vertical = p.orientation === "vertical";
     const done = current >= n;
-    const host = R39.useRef(null), cvs = R39.useRef(null), marks = R39.useRef([]), pr = useLatest(p);
-    const M = useConst(() => {
+    const host = R40.useRef(null), cvs = R40.useRef(null), marks = R40.useRef([]), pr = useLatest(p);
+    const M = useModel(() => {
       const M2 = {
         bleed: 20,
         rip: [],
@@ -7838,6 +8131,1647 @@ var Gallium = (() => {
           "aria-current": state === "current" ? "step" : void 0
         }, body);
       }))
+    );
+  });
+
+  // src/components/DataTable.ts
+  var React42 = __toESM(require_react(), 1);
+  var R41 = React42;
+  var OWN4 = [
+    "columns",
+    "data",
+    "getRowId",
+    "caption",
+    "hideCaption",
+    "sort",
+    "defaultSort",
+    "onSortChange",
+    "manualSort",
+    "clientSort",
+    "selectable",
+    "selectedIds",
+    "defaultSelectedIds",
+    "onSelectionChange",
+    "rowLabel",
+    "toolbar",
+    "bulkActions",
+    "stickyHeader",
+    "density",
+    "loading",
+    "loadingRows",
+    "emptyState",
+    "pagination",
+    "virtualize",
+    "onRowClick",
+    "className",
+    "aria-label"
+  ];
+  var SORT_ICON = h(
+    "svg",
+    { className: "ga-table__sort-icon", viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { className: "ga-table__sort-up", d: "M5 6.5 8 3.5l3 3", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" }),
+    h("path", { className: "ga-table__sort-down", d: "M5 9.5 8 12.5l3-3", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  function defaultId(row, i) {
+    return row && row.id != null ? String(row.id) : String(i);
+  }
+  function cellOf(c, row) {
+    const a = c.accessor;
+    if (typeof a === "function") return a(row);
+    const v = row[a != null ? a : c.key];
+    return v instanceof Date ? v.toLocaleDateString() : v;
+  }
+  function sortValueOf(c, row) {
+    if (c.sortValue) return c.sortValue(row);
+    const a = c.accessor;
+    if (typeof a === "function") {
+      const v = a(row);
+      return typeof v === "string" || typeof v === "number" ? v : null;
+    }
+    return row[a != null ? a : c.key];
+  }
+  var collator = typeof Intl !== "undefined" ? new Intl.Collator(void 0, { numeric: true, sensitivity: "base" }) : null;
+  function compare(a, b) {
+    const na = a == null || a === "", nb = b == null || b === "";
+    if (na || nb) return na === nb ? 0 : na ? 1 : -1;
+    if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    if (typeof a === "boolean" && typeof b === "boolean") return a === b ? 0 : a ? -1 : 1;
+    const sa = String(a), sb = String(b);
+    return collator ? collator.compare(sa, sb) : sa < sb ? -1 : sa > sb ? 1 : 0;
+  }
+  function nextSort(cur, key) {
+    if (!cur || cur.key !== key) return { key, direction: "asc" };
+    return cur.direction === "asc" ? { key, direction: "desc" } : null;
+  }
+  function pin(c) {
+    return c.pinned === "start" ? "ga-table__pin-start" : c.pinned === "end" ? "ga-table__pin-end" : null;
+  }
+  function interactive(target, row) {
+    let n = target;
+    while (n && n !== row) {
+      if (/^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL)$/.test(n.tagName) || n.isContentEditable) return true;
+      n = n.parentElement;
+    }
+    return false;
+  }
+  var DataTable = R41.forwardRef(function DataTable2(p, ref) {
+    const g = useGallium();
+    const getId = p.getRowId || defaultId;
+    const cols = p.columns;
+    const sortCtrl = p.sort !== void 0;
+    const sortSt = R41.useState(p.defaultSort || null);
+    const sort = sortCtrl ? p.sort || null : sortSt[0];
+    const clientSort = !p.manualSort && p.clientSort !== false;
+    const selCtrl = p.selectedIds !== void 0;
+    const selSt = R41.useState(p.defaultSelectedIds || []);
+    const selected = selCtrl ? p.selectedIds : selSt[0];
+    const pr = useLatest(p);
+    const rows = R41.useMemo(() => {
+      const list2 = p.data.map((row, i) => ({ row, id: getId(row, i) }));
+      if (!clientSort || !sort) return list2;
+      const col = cols.find((c) => c.key === sort.key);
+      if (!col) return list2;
+      const dir = sort.direction === "desc" ? -1 : 1;
+      return list2.map((r, i) => ({ r, i, v: sortValueOf(col, r.row) })).sort((a, b) => {
+        const ea = a.v == null || a.v === "", eb = b.v == null || b.v === "";
+        if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
+        return compare(a.v, b.v) * dir || a.i - b.i;
+      }).map((x) => x.r);
+    }, [p.data, cols, sort && sort.key, sort && sort.direction, clientSort, getId]);
+    function setSort(key) {
+      const next = nextSort(sort, key);
+      if (!sortCtrl) sortSt[1](next);
+      p.onSortChange && p.onSortChange(next);
+    }
+    function setSelected(ids) {
+      if (!selCtrl) selSt[1](ids);
+      const q = pr.current;
+      q.onSelectionChange && q.onSelectionChange(ids);
+    }
+    const clear = () => {
+      setSelected([]);
+    };
+    const selSet = {};
+    selected.forEach((id) => {
+      selSet[id] = true;
+    });
+    const pageIds = rows.map((r) => r.id);
+    const nOn = pageIds.filter((id) => selSet[id]).length;
+    const all = pageIds.length > 0 && nOn === pageIds.length, some = nOn > 0 && !all;
+    function toggleAll(on) {
+      if (on) setSelected(selected.concat(pageIds.filter((id) => !selSet[id])));
+      else {
+        const drop = {};
+        pageIds.forEach((id) => {
+          drop[id] = true;
+        });
+        setSelected(selected.filter((id) => !drop[id]));
+      }
+    }
+    function toggleRow(id, on) {
+      setSelected(on ? selSet[id] ? selected : selected.concat(id) : selected.filter((x) => x !== id));
+    }
+    const v = p.virtualize;
+    const scroll = R41.useRef(null);
+    const [scrollTop, setScrollTop] = R41.useState(0);
+    const [viewH, setViewH] = R41.useState(0);
+    R41.useEffect(() => {
+      const el = scroll.current;
+      if (!v || !el) return;
+      const measure2 = () => {
+        setViewH(el.clientHeight);
+      };
+      measure2();
+      if (typeof ResizeObserver === "undefined") return;
+      const ro = new ResizeObserver(measure2);
+      ro.observe(el);
+      return () => {
+        ro.disconnect();
+      };
+    }, [!!v]);
+    let start = 0, end = rows.length, padTop = 0, padBottom = 0;
+    if (v && !p.loading) {
+      const rh = Math.max(1, v.rowHeight), over = v.overscan == null ? 6 : Math.max(0, v.overscan);
+      const height = viewH || (v.maxHeight == null ? 480 : v.maxHeight);
+      start = Math.max(0, Math.floor(scrollTop / rh) - over);
+      end = Math.min(rows.length, Math.ceil((scrollTop + height) / rh) + over);
+      padTop = start * rh;
+      padBottom = (rows.length - end) * rh;
+    }
+    const focusedRow = R41.useRef(null);
+    useIsoLayoutEffect(() => {
+      const id = focusedRow.current, sc = scroll.current;
+      if (id == null || !sc) return;
+      const a = document.activeElement;
+      if (a && a !== document.body) {
+        if (!sc.contains(a)) focusedRow.current = null;
+        return;
+      }
+      focusedRow.current = null;
+      const still = Array.prototype.some.call(sc.querySelectorAll("tr[data-row-id]"), (tr) => tr.getAttribute("data-row-id") === id);
+      if (v && !still) sc.focus({ preventScroll: true });
+    });
+    function onBodyFocus(e) {
+      const tr = e.target.closest ? e.target.closest("tr[data-row-id]") : null;
+      focusedRow.current = tr ? tr.getAttribute("data-row-id") : null;
+    }
+    function onBodyBlur(e) {
+      const to = e.relatedTarget, tbody = e.currentTarget, from = e.target;
+      if (to) {
+        if (!tbody.contains(to)) focusedRow.current = null;
+        return;
+      }
+      Promise.resolve().then(() => {
+        if (from.isConnected && !tbody.contains(document.activeElement)) focusedRow.current = null;
+      });
+    }
+    const span = cols.length + (p.selectable ? 1 : 0);
+    const density = p.density || g.density || "comfortable";
+    const align = (c) => c.align ? { textAlign: c.align === "center" ? "center" : c.align } : void 0;
+    const rowLabel = p.rowLabel || ((_row, id) => fillToken(g.strings.selectRow, "n", id));
+    const head = h("thead", null, h(
+      "tr",
+      { className: "ga-table__tr", "aria-rowindex": v ? 1 : void 0 },
+      p.selectable ? h(
+        "th",
+        { key: "__select", scope: "col", className: "ga-table__th ga-table__select" },
+        h(Checkbox, { checked: all, indeterminate: some, disabled: !pageIds.length || p.loading, onChange: toggleAll, "aria-label": g.strings.selectAllRows })
+      ) : null,
+      cols.map((c) => {
+        const on = sort && sort.key === c.key ? sort.direction : null;
+        const style = Object.assign({}, align(c), c.width != null ? { width: c.width } : null);
+        return h("th", {
+          key: c.key,
+          scope: "col",
+          style,
+          "data-align": c.align,
+          "aria-sort": c.sortable ? on === "asc" ? "ascending" : on === "desc" ? "descending" : "none" : void 0,
+          className: cx("ga-table__th", pin(c))
+        }, c.sortable ? h("button", {
+          type: "button",
+          className: "ga-table__sort",
+          "data-direction": on || void 0,
+          "aria-label": c.headerLabel,
+          onClick: () => {
+            setSort(c.key);
+          }
+        }, c.header, SORT_ICON) : c.header);
+      })
+    ));
+    let body;
+    if (p.loading) {
+      const n = Math.max(1, p.loadingRows == null ? 5 : p.loadingRows);
+      const skel = [];
+      for (let i = 0; i < n; i++) {
+        skel.push(h(
+          "tr",
+          { key: "l" + i, className: "ga-table__tr ga-table__loading", "aria-hidden": true },
+          p.selectable ? h("td", { className: "ga-table__td ga-table__select" }) : null,
+          cols.map((c) => h(
+            "td",
+            { key: c.key, className: cx("ga-table__td", pin(c)) },
+            h("span", { className: "ga-table__skeleton ga-skeleton" })
+          ))
+        ));
+      }
+      body = skel;
+    } else if (!rows.length) {
+      body = h("tr", { className: "ga-table__tr" }, h("td", { className: "ga-table__td ga-table__empty", colSpan: span }, p.emptyState != null ? p.emptyState : g.strings.noResults));
+    } else {
+      const out = [];
+      if (padTop > 0) out.push(h("tr", { key: "__top", className: "ga-table__spacer", "aria-hidden": true }, h("td", { colSpan: span, style: { height: padTop, padding: 0, border: 0 } })));
+      for (let i = start; i < end; i++) {
+        const r = rows[i], on = !!selSet[r.id];
+        const click = p.onRowClick;
+        out.push(h(
+          "tr",
+          {
+            key: r.id,
+            className: cx("ga-table__tr", on && "is-selected", click && "is-clickable"),
+            "data-row-id": r.id,
+            "data-state": on ? "selected" : void 0,
+            "aria-rowindex": v ? i + 2 : void 0,
+            style: v ? { height: v.rowHeight } : void 0,
+            tabIndex: click ? 0 : void 0,
+            onClick: click ? (e) => {
+              if (!interactive(e.target, e.currentTarget)) click(r.row, r.id);
+            } : void 0,
+            onKeyDown: click ? (e) => {
+              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                click(r.row, r.id);
+              }
+            } : void 0
+          },
+          p.selectable ? h(
+            "td",
+            { className: "ga-table__td ga-table__select" },
+            h(Checkbox, { checked: on, onChange: (next) => {
+              toggleRow(r.id, next);
+            }, "aria-label": rowLabel(r.row, r.id) })
+          ) : null,
+          cols.map((c) => h("td", {
+            key: c.key,
+            style: align(c),
+            "data-align": c.align,
+            className: cx("ga-table__td", pin(c))
+          }, cellOf(c, r.row)))
+        ));
+      }
+      if (padBottom > 0) out.push(h("tr", { key: "__bottom", className: "ga-table__spacer", "aria-hidden": true }, h("td", { colSpan: span, style: { height: padBottom, padding: 0, border: 0 } })));
+      body = out;
+    }
+    const bulk = p.bulkActions && selected.length ? p.bulkActions(selected, clear) : null;
+    const toolbar = p.toolbar != null || bulk ? h("div", { className: "ga-table-toolbar", "data-selected": selected.length || void 0 }, p.toolbar, bulk ? h("div", { className: "ga-table-toolbar__bulk" }, bulk) : null) : null;
+    const pg = p.pagination;
+    const footer = pg ? h(
+      "div",
+      { className: "ga-table__footer" },
+      pg.summary != null ? h("div", { className: "ga-table__summary" }, pg.summary) : null,
+      pg.pageCount > 1 ? h(Pagination, { page: pg.page, count: pg.pageCount, onChange: pg.onPageChange }) : null
+    ) : null;
+    const scrollStyle = v ? { maxHeight: v.maxHeight == null ? 480 : v.maxHeight, overflow: "auto" } : void 0;
+    const name = typeof p.caption === "string" ? p.caption : p["aria-label"];
+    const rest = omit(p, OWN4);
+    return h(
+      "div",
+      Object.assign(rest, { ref, className: cx("ga-table-wrap", p.className) }),
+      toolbar,
+      h(
+        "div",
+        {
+          ref: scroll,
+          className: "ga-table-scroll",
+          style: scrollStyle,
+          tabIndex: v ? 0 : void 0,
+          role: v && name ? "region" : void 0,
+          "aria-label": v && name ? name : void 0,
+          onScroll: v ? (e) => {
+            setScrollTop(e.currentTarget.scrollTop);
+          } : void 0
+        },
+        h(
+          "table",
+          {
+            className: cx("ga-table", density === "compact" && "ga-table--compact", p.stickyHeader && "ga-table--sticky"),
+            "aria-busy": p.loading || void 0,
+            "aria-rowcount": v ? rows.length + 1 : void 0,
+            "aria-label": p.caption == null ? p["aria-label"] : void 0
+          },
+          p.caption != null ? h("caption", { className: cx("ga-table__caption", p.hideCaption && "ga-vh") }, p.caption) : null,
+          head,
+          h("tbody", { onFocus: onBodyFocus, onBlur: onBodyBlur }, body)
+        )
+      ),
+      p.loading ? h("span", { className: "ga-vh", role: "status" }, g.strings.loadingTable) : null,
+      footer
+    );
+  });
+
+  // src/components/Combobox.ts
+  var React43 = __toESM(require_react(), 1);
+  var R42 = React43;
+  var OWN5 = [
+    "label",
+    "options",
+    "multiple",
+    "value",
+    "defaultValue",
+    "onChange",
+    "values",
+    "defaultValues",
+    "onValuesChange",
+    "inputValue",
+    "onInputChange",
+    "filter",
+    "loading",
+    "emptyText",
+    "clearable",
+    "renderOption",
+    "name",
+    "form",
+    "required",
+    "requiredMessage",
+    "disabled",
+    "invalid",
+    "hint",
+    "error",
+    "placeholder",
+    "id",
+    "aria-describedby",
+    "className"
+  ];
+  var CHEVRON2 = h(
+    "svg",
+    { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M5.5 8l4.5 4.5L14.5 8", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  var CROSS = h(
+    "svg",
+    { viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M4.5 4.5l7 7M11.5 4.5l-7 7", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
+  );
+  var CHECK3 = h(
+    "svg",
+    { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  function optionText(o) {
+    if (o.textValue != null) return o.textValue;
+    if (typeof o.label === "string" || typeof o.label === "number") return String(o.label);
+    return o.value;
+  }
+  function contains(o, q) {
+    return optionText(o).toLowerCase().indexOf(q.trim().toLowerCase()) >= 0;
+  }
+  var Combobox = R42.forwardRef(function Combobox2(p, ref) {
+    const g = useGallium();
+    const opts = (p.options || []).map((o) => typeof o === "string" ? { value: o, label: o } : o);
+    const multi = !!p.multiple;
+    const valCtrl = p.value !== void 0, valsCtrl = p.values !== void 0;
+    const valSt = R42.useState(p.defaultValue || ""), valsSt = R42.useState(p.defaultValues || []);
+    const value = valCtrl ? p.value || "" : valSt[0];
+    const values = valsCtrl ? p.values : valsSt[0];
+    const picked = multi ? values : value ? [value] : [];
+    const selectedOpt = !multi ? opts.find((o) => o.value === value) : void 0;
+    const inCtrl = p.inputValue !== void 0;
+    const [query, setQueryState] = R42.useState("");
+    const [dirty, setDirty] = R42.useState(false);
+    const [open, setOpenState] = R42.useState(false);
+    const [active, setActive] = R42.useState(-1);
+    const auto = R42.useId();
+    const id = p.id || auto + "-input", labelId = auto + "-label", listId = auto + "-list", noteId = auto + "-note";
+    const note = p.error || p.hint, bad = !!(p.error || p.invalid);
+    const root = R42.useRef(null), control = R42.useRef(null), panel = R42.useRef(null);
+    const input = R42.useRef(null), list2 = R42.useRef(null), rows = R42.useRef({});
+    const pr = useLatest(p);
+    const typed = inCtrl ? p.inputValue || "" : query;
+    const shownText = inCtrl ? typed : multi ? query : dirty ? query : selectedOpt ? optionText(selectedOpt) : value;
+    const filtering = multi || inCtrl ? typed !== "" : dirty && typed !== "";
+    const f = p.filter;
+    const view = [];
+    opts.forEach((o, i) => {
+      if (f === false || !filtering || (f ? f(o, typed) : contains(o, typed))) view.push(i);
+    });
+    usePlacement(open, control, panel, { side: "bottom", align: "start", gap: 6, matchWidth: true, fitHeight: true });
+    function ok(i) {
+      return i >= 0 && !!opts[i] && !opts[i].disabled;
+    }
+    function step(from, d) {
+      const at = view.indexOf(from);
+      for (let k = (at < 0 ? d > 0 ? -1 : view.length : at) + d; k >= 0 && k < view.length; k += d) if (ok(view[k])) return view[k];
+      return ok(from) && at >= 0 ? from : -1;
+    }
+    const first = () => step(-1, 1), last = () => {
+      for (let k = view.length - 1; k >= 0; k--) if (ok(view[k])) return view[k];
+      return -1;
+    };
+    function setQuery(q) {
+      if (!inCtrl) setQueryState(q);
+      const c = pr.current.onInputChange;
+      c && c(q);
+    }
+    function setOpen(v, at) {
+      setOpenState(v);
+      setActive(v ? at == null ? -1 : at : -1);
+    }
+    function commitValue(v) {
+      if (v === value) return;
+      if (!valCtrl) valSt[1](v);
+      p.onChange && p.onChange(v);
+    }
+    function commitValues(vs) {
+      if (!valsCtrl) valsSt[1](vs);
+      p.onValuesChange && p.onValuesChange(vs);
+    }
+    function choose(i) {
+      if (p.disabled || !ok(i)) return;
+      const o = opts[i];
+      if (multi) {
+        commitValues(values.indexOf(o.value) >= 0 ? values.filter((x) => x !== o.value) : values.concat(o.value));
+        if (typed) setQuery("");
+        setActive(i);
+      } else {
+        commitValue(o.value);
+        setDirty(false);
+        if (!inCtrl) setQueryState("");
+        if (pr.current.onInputChange) pr.current.onInputChange(optionText(o));
+        setOpen(false);
+      }
+    }
+    function removeValue(v) {
+      if (p.disabled) return;
+      commitValues(values.filter((x) => x !== v));
+    }
+    function clearAll() {
+      if (p.disabled) return;
+      if (multi) commitValues([]);
+      else commitValue("");
+      setDirty(false);
+      setQuery("");
+      input.current && input.current.focus();
+    }
+    function onKey(e) {
+      if (p.disabled) return;
+      const k = e.key;
+      if (k === "ArrowDown") {
+        e.preventDefault();
+        if (!open) {
+          const s = !multi && selectedOpt ? opts.indexOf(selectedOpt) : -1;
+          setOpen(true, view.indexOf(s) >= 0 && ok(s) ? s : first());
+        } else setActive(active < 0 ? first() : step(active, 1));
+      } else if (k === "ArrowUp") {
+        e.preventDefault();
+        if (e.altKey) {
+          setOpen(false);
+          return;
+        }
+        if (!open) setOpen(true, last());
+        else setActive(active < 0 ? last() : step(active, -1));
+      } else if ((k === "Home" || k === "End") && open) {
+        e.preventDefault();
+        setActive(k === "Home" ? first() : last());
+      } else if (k === "Enter") {
+        if (open && active >= 0) {
+          e.preventDefault();
+          choose(active);
+        }
+      } else if (k === "Escape") {
+        if (open) {
+          e.preventDefault();
+          setOpen(false);
+        } else if (!multi && dirty) {
+          e.preventDefault();
+          setDirty(false);
+          if (!inCtrl) setQueryState("");
+        }
+      } else if (k === "Backspace") {
+        if (multi && typed === "" && values.length) {
+          e.preventDefault();
+          removeValue(values[values.length - 1]);
+        }
+      } else if (k === "Tab") {
+        if (open) setOpen(false);
+      }
+    }
+    useIsoLayoutEffect(() => {
+      const sc = list2.current, el = rows.current[active];
+      if (!open || !sc || !el) return;
+      if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
+      else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
+    }, [open, active]);
+    const seek = R42.useRef(false);
+    useIsoLayoutEffect(() => {
+      if (seek.current) {
+        seek.current = false;
+        const i = typed ? first() : -1;
+        if (i !== active) setActive(i);
+      } else if (active >= 0 && view.indexOf(active) < 0) setActive(-1);
+    });
+    R42.useEffect(() => {
+      if (!open) return;
+      function onDoc(e) {
+        if (root.current && !root.current.contains(e.target)) setOpen(false);
+      }
+      document.addEventListener("pointerdown", onDoc);
+      return () => {
+        document.removeEventListener("pointerdown", onDoc);
+      };
+    }, [open]);
+    R42.useEffect(() => {
+      if (p.disabled && open) setOpen(false);
+    }, [p.disabled]);
+    const missing = !!p.required && !p.disabled && picked.length === 0;
+    R42.useEffect(() => {
+      const el = input.current;
+      if (!el || typeof el.setCustomValidity !== "function") return;
+      el.setCustomValidity(missing ? p.requiredMessage || g.strings.selectOption : "");
+    }, [missing, p.requiredMessage, g.strings.selectOption]);
+    const dflt = useLatest({ v: p.defaultValue || "", vs: p.defaultValues || [] });
+    useFormReset(input, () => {
+      if (!valCtrl) valSt[1](dflt.current.v);
+      if (!valsCtrl) valsSt[1](dflt.current.vs);
+      setDirty(false);
+      if (!inCtrl) setQueryState("");
+      setOpen(false);
+    }, [p.form]);
+    const fork = useForkRef(input, ref);
+    const label = (v) => {
+      const o = opts.find((x) => x.value === v);
+      return o ? o : { value: v, label: v };
+    };
+    const hidden = p.name ? (multi ? values : [value]).map((v, i) => h("input", { key: i + ":" + v, type: "hidden", name: p.name, form: p.form, value: v, disabled: p.disabled })) : null;
+    const describedBy = cx(p["aria-describedby"], note && noteId) || void 0;
+    const rest = omit(p, OWN5);
+    return h(
+      "div",
+      Object.assign(rest, {
+        ref: root,
+        className: cx("ga-field", "ga-combo", multi && "ga-combo--multiple", bad && "is-error", p.disabled && "is-disabled", open && "is-open", p.className),
+        "data-state": open ? "open" : "closed",
+        "data-disabled": p.disabled ? "" : void 0,
+        "data-invalid": bad ? "" : void 0
+      }),
+      h("label", { id: labelId, htmlFor: id, className: "ga-field__label" }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+      h(
+        "div",
+        {
+          ref: control,
+          className: "ga-field__input ga-combo__control",
+          onMouseDown: (e) => {
+            if (e.target !== input.current && !e.target.closest("button")) {
+              e.preventDefault();
+              input.current && input.current.focus();
+            }
+          }
+        },
+        multi && values.length ? h("span", { className: "ga-combo__tags" }, values.map((v) => {
+          const o = label(v), text = optionText(o);
+          return h(
+            "span",
+            { key: v, className: "ga-combo__tag", "data-value": v },
+            h("span", { className: "ga-combo__tag-label" }, o.label),
+            h("button", {
+              type: "button",
+              tabIndex: -1,
+              className: "ga-combo__tag-remove",
+              "aria-label": fillToken(g.strings.removeItem, "item", text),
+              disabled: p.disabled,
+              onMouseDown: (e) => {
+                e.preventDefault();
+              },
+              onClick: () => {
+                removeValue(v);
+                input.current && input.current.focus();
+              }
+            }, CROSS)
+          );
+        })) : null,
+        h("input", {
+          ref: fork,
+          id,
+          type: "text",
+          role: "combobox",
+          className: "ga-combo__input",
+          value: shownText,
+          form: p.form,
+          placeholder: multi && values.length ? void 0 : p.placeholder,
+          disabled: p.disabled,
+          autoComplete: "off",
+          spellCheck: false,
+          "aria-autocomplete": "list",
+          "aria-expanded": open,
+          "aria-controls": listId,
+          "aria-haspopup": "listbox",
+          "aria-activedescendant": open && active >= 0 ? auto + "-opt" + active : void 0,
+          "aria-describedby": describedBy,
+          "aria-invalid": bad || void 0,
+          "aria-required": p.required || void 0,
+          onChange: (e) => {
+            const q = e.target.value;
+            setQuery(q);
+            setDirty(true);
+            setOpenState(true);
+            seek.current = true;
+          },
+          onClick: () => {
+            if (!open && !p.disabled) setOpen(true);
+          },
+          onKeyDown: onKey,
+          onBlur: (e) => {
+            if (root.current && root.current.contains(e.relatedTarget)) return;
+            setOpen(false);
+            if (!multi && dirty) {
+              if (typed === "" && value) commitValue("");
+              setDirty(false);
+              if (!inCtrl) setQueryState("");
+            }
+          }
+        }),
+        p.clearable && (picked.length > 0 || typed) && !p.disabled ? h("button", {
+          type: "button",
+          tabIndex: -1,
+          className: "ga-combo__clear",
+          "aria-label": g.strings.clearSelection,
+          onMouseDown: (e) => {
+            e.preventDefault();
+          },
+          onClick: clearAll
+        }, CROSS) : null,
+        h("span", {
+          className: "ga-combo__chevron",
+          "aria-hidden": true,
+          onMouseDown: (e) => {
+            e.preventDefault();
+            if (p.disabled) return;
+            input.current && input.current.focus();
+            if (open) setOpen(false);
+            else setOpen(true);
+          }
+        }, CHEVRON2),
+        hidden
+      ),
+      h(
+        "div",
+        {
+          ref: panel,
+          hidden: !open,
+          "data-state": open ? "open" : "closed",
+          className: "ga-combo__panel",
+          onMouseDown: (e) => {
+            e.preventDefault();
+          }
+        },
+        h("div", {
+          ref: list2,
+          id: listId,
+          role: "listbox",
+          "aria-labelledby": labelId,
+          "aria-multiselectable": multi || void 0,
+          tabIndex: -1,
+          className: "ga-combo__list"
+        }, open ? view.map((i) => {
+          const o = opts[i], on = picked.indexOf(o.value) >= 0, act = i === active;
+          return h("div", {
+            key: o.value,
+            id: auto + "-opt" + i,
+            role: "option",
+            "aria-selected": on,
+            "aria-disabled": o.disabled || void 0,
+            "data-state": on ? "checked" : "unchecked",
+            "data-disabled": o.disabled ? "" : void 0,
+            ref: (el) => {
+              rows.current[i] = el;
+            },
+            className: cx("ga-combo__option", act && "is-active", on && "is-selected"),
+            onPointerMove: () => {
+              if (!act && ok(i)) setActive(i);
+            },
+            onClick: () => {
+              choose(i);
+            }
+          }, p.renderOption ? p.renderOption(o, { selected: on, active: act }) : [
+            h("span", { key: "l", className: "ga-combo__label" }, o.label),
+            o.hint ? h("span", { key: "h", className: "ga-combo__hint" }, o.hint) : null,
+            h("span", { key: "c", className: "ga-combo__check", "aria-hidden": true }, on ? CHECK3 : null)
+          ]);
+        }) : null),
+        open && p.loading ? h("div", { className: "ga-combo__loading", role: "status" }, g.strings.loading) : null,
+        open && !p.loading && view.length === 0 ? h("div", { className: "ga-combo__empty", role: "status" }, p.emptyText != null ? p.emptyText : g.strings.noOptions) : null
+      ),
+      note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
+    );
+  });
+
+  // src/components/DateRangePicker.ts
+  var React44 = __toESM(require_react(), 1);
+  var R43 = React44;
+  var OWN6 = [
+    "label",
+    "mode",
+    "value",
+    "defaultValue",
+    "onChange",
+    "presets",
+    "min",
+    "max",
+    "locale",
+    "weekStartsOn",
+    "placeholder",
+    "hint",
+    "error",
+    "invalid",
+    "disabled",
+    "required",
+    "name",
+    "form",
+    "id",
+    "className"
+  ];
+  var ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function parse(s) {
+    const m = s ? ISO.exec(s) : null;
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  }
+  function pad(n, w) {
+    let s = String(n);
+    while (s.length < w) s = "0" + s;
+    return s;
+  }
+  function fromUTC(t) {
+    const d = new Date(t);
+    return pad(d.getUTCFullYear(), 4) + "-" + pad(d.getUTCMonth() + 1, 2) + "-" + pad(d.getUTCDate(), 2);
+  }
+  function utc(s) {
+    const p = parse(s);
+    return Date.UTC(p[0], p[1] - 1, p[2]);
+  }
+  function addDays(s, n) {
+    const p = parse(s);
+    return fromUTC(Date.UTC(p[0], p[1] - 1, p[2] + n));
+  }
+  function addMonths(s, n) {
+    const p = parse(s), last = new Date(Date.UTC(p[0], p[1] - 1 + n + 1, 0)).getUTCDate();
+    return fromUTC(Date.UTC(p[0], p[1] - 1 + n, Math.min(p[2], last)));
+  }
+  function dow(s) {
+    return new Date(utc(s)).getUTCDay();
+  }
+  function monthStart(s) {
+    return s.slice(0, 8) + "01";
+  }
+  function todayISO() {
+    const d = /* @__PURE__ */ new Date();
+    return pad(d.getFullYear(), 4) + "-" + pad(d.getMonth() + 1, 2) + "-" + pad(d.getDate(), 2);
+  }
+  function isValidISO(s) {
+    const p = parse(s);
+    if (!p) return false;
+    const dt = /* @__PURE__ */ new Date(0);
+    dt.setUTCFullYear(p[0], p[1] - 1, p[2]);
+    return dt.getUTCFullYear() === p[0] && dt.getUTCMonth() === p[1] - 1 && dt.getUTCDate() === p[2];
+  }
+  function toRange(v) {
+    if (!v) return { start: null, end: null };
+    if (typeof v === "string") return isValidISO(v) ? { start: v, end: v } : { start: null, end: null };
+    return { start: isValidISO(v.start) ? v.start : null, end: isValidISO(v.end) ? v.end : null };
+  }
+  function toSingle(v) {
+    if (!v) return null;
+    if (typeof v === "string") return isValidISO(v) ? v : null;
+    return isValidISO(v.start) ? v.start : null;
+  }
+  function fmt(locale, o) {
+    try {
+      return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: "UTC" }, o));
+    } catch (e) {
+      return new Intl.DateTimeFormat(void 0, Object.assign({ timeZone: "UTC" }, o));
+    }
+  }
+  function builtInPresets(range2, s) {
+    const t = todayISO();
+    if (!range2) return [{ label: s.presetToday, value: t }, { label: s.presetYesterday, value: addDays(t, -1) }];
+    return [
+      { label: s.presetToday, value: { start: t, end: t } },
+      { label: s.presetLast7Days, value: { start: addDays(t, -6), end: t } },
+      { label: s.presetLast30Days, value: { start: addDays(t, -29), end: t } },
+      { label: s.presetThisMonth, value: { start: monthStart(t), end: t } }
+    ];
+  }
+  var PREV = h(
+    "svg",
+    { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M12.5 4.5 7 10l5.5 5.5", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  var NEXT = h(
+    "svg",
+    { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("path", { d: "M7.5 4.5 13 10l-5.5 5.5", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+  var CAL = h(
+    "svg",
+    { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("rect", { x: 3.5, y: 4.5, width: 13, height: 12, rx: 2.5, stroke: "currentColor", strokeWidth: 1.5 }),
+    h("path", { d: "M3.5 8.5h13M7 3v3M13 3v3", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
+  );
+  var DateRangePicker = R43.forwardRef(function DateRangePicker2(p, ref) {
+    const S = useGallium().strings;
+    const range2 = p.mode !== "single";
+    const min2 = isValidISO(p.min) ? p.min : void 0, max2 = isValidISO(p.max) ? p.max : void 0;
+    const inBounds = (d) => !(min2 && d < min2) && !(max2 && d > max2);
+    const ctrl = p.value !== void 0;
+    const st = R43.useState(() => toRange(p.defaultValue));
+    const cur = ctrl ? range2 ? toRange(p.value) : (() => {
+      const s = toSingle(p.value);
+      return { start: s, end: s };
+    })() : st[0];
+    const start = cur.start, end = range2 ? cur.end : cur.start;
+    const [open, setOpenState] = R43.useState(false);
+    const [focus, setFocus] = R43.useState("");
+    const [anchor, setAnchor] = R43.useState(null);
+    const [hover, setHover] = R43.useState(null);
+    const auto = R43.useId();
+    const id = p.id || auto + "-trigger", labelId = auto + "-label", valueId = auto + "-value", panelId = auto + "-panel";
+    const monthId = auto + "-month", noteId = auto + "-note", statusId = auto + "-status";
+    const early = start && min2 && start < min2 || range2 && end && min2 && end < min2 ? min2 : null;
+    const late = !early && (start && max2 && start > max2 || range2 && end && max2 && end > max2) ? max2 : null;
+    const note = p.error || p.hint, bad = !!(p.error || p.invalid || early || late);
+    const root = R43.useRef(null), btn = R43.useRef(null), panel = R43.useRef(null);
+    const nativeRef = R43.useRef(null);
+    const grid = R43.useRef(null), moved = R43.useRef(false), pr = useLatest(p);
+    usePlacement(open, btn, panel, { side: "bottom", align: "start", gap: 6 });
+    function disabledDay(d) {
+      return !inBounds(d);
+    }
+    function clamp2(d) {
+      if (min2 && d < min2) return min2;
+      if (max2 && d > max2) return max2;
+      return d;
+    }
+    function setOpen(v) {
+      if (v) {
+        setFocus(clamp2(start || todayISO()));
+        setAnchor(null);
+        setHover(null);
+        moved.current = true;
+      }
+      setOpenState(v);
+    }
+    function closeToTrigger() {
+      setOpen(false);
+      btn.current && btn.current.focus();
+    }
+    function commit(next) {
+      if (next.start != null && !(isValidISO(next.start) && inBounds(next.start))) return;
+      if (next.end != null && !(isValidISO(next.end) && inBounds(next.end))) return;
+      if (!ctrl) st[1](next);
+      const q = pr.current;
+      if (q.mode === "single") {
+        if (q.onChange) q.onChange(next.start);
+      } else if (q.onChange) q.onChange(next);
+    }
+    function presetRange(v) {
+      const r = toRange(v), s = r.start, e = range2 ? r.end : r.start;
+      if (!s || !e || !inBounds(s) || !inBounds(e)) return null;
+      return range2 ? { start: s < e ? s : e, end: s < e ? e : s } : { start: s, end: s };
+    }
+    function pick(d) {
+      if (p.disabled || disabledDay(d)) return;
+      setFocus(d);
+      if (!range2) {
+        commit({ start: d, end: d });
+        closeToTrigger();
+        return;
+      }
+      if (!anchor) {
+        setAnchor(d);
+        return;
+      }
+      const a = anchor < d ? anchor : d, b = anchor < d ? d : anchor;
+      setAnchor(null);
+      setHover(null);
+      commit({ start: a, end: b });
+      closeToTrigger();
+    }
+    function choosePreset(v) {
+      const r = presetRange(v);
+      if (p.disabled || !r) return;
+      commit(r);
+      closeToTrigger();
+    }
+    function move(to) {
+      moved.current = true;
+      setFocus(to);
+    }
+    function onGridKey(e) {
+      const k = e.key, ws = p.weekStartsOn || 0;
+      const rtl = !!grid.current && getComputedStyle(grid.current).direction === "rtl";
+      let to = null;
+      if (k === "ArrowLeft") to = addDays(focus, rtl ? 1 : -1);
+      else if (k === "ArrowRight") to = addDays(focus, rtl ? -1 : 1);
+      else if (k === "ArrowUp") to = addDays(focus, -7);
+      else if (k === "ArrowDown") to = addDays(focus, 7);
+      else if (k === "PageUp") to = addMonths(focus, e.shiftKey ? -12 : -1);
+      else if (k === "PageDown") to = addMonths(focus, e.shiftKey ? 12 : 1);
+      else if (k === "Home") to = addDays(focus, -((dow(focus) - ws + 7) % 7));
+      else if (k === "End") to = addDays(focus, 6 - (dow(focus) - ws + 7) % 7);
+      else if (k === "Enter" || k === " ") {
+        e.preventDefault();
+        pick(focus);
+        return;
+      }
+      if (to) {
+        e.preventDefault();
+        move(to);
+        if (anchor) setHover(to);
+      }
+    }
+    useIsoLayoutEffect(() => {
+      if (!open || !moved.current || !grid.current) return;
+      moved.current = false;
+      const el = grid.current.querySelector('[data-date="' + focus + '"]');
+      el && el.focus();
+    }, [open, focus]);
+    R43.useEffect(() => {
+      if (!open) return;
+      function onDoc(e) {
+        if (root.current && !root.current.contains(e.target)) setOpen(false);
+      }
+      document.addEventListener("pointerdown", onDoc);
+      return () => {
+        document.removeEventListener("pointerdown", onDoc);
+      };
+    }, [open]);
+    R43.useEffect(() => {
+      if (p.disabled && open) setOpen(false);
+    }, [p.disabled]);
+    const dflt = useLatest(p.defaultValue), bump = R43.useState(0)[1];
+    useFormReset(btn, () => {
+      if (!ctrl) st[1](toRange(dflt.current));
+      setOpenState(false);
+      bump((n) => n + 1);
+    }, [p.form]);
+    const dateFmt = fmt(p.locale, { year: "numeric", month: "short", day: "numeric" });
+    const show = (s) => dateFmt.format(new Date(utc(s)));
+    let text = null;
+    if (start && (!range2 || end)) {
+      if (!range2 || start === end) text = show(start);
+      else {
+        const fr = dateFmt.formatRange;
+        text = typeof fr === "function" ? fr.call(dateFmt, new Date(utc(start)), new Date(utc(end))) : show(start) + " \u2013 " + show(end);
+      }
+    }
+    const serial = range2 ? start && end ? start + "/" + end : "" : start || "";
+    const boundMsg = early ? fillToken(S.dateTooEarly, "date", show(early)) : late ? fillToken(S.dateTooLate, "date", show(late)) : "";
+    R43.useEffect(() => {
+      const el = nativeRef.current;
+      if (!el || typeof el.setCustomValidity !== "function") return;
+      el.setCustomValidity(p.disabled ? "" : boundMsg);
+    }, [boundMsg, p.disabled, !!(p.name || p.required)]);
+    const native = p.name || p.required ? h("input", {
+      ref: nativeRef,
+      className: "ga-vh ga-date__native",
+      "aria-hidden": true,
+      tabIndex: -1,
+      name: p.name,
+      form: p.form,
+      required: p.required,
+      disabled: p.disabled,
+      value: serial,
+      onChange: () => {
+      },
+      onFocus: () => {
+        btn.current && btn.current.focus();
+      }
+    }) : null;
+    const ends = p.name && range2 ? [
+      h("input", { key: "s", type: "hidden", name: p.name + "Start", form: p.form, value: start && end ? start : "", disabled: p.disabled }),
+      h("input", { key: "e", type: "hidden", name: p.name + "End", form: p.form, value: start && end ? end : "", disabled: p.disabled })
+    ] : null;
+    let cal = null, presetEls = null;
+    if (open && focus) {
+      const today = todayISO(), ws = p.weekStartsOn || 0;
+      const first = monthStart(focus), lead = (dow(first) - ws + 7) % 7, gridStart = addDays(first, -lead);
+      const longFmt = fmt(p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      const shortDow = fmt(p.locale, { weekday: "short" }), longDow = fmt(p.locale, { weekday: "long" });
+      const tip = anchor ? hover || focus : null;
+      const lo = anchor ? anchor < tip ? anchor : tip : start, hi = anchor ? anchor < tip ? tip : anchor : end;
+      const weeks = [];
+      for (let w = 0; w < 6; w++) {
+        const cells = [];
+        for (let d = 0; d < 7; d++) {
+          const day = addDays(gridStart, w * 7 + d), off = disabledDay(day), outside = day.slice(0, 7) !== focus.slice(0, 7);
+          const sel = range2 ? !!lo && day === lo || !!hi && day === hi : day === start;
+          const inRange = range2 && !!lo && !!hi && day > lo && day < hi;
+          cells.push(h(
+            "td",
+            { key: day, role: "gridcell", "aria-selected": sel || inRange || void 0 },
+            h("button", {
+              type: "button",
+              tabIndex: day === focus ? 0 : -1,
+              "data-date": day,
+              className: cx(
+                "ga-date__day",
+                day === today && "is-today",
+                sel && "is-selected",
+                inRange && "is-in-range",
+                range2 && lo && day === lo && "is-range-start",
+                range2 && hi && day === hi && "is-range-end",
+                outside && "is-outside",
+                off && "is-disabled"
+              ),
+              "aria-label": longFmt.format(new Date(utc(day))),
+              "aria-current": day === today ? "date" : void 0,
+              "aria-disabled": off || void 0,
+              onClick: () => {
+                pick(day);
+              },
+              onPointerEnter: () => {
+                if (anchor) setHover(day);
+              },
+              onFocus: () => {
+                if (day !== focus) setFocus(day);
+              }
+            }, String(+day.slice(8)))
+          ));
+        }
+        weeks.push(h("tr", { key: w }, cells));
+      }
+      const dows = [];
+      for (let d = 0; d < 7; d++) {
+        const ref0 = addDays("2023-01-01", (d + ws) % 7);
+        dows.push(h("th", { key: d, scope: "col", className: "ga-date__dow", abbr: longDow.format(new Date(utc(ref0))) }, shortDow.format(new Date(utc(ref0)))));
+      }
+      const prevOff = !!min2 && addDays(first, -1) < min2, nextOff = !!max2 && addMonths(first, 1) > max2;
+      cal = h(
+        "div",
+        { className: "ga-date__cal" },
+        h(
+          "div",
+          { className: "ga-date__header" },
+          h("button", { type: "button", className: "ga-date__nav ga-date__nav--prev", "aria-label": S.previousMonth, disabled: prevOff, onClick: () => {
+            setFocus(clamp2(addMonths(focus, -1)));
+          } }, PREV),
+          h("div", { id: monthId, className: "ga-date__month", "aria-live": "polite" }, fmt(p.locale, { month: "long", year: "numeric" }).format(new Date(utc(first)))),
+          h("button", { type: "button", className: "ga-date__nav ga-date__nav--next", "aria-label": S.nextMonth, disabled: nextOff, onClick: () => {
+            setFocus(clamp2(addMonths(focus, 1)));
+          } }, NEXT)
+        ),
+        h(
+          "table",
+          { ref: grid, role: "grid", className: "ga-date__grid", "aria-labelledby": monthId, onKeyDown: onGridKey },
+          h("thead", null, h("tr", null, dows)),
+          h("tbody", null, weeks)
+        ),
+        h(
+          "div",
+          { className: "ga-date__footer" },
+          h("span", { id: statusId, className: "ga-date__status", "aria-live": "polite" }, range2 ? anchor ? S.chooseEndDate : S.chooseStartDate : ""),
+          start && !p.required ? h("button", { type: "button", className: "ga-date__clear", onClick: () => {
+            commit({ start: null, end: null });
+            closeToTrigger();
+          } }, S.clearDate) : null
+        )
+      );
+      const list2 = p.presets === true ? builtInPresets(range2, S) : Array.isArray(p.presets) ? p.presets : null;
+      if (list2 && list2.length) {
+        presetEls = h("div", { className: "ga-date__presets", role: "group", "aria-label": S.datePresets }, list2.map((ps) => {
+          const r = presetRange(ps.value), on = !!r && !!start && r.start === start && r.end === end;
+          return h("button", {
+            key: ps.label,
+            type: "button",
+            className: cx("ga-date__preset", on && "is-active"),
+            "aria-pressed": on,
+            disabled: !r,
+            onClick: () => {
+              choosePreset(ps.value);
+            }
+          }, ps.label);
+        }));
+      }
+    }
+    const fork = useForkRef(btn, ref);
+    const rest = omit(p, OWN6);
+    return h(
+      "div",
+      Object.assign(rest, {
+        ref: root,
+        className: cx("ga-field", "ga-date", bad && "is-error", p.disabled && "is-disabled", open && "is-open", p.className),
+        "data-state": open ? "open" : "closed",
+        "data-disabled": p.disabled ? "" : void 0,
+        "data-invalid": bad ? "" : void 0,
+        onKeyDown: (e) => {
+          if (e.key === "Escape" && open) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeToTrigger();
+          }
+        },
+        onBlur: (e) => {
+          if (open && root.current && e.relatedTarget && !root.current.contains(e.relatedTarget)) setOpen(false);
+        }
+      }),
+      h("label", {
+        id: labelId,
+        htmlFor: id,
+        className: "ga-field__label",
+        onClick: (e) => {
+          e.preventDefault();
+          if (!p.disabled && btn.current) btn.current.focus();
+        }
+      }, p.label, p.required ? h("span", { className: "ga-field__req", "aria-hidden": true }, " *") : null),
+      h(
+        "button",
+        {
+          ref: fork,
+          id,
+          type: "button",
+          form: p.form,
+          disabled: p.disabled,
+          className: "ga-field__input ga-date__trigger",
+          "aria-haspopup": "dialog",
+          "aria-expanded": open,
+          "aria-controls": open ? panelId : void 0,
+          "aria-labelledby": labelId + " " + valueId,
+          "aria-describedby": note ? noteId : void 0,
+          "aria-invalid": bad || void 0,
+          "aria-required": p.required || void 0,
+          onClick: () => {
+            setOpen(!open);
+          }
+        },
+        h("span", { id: valueId, className: cx("ga-date__value", !text && "ga-date__placeholder") }, text || p.placeholder || (range2 ? S.chooseDateRange : S.chooseDate)),
+        h("span", { className: "ga-date__icon", "aria-hidden": true }, CAL)
+      ),
+      native,
+      ends,
+      h("div", {
+        ref: panel,
+        id: panelId,
+        role: "dialog",
+        "aria-labelledby": labelId,
+        hidden: !open,
+        "data-state": open ? "open" : "closed",
+        className: cx("ga-date__panel", presetEls && "has-presets")
+      }, presetEls, cal),
+      note ? h("p", { id: noteId, className: "ga-field__note" }, note) : null
+    );
+  });
+
+  // src/components/CommandPalette.ts
+  var React45 = __toESM(require_react(), 1);
+  var R44 = React45;
+  var OWN7 = [
+    "open",
+    "defaultOpen",
+    "onOpenChange",
+    "items",
+    "shortcut",
+    "placeholder",
+    "emptyText",
+    "label",
+    "query",
+    "onQueryChange",
+    "filter",
+    "footer",
+    "className",
+    "aria-label"
+  ];
+  var SEARCH = h(
+    "svg",
+    { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", "aria-hidden": true, focusable: "false" },
+    h("circle", { cx: 9, cy: 9, r: 5.5, stroke: "currentColor", strokeWidth: 1.5 }),
+    h("path", { d: "M13 13l3.5 3.5", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
+  );
+  function matchCommand(it, q) {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    const hay = [it.label, it.description || "", it.group || ""].concat(it.keywords || []).join(" ").toLowerCase();
+    return words.every((w) => hay.indexOf(w) >= 0);
+  }
+  var CommandPalette = R44.forwardRef(function CommandPalette2(p, ref) {
+    const g = useGallium();
+    const ctrl = p.open !== void 0;
+    const st = R44.useState(!!p.defaultOpen);
+    const open = ctrl ? !!p.open : st[0];
+    const openRef = useLatest(open), pr = useLatest(p);
+    const qCtrl = p.query !== void 0;
+    const [qSt, setQSt] = R44.useState("");
+    const query = qCtrl ? p.query || "" : qSt;
+    const [active, setActive] = R44.useState(-1);
+    const auto = R44.useId();
+    const listId = auto + "-list", inputId = auto + "-input";
+    const dlg = R44.useRef(null), input = R44.useRef(null), list2 = R44.useRef(null);
+    const rows = R44.useRef({}), returnTo = R44.useRef(null), down = R44.useRef(false);
+    const setOpen = R44.useCallback((v) => {
+      if (v === openRef.current) return;
+      const q = pr.current;
+      if (v) {
+        const a = document.activeElement;
+        returnTo.current = a instanceof HTMLElement && a !== document.body ? a : null;
+      }
+      if (q.open === void 0) st[1](v);
+      q.onOpenChange && q.onOpenChange(v);
+    }, []);
+    function setQuery(v) {
+      if (!qCtrl) setQSt(v);
+      const c = pr.current.onQueryChange;
+      c && c(v);
+    }
+    const f = p.filter;
+    const matched = (p.items || []).filter((it) => f === false || (f ? f(it, query) : matchCommand(it, query)));
+    const groups = [];
+    const byName = {};
+    matched.forEach((it) => {
+      const name2 = it.group || "";
+      if (!byName[name2]) {
+        byName[name2] = { name: name2, items: [] };
+        if (name2) groups.push(byName[name2]);
+        else groups.unshift(byName[name2]);
+      }
+      byName[name2].items.push(it);
+    });
+    const flat = [];
+    groups.forEach((gr) => {
+      gr.items.forEach((it) => {
+        flat.push(it);
+      });
+    });
+    const ok = (i) => !!flat[i] && !flat[i].disabled;
+    function step(from, d) {
+      for (let i = from + d; i >= 0 && i < flat.length; i += d) if (ok(i)) return i;
+      return ok(from) ? from : -1;
+    }
+    const first = () => step(-1, 1), last = () => step(flat.length, -1);
+    const sig = query + "\0" + flat.map((it) => it.id).join("\0");
+    useIsoLayoutEffect(() => {
+      setActive(open ? first() : -1);
+    }, [sig, open]);
+    useIsoLayoutEffect(() => {
+      const d = dlg.current;
+      if (!d) return;
+      if (open) {
+        if (!returnTo.current) {
+          const a = document.activeElement;
+          returnTo.current = a instanceof HTMLElement && a !== document.body && !d.contains(a) ? a : null;
+        }
+        if (!d.open) {
+          try {
+            d.showModal();
+          } catch (e) {
+            d.setAttribute("open", "");
+          }
+        }
+        trackModal(d);
+        if (!qCtrl) setQSt("");
+        input.current && input.current.focus();
+      } else if (d.open || d.hasAttribute("open")) {
+        d.close();
+        releaseModal(d);
+        const r = returnTo.current;
+        returnTo.current = null;
+        const a = document.activeElement;
+        if (r && r.isConnected && (!a || a === document.body || d.contains(a))) r.focus();
+      }
+    }, [open]);
+    R44.useEffect(() => {
+      const d = dlg.current;
+      if (!d) return;
+      function onCancel(e) {
+        e.preventDefault();
+        setOpen(false);
+      }
+      function onClose() {
+        releaseModal(d);
+        if (openRef.current) setOpen(false);
+      }
+      d.addEventListener("cancel", onCancel);
+      d.addEventListener("close", onClose);
+      return () => {
+        d.removeEventListener("cancel", onCancel);
+        d.removeEventListener("close", onClose);
+        releaseModal(d);
+      };
+    }, []);
+    R44.useEffect(() => {
+      if (p.shortcut === false) return;
+      function onKey2(e) {
+        if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+          e.preventDefault();
+          setOpen(!openRef.current);
+        }
+      }
+      document.addEventListener("keydown", onKey2);
+      return () => {
+        document.removeEventListener("keydown", onKey2);
+      };
+    }, [p.shortcut]);
+    const activeItem = flat[active];
+    useIsoLayoutEffect(() => {
+      const sc = list2.current, el = activeItem ? rows.current[activeItem.id] : null;
+      if (!sc || !el) return;
+      if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
+      else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
+    }, [active]);
+    function run(it) {
+      if (!it || it.disabled) return;
+      setOpen(false);
+      it.onSelect();
+    }
+    function onKey(e) {
+      const k = e.key;
+      if (k === "ArrowDown") {
+        e.preventDefault();
+        setActive(active < 0 ? first() : step(active, 1));
+      } else if (k === "ArrowUp") {
+        e.preventDefault();
+        setActive(active < 0 ? last() : step(active, -1));
+      } else if (k === "Home" && flat.length) {
+        e.preventDefault();
+        setActive(first());
+      } else if (k === "End" && flat.length) {
+        e.preventDefault();
+        setActive(last());
+      } else if (k === "Enter") {
+        e.preventDefault();
+        run(activeItem);
+      } else if (k === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+      }
+    }
+    const fork = useForkRef(dlg, ref);
+    const name = p["aria-label"] || p.label || g.strings.commandPalette;
+    const rest = omit(p, OWN7);
+    let n = -1;
+    const body = open ? h(
+      "div",
+      { className: "ga-cmd__surface" },
+      h(
+        "div",
+        { className: "ga-cmd__search" },
+        h("span", { className: "ga-cmd__search-icon", "aria-hidden": true }, SEARCH),
+        h("input", {
+          ref: input,
+          id: inputId,
+          type: "text",
+          className: "ga-cmd__input",
+          role: "combobox",
+          value: query,
+          placeholder: p.placeholder || g.strings.searchCommands,
+          autoComplete: "off",
+          spellCheck: false,
+          "aria-label": name,
+          "aria-autocomplete": "list",
+          "aria-expanded": true,
+          "aria-controls": listId,
+          "aria-activedescendant": activeItem ? auto + "-" + activeItem.id : void 0,
+          onChange: (e) => {
+            setQuery(e.target.value);
+          },
+          onKeyDown: onKey
+        })
+      ),
+      h(
+        "div",
+        { ref: list2, id: listId, role: "listbox", "aria-label": name, className: "ga-cmd__list" },
+        groups.map((gr) => {
+          const items = gr.items.map((it) => {
+            const i = ++n, on = i === active;
+            return h(
+              "div",
+              {
+                key: it.id,
+                id: auto + "-" + it.id,
+                role: "option",
+                "aria-selected": on,
+                "aria-disabled": it.disabled || void 0,
+                "data-disabled": it.disabled ? "" : void 0,
+                ref: (el) => {
+                  rows.current[it.id] = el;
+                },
+                className: cx("ga-cmd__item", on && "is-active"),
+                onPointerMove: () => {
+                  if (!on && ok(i)) setActive(i);
+                },
+                onMouseDown: (e) => {
+                  e.preventDefault();
+                },
+                onClick: () => {
+                  run(it);
+                }
+              },
+              it.icon ? h("span", { className: "ga-cmd__icon", "aria-hidden": true }, it.icon) : null,
+              h(
+                "span",
+                { className: "ga-cmd__text" },
+                h("span", { className: "ga-cmd__label" }, it.label),
+                it.description ? h("span", { className: "ga-cmd__desc" }, it.description) : null
+              ),
+              it.shortcut ? h("kbd", { className: "ga-cmd__shortcut" }, it.shortcut) : null
+            );
+          });
+          if (!gr.name) return h(R44.Fragment, { key: "__ungrouped" }, items);
+          const gid = auto + "-g-" + gr.name.replace(/\s+/g, "-");
+          return h(
+            "div",
+            { key: "g:" + gr.name, role: "group", "aria-labelledby": gid, className: "ga-cmd__group" },
+            h("div", { id: gid, className: "ga-cmd__group-label" }, gr.name),
+            items
+          );
+        })
+      ),
+      !flat.length ? h("div", { className: "ga-cmd__empty", role: "status" }, p.emptyText != null ? p.emptyText : g.strings.noCommands) : null,
+      p.footer != null ? h("div", { className: "ga-cmd__footer" }, p.footer) : null
+    ) : null;
+    return h("dialog", Object.assign(rest, {
+      ref: fork,
+      className: cx("ga-cmd", open && "is-open", p.className),
+      "aria-label": name,
+      "data-state": open ? "open" : "closed",
+      onPointerDown: chain((e) => {
+        down.current = e.target === dlg.current;
+      }, p.onPointerDown),
+      onClick: chain((e) => {
+        const hit = e.target === dlg.current && down.current;
+        down.current = false;
+        if (hit) setOpen(false);
+      }, p.onClick)
+    }), body);
+  });
+
+  // src/components/AppShell.ts
+  var React46 = __toESM(require_react(), 1);
+  var R45 = React46;
+  function len2(v) {
+    return typeof v === "number" ? v + "px" : v;
+  }
+  function Chevron() {
+    return h(
+      "svg",
+      { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true, focusable: "false" },
+      h("path", { d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" })
+    );
+  }
+  var AppShell = R45.forwardRef(function AppShell2(p, ref) {
+    const ctrl = p.collapsed !== void 0;
+    const [own, setOwn] = R45.useState(!!p.defaultCollapsed);
+    const collapsible = !!p.collapsible;
+    const collapsed = collapsible && (ctrl ? !!p.collapsed : own);
+    const mainId = p.mainId || "ga-main";
+    const sideId = R45.useId() + "side";
+    const mainRef = R45.useRef(null);
+    const hasSidebar = p.sidebar != null || p.sidebarHeader != null || p.sidebarFooter != null;
+    const hasMobile = p.mobileNav != null && p.mobileNav !== false;
+    function toggle() {
+      const next = !collapsed;
+      if (!ctrl) setOwn(next);
+      if (p.onCollapsedChange) p.onCollapsedChange(next);
+    }
+    const style = Object.assign({
+      "--ga-shell-sidebar-width": len2(p.sidebarWidth != null ? p.sidebarWidth : 248),
+      "--ga-shell-collapsed-width": len2(p.collapsedWidth != null ? p.collapsedWidth : 68)
+    }, p.style);
+    const rest = omit(p, [
+      "sidebar",
+      "sidebarHeader",
+      "sidebarFooter",
+      "sidebarLabel",
+      "header",
+      "mobileNav",
+      "collapsible",
+      "collapsed",
+      "defaultCollapsed",
+      "onCollapsedChange",
+      "collapseLabel",
+      "skipLabel",
+      "mainId",
+      "sidebarWidth",
+      "collapsedWidth",
+      "children",
+      "className",
+      "style"
+    ]);
+    const toggleBtn = collapsible ? h("button", {
+      type: "button",
+      className: "ga-shell__collapse",
+      "aria-label": p.collapseLabel || "Toggle sidebar",
+      "aria-expanded": !collapsed,
+      "aria-controls": sideId,
+      onClick: toggle
+    }, h(Chevron)) : null;
+    const aside = hasSidebar ? h(
+      "aside",
+      { id: sideId, className: "ga-shell__sidebar", "aria-label": p.sidebarLabel || "Sidebar" },
+      p.sidebarHeader != null || toggleBtn ? h(
+        "div",
+        { className: "ga-shell__sidebar-header" },
+        p.sidebarHeader != null ? h("div", { className: "ga-shell__brand" }, p.sidebarHeader) : null,
+        toggleBtn
+      ) : null,
+      h("div", { className: "ga-shell__sidebar-body" }, p.sidebar),
+      p.sidebarFooter != null ? h("div", { className: "ga-shell__sidebar-footer" }, p.sidebarFooter) : null
+    ) : null;
+    return h(
+      "div",
+      Object.assign(rest, {
+        ref,
+        style,
+        className: cx("ga-shell", !hasSidebar && "ga-shell--no-sidebar", hasMobile && "ga-shell--mobile-nav", p.className),
+        "data-collapsed": collapsed ? "" : void 0
+      }),
+      h(
+        "a",
+        { className: "ga-shell__skip", href: "#" + mainId, onClick: () => {
+          if (mainRef.current) mainRef.current.focus();
+        } },
+        p.skipLabel || "Skip to main content"
+      ),
+      aside,
+      h(
+        "div",
+        { className: "ga-shell__body" },
+        p.header != null ? h("header", { className: "ga-shell__header" }, p.header) : null,
+        h("main", { ref: mainRef, id: mainId, tabIndex: -1, className: "ga-shell__main" }, p.children)
+      ),
+      hasMobile ? h("div", { className: "ga-shell__mobile-nav" }, p.mobileNav) : null
+    );
+  });
+
+  // src/components/Stat.ts
+  var React47 = __toESM(require_react(), 1);
+  var R46 = React47;
+  var ARROWS = {
+    up: "M3.5 9.5 8 5l4.5 4.5",
+    down: "M3.5 6.5 8 11l4.5-4.5",
+    flat: "M3.5 8h9"
+  };
+  var Stat = R46.forwardRef(function Stat2(p, ref) {
+    const size3 = p.size || "md", tone2 = p.deltaTone || "neutral", loading = !!p.loading;
+    const labelId = R46.useId() + "label";
+    const hasDelta = p.delta != null && p.delta !== false;
+    const hasHint = p.hint != null && p.hint !== false;
+    const rest = omit(p, ["label", "value", "delta", "deltaTone", "deltaDirection", "hint", "icon", "chart", "loading", "size", "className"]);
+    const arrow3 = p.deltaDirection ? h("svg", {
+      className: "ga-stat__arrow",
+      width: 14,
+      height: 14,
+      viewBox: "0 0 16 16",
+      fill: "none",
+      "aria-hidden": true,
+      focusable: "false"
+    }, h("path", { d: ARROWS[p.deltaDirection], stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" })) : null;
+    const foot = loading ? hasDelta || hasHint ? h("div", { className: "ga-stat__foot" }, h(Skeleton, { width: "60%" })) : null : hasDelta || hasHint ? h(
+      "div",
+      { className: "ga-stat__foot" },
+      hasDelta ? h("span", { className: "ga-stat__delta", "data-tone": tone2, "data-direction": p.deltaDirection }, arrow3, h("span", null, p.delta)) : null,
+      hasDelta && hasHint ? " " : null,
+      hasHint ? h("span", { className: "ga-stat__hint" }, p.hint) : null
+    ) : null;
+    return h(
+      "div",
+      Object.assign({ role: "group", "aria-labelledby": labelId }, rest, {
+        ref,
+        className: cx("ga-stat", "ga-stat--" + size3, p.className),
+        "data-size": size3,
+        "aria-busy": loading ? true : rest["aria-busy"]
+      }),
+      h(
+        "div",
+        { className: "ga-stat__head" },
+        h("span", { id: labelId, className: "ga-stat__label" }, p.label),
+        p.icon != null ? h("span", { className: "ga-stat__icon", "aria-hidden": true }, p.icon) : null
+      ),
+      loading ? h("div", { className: "ga-stat__value" }, h(Skeleton, { variant: "rect", className: "ga-stat__skeleton", width: "50%" })) : h("div", { className: "ga-stat__value" }, p.value),
+      foot,
+      p.chart != null && p.chart !== false ? h("div", { className: "ga-stat__chart" }, p.chart) : null
+    );
+  });
+
+  // src/components/EmptyState.ts
+  var React48 = __toESM(require_react(), 1);
+  var R47 = React48;
+  var EmptyState = R47.forwardRef(function EmptyState2(p, ref) {
+    const tone2 = p.tone || "neutral", level = p.headingLevel || 3;
+    const hasAction = p.action != null && p.action !== false, hasSecondary = p.secondaryAction != null && p.secondaryAction !== false;
+    const rest = omit(p, ["title", "description", "icon", "action", "secondaryAction", "tone", "compact", "headingLevel", "className"]);
+    return h(
+      "div",
+      Object.assign({ role: tone2 === "rust" ? "alert" : void 0 }, rest, {
+        ref,
+        className: cx("ga-empty", p.compact && "ga-empty--compact", p.className),
+        "data-tone": tone2
+      }),
+      p.icon != null ? h("div", { className: "ga-empty__icon", "aria-hidden": true }, p.icon) : null,
+      h("h" + level, { className: "ga-empty__title" }, p.title),
+      p.description != null && p.description !== false ? h("div", { className: "ga-empty__desc" }, p.description) : null,
+      hasAction || hasSecondary ? h(
+        "div",
+        { className: "ga-empty__actions" },
+        hasAction ? p.action : null,
+        hasSecondary ? p.secondaryAction : null
+      ) : null
     );
   });
   return __toCommonJS(src_exports);

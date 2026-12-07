@@ -1,0 +1,97 @@
+/* Gallium: DateRangePicker styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, text-field.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- DateRangePicker (matte) ---------- */
+.ga-date { position: relative; display: inline-grid; gap: var(--ga-field-gap, 6px); align-content: start; color: var(--ga-ink, var(--ink)); }
+.ga-date__trigger {
+  display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; min-width: 220px;
+  height: var(--ga-control-height, 44px); padding-inline: 14px 12px; margin: 0;
+  border: 1px solid var(--ga-edge, var(--edge)); border-radius: var(--ga-radius-md, var(--radius-md, 14px)); background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well));
+  font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); font-variant-numeric: tabular-nums; color: var(--ga-ink, var(--ink)); text-align: start;
+  cursor: pointer; transition: border-color 160ms; -webkit-tap-highlight-color: transparent;
+}
+.ga-date__trigger:hover { border-color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-date__trigger:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-date__trigger:disabled { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
+.ga-date__trigger svg { display: block; flex: none; color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-date__panel {
+  position: fixed; top: 0; left: 0; z-index: 40; display: flex; box-sizing: border-box; max-width: calc(100vw - 16px);
+  padding: 12px; gap: 12px; border-radius: 20px; background: var(--ga-ground-raised, var(--ground-raised)); box-shadow: var(--ga-shadow-panel, var(--shadow-panel));
+  color: var(--ga-ink, var(--ink)); font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-date__panel[hidden] { display: none; }
+.ga-date__presets {
+  display: flex; flex-direction: column; gap: 2px; min-width: 136px; margin: 0; padding: 0; padding-inline-end: 12px; list-style: none;
+  border-inline-end: 1px solid var(--ga-hairline, var(--hairline));
+}
+.ga-date__preset {
+  display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 34px; padding-inline: 12px; margin: 0;
+  border: 0; border-radius: 10px; background: none; color: var(--ga-ink, var(--ink)); font: 500 14px/20px var(--ga-font-sans, var(--font-sans)); text-align: start;
+  white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .ga-date__preset:not(.is-active):hover { background: var(--ga-wash, var(--wash)); } }
+.ga-date__preset.is-active { background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge)); font-weight: 600; }
+.ga-date__preset:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-date__cal { display: grid; gap: 8px; align-content: start; min-width: 252px; }
+.ga-date__cals { display: flex; flex-wrap: wrap; gap: 20px; }
+.ga-date__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ga-date__month { flex: 1 1 auto; margin: 0; font: 600 14px/20px var(--ga-font-sans, var(--font-sans)); text-align: center; }
+.ga-date__nav {
+  display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; margin: 0; border: 0;
+  border-radius: 50%; background: transparent; color: var(--ga-ink, var(--ink)); cursor: pointer; transition: background-color 160ms;
+}
+.ga-date__nav svg { display: block; }
+.ga-date__nav svg:dir(rtl) { transform: scaleX(-1); }
+@media (hover: hover) { .ga-date__nav:not(:disabled):hover { background: var(--ga-wash, var(--wash)); } }
+.ga-date__nav:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-date__nav:disabled { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
+/* A div grid of days (rows with role="row" lay out as 7-column sub-grids); a <table> keeps table layout. */
+.ga-date__grid { display: grid; grid-template-columns: repeat(7, 36px); row-gap: 2px; margin: 0; }
+.ga-date__grid:has(> [role="row"]), .ga-date__grid:has(> [role="rowgroup"]) { grid-template-columns: 1fr; }
+.ga-date__grid [role="rowgroup"] { display: grid; row-gap: 2px; }
+.ga-date__grid [role="row"] { display: grid; grid-template-columns: repeat(7, 36px); }
+table.ga-date__grid { display: table; border-collapse: separate; border-spacing: 0 2px; }
+table.ga-date__grid tr { display: table-row; }
+.ga-date__dow {
+  height: 28px; padding: 0; text-align: center; vertical-align: middle;
+  font: 600 11px/16px var(--ga-font-sans, var(--font-sans)); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ga-ink-muted, var(--ink-muted));
+}
+.ga-date__dow:not(th) { display: grid; place-items: center; }
+.ga-date__day {
+  position: relative; display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; padding: 0; margin: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--ga-ink, var(--ink));
+  font: 500 13px/1 var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .ga-date__day:not(:disabled):not([aria-disabled="true"]):not(.is-selected):hover { background: var(--ga-wash, var(--wash)); } }
+.ga-date__day:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: 1px; z-index: 1; }
+.ga-date__day.is-today { box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); font-weight: 700; }
+/* The range is a continuous well; its ends are solid ink discs. */
+.ga-date__day.is-in-range { border-radius: 0; background: var(--ga-well, var(--well)); }
+.ga-date__day.is-range-start { border-start-start-radius: 50%; border-end-start-radius: 50%; }
+.ga-date__day.is-range-end { border-start-end-radius: 50%; border-end-end-radius: 50%; }
+.ga-date__day.is-in-range.is-range-start, .ga-date__day.is-in-range.is-range-end { background: var(--ga-well, var(--well)); }
+.ga-date__day.is-selected, .ga-date__day.is-range-start, .ga-date__day.is-range-end {
+  background: var(--ga-ink, var(--ink)); color: var(--ga-ground-raised, var(--ground-raised)); font-weight: 700; box-shadow: none;
+}
+.ga-date__day.is-range-start.is-range-end { border-radius: 50%; }
+.ga-date__day.is-outside { color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-date__day.is-outside.is-in-range { background: transparent; }
+.ga-date__day:disabled, .ga-date__day[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; text-decoration: line-through; }
+.ga-date__footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ga-space-2, var(--space-2, 8px)) var(--ga-space-3, var(--space-3, 12px));
+  padding-block-start: 10px; border-top: 1px solid var(--ga-hairline, var(--hairline)); font: 400 13px/18px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted));
+}
+.ga-date__footer > :first-child:not(:only-child) { margin-inline-end: auto; }
+@media (max-width: 560px) {
+  .ga-date__panel { flex-direction: column; }
+  .ga-date__presets { flex-direction: row; flex-wrap: wrap; min-width: 0; padding-inline: 0; padding-block-end: 10px; border-inline-end: 0; border-bottom: 1px solid var(--ga-hairline, var(--hairline)); }
+  .ga-date__preset { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-date__trigger, .ga-date__nav { transition: none; }
+}
+
+} /* @layer gallium.components */

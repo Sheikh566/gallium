@@ -1,0 +1,194 @@
+"use client";
+import {
+  chain,
+  h,
+  omit,
+  useForkRef,
+  useLatest
+} from "./chunk-L5JDR3PL.mjs";
+
+// src/components/modal.ts
+import * as React from "react";
+var R = React;
+var MODAL_OPEN = "ga-modal-open";
+var MODAL_CLOSE = "ga-modal-close";
+var stack = [];
+function trackModal(d) {
+  const i = stack.indexOf(d);
+  if (i >= 0) stack.splice(i, 1);
+  stack.push(d);
+  document.dispatchEvent(new Event(MODAL_OPEN));
+}
+function releaseModal(d) {
+  const i = d ? stack.indexOf(d) : -1;
+  if (i < 0) return;
+  stack.splice(i, 1);
+  if (typeof document !== "undefined") document.dispatchEvent(new Event(MODAL_CLOSE));
+}
+function getActiveModal() {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const d = stack[i];
+    if (d.isConnected && (d.open || d.hasAttribute("open"))) return d;
+  }
+  return null;
+}
+var OWN = [
+  "open",
+  "defaultOpen",
+  "onOpenChange",
+  "trigger",
+  "onClose",
+  "onClosed",
+  "title",
+  "description",
+  "children",
+  "actions",
+  "dismissible",
+  "alloy",
+  "className",
+  "role",
+  "size",
+  "surface",
+  "width",
+  "side",
+  "id",
+  "onPointerDown",
+  "onClick",
+  "aria-label",
+  "aria-labelledby",
+  "aria-describedby",
+  "fref"
+];
+function join(...ids) {
+  const s = ids.filter(Boolean).join(" ");
+  return s || void 0;
+}
+function useModalShell(p, fref, dismissDefault) {
+  const ref = R.useRef(null), pr = useLatest(p), down = R.useRef(false), selfClose = R.useRef(false), returnTo = R.useRef(null);
+  const ctrl = p.open !== void 0;
+  const st = R.useState(!!p.defaultOpen), setSt = st[1];
+  const open = ctrl ? !!p.open : st[0];
+  const openRef = useLatest(open);
+  const [mounted, setMounted] = R.useState(open);
+  const base = R.useId();
+  const id = p.id || base + "-d";
+  const ids = { title: base + "-t", desc: base + "-x", content: base + "-c" };
+  const close = R.useCallback(() => {
+    const q = pr.current;
+    if (!(q.open !== void 0 ? q.open : openRef.current)) return;
+    if (q.open === void 0) setSt(false);
+    q.onOpenChange && q.onOpenChange(false);
+    q.onClose && q.onClose();
+  }, []);
+  function openFrom(el) {
+    const q = pr.current;
+    if (openRef.current) return;
+    returnTo.current = el;
+    if (q.open === void 0) setSt(true);
+    q.onOpenChange && q.onOpenChange(true);
+  }
+  R.useEffect(() => {
+    const d = ref.current;
+    if (!d || !open) return;
+    if (!returnTo.current) {
+      const a = document.activeElement;
+      returnTo.current = a instanceof HTMLElement && a !== document.body && !d.contains(a) ? a : null;
+    }
+    setMounted(true);
+    if (!d.open) {
+      try {
+        d.showModal();
+      } catch (e) {
+        d.setAttribute("open", "");
+      }
+    }
+    trackModal(d);
+  }, [open]);
+  R.useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    function onCancel(e) {
+      e.preventDefault();
+      close();
+    }
+    function onNativeClose() {
+      if (selfClose.current) {
+        selfClose.current = false;
+        return;
+      }
+      if (!d.open) releaseModal(d);
+      if (openRef.current) close();
+    }
+    d.addEventListener("cancel", onCancel);
+    d.addEventListener("close", onNativeClose);
+    return () => {
+      d.removeEventListener("cancel", onCancel);
+      d.removeEventListener("close", onNativeClose);
+      releaseModal(d);
+    };
+  }, []);
+  function finish() {
+    if (openRef.current) return;
+    const d = ref.current;
+    if (d && d.open) {
+      selfClose.current = true;
+      d.close();
+    }
+    releaseModal(d);
+    setMounted(false);
+    const r = returnTo.current;
+    returnTo.current = null;
+    const a = document.activeElement;
+    if (r && r.isConnected && (!a || a === document.body || d && d.contains(a))) r.focus();
+    else if (a && d && d.contains(a)) a.blur();
+    pr.current.onClosed && pr.current.onClosed();
+  }
+  const t = p.trigger;
+  const trigger = t && R.isValidElement(t) ? R.cloneElement(t, {
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": open ? id : void 0,
+    onClick: chain((e) => {
+      openFrom(e.currentTarget);
+    }, t.props.onClick)
+  }) : null;
+  const fork = useForkRef(ref, fref);
+  const alert = p.role === "alertdialog";
+  const dismissible = p.dismissible !== void 0 ? p.dismissible : dismissDefault && !alert;
+  function attrs(own) {
+    const hasKids = p.children != null && p.children !== false;
+    return Object.assign(omit(p, OWN), {
+      ref: fork,
+      id,
+      role: alert ? "alertdialog" : void 0,
+      "aria-labelledby": p.title ? ids.title : p["aria-labelledby"],
+      "aria-label": p.title ? void 0 : p["aria-label"],
+      "aria-describedby": join(p["aria-describedby"], p.description ? ids.desc : null, alert && hasKids && ids.content),
+      "data-state": open ? "open" : "closed",
+      onPointerDown: chain((e) => {
+        down.current = e.target === ref.current;
+      }, p.onPointerDown),
+      onClick: chain((e) => {
+        const hit = e.target === ref.current && down.current;
+        down.current = false;
+        if (hit && dismissible) close();
+      }, p.onClick)
+    }, own);
+  }
+  const slot = (s) => typeof s === "function" ? s(close) : s;
+  return { ref, open, mounted, close, finish, ids, trigger, slot, attrs };
+}
+function withTrigger(shell, dialog) {
+  return shell.trigger ? h(R.Fragment, null, shell.trigger, dialog) : dialog;
+}
+
+export {
+  MODAL_OPEN,
+  MODAL_CLOSE,
+  trackModal,
+  releaseModal,
+  getActiveModal,
+  useModalShell,
+  withTrigger
+};
+//# sourceMappingURL=chunk-IKS4OKJ2.mjs.map

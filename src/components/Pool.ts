@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { E } from '../renderer/engine';
@@ -8,13 +8,13 @@ import { useGallium } from '../provider';
 import type { PoolProps } from '../types';
 
 const R = React;
-const PULL = 9; // how far a droplet leans toward the pointer, in px
+const PULL = 9;
 
 /** A hero surface: a lumpy-rimmed puddle with stray droplets that lean toward the pointer. */
-const PoolSurface = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
+export const Pool = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
   const g = useGallium();
   const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const auto = nextSeed() * 101 + 7;
     const M: any = {
       bleed: 34, rip: [], seed: 0, drops: null, w: 0, h: 0,
@@ -28,7 +28,6 @@ const PoolSurface = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
         }
         return { seed, drops: out };
       },
-      // The canvas reaches past the farthest droplet (plus its lean toward the pointer) far enough for its shadow to fade.
       fit: () => {
         let reach = 0;
         M.specs().drops.forEach((d: any) => { reach = Math.max(reach, d.gap + 2 * d.r + PULL); });
@@ -83,10 +82,4 @@ const PoolSurface = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
     ref: fork, className: cx('ga-pool', !live && 'ga-flat', p.className),
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => { const l = localPoint(host.current!, e); addRipple(M.rip, l[0] + M.bleed, l[1] + M.bleed, 1.6); M.wake && M.wake(); p.onPointerDown && p.onPointerDown(e); }
   }), metalCanvas(cvs), h('div', { className: 'ga-pool__content' }, p.children));
-});
-
-/** A hero surface: a lumpy-rimmed puddle with stray droplets that lean toward the pointer. */
-// The metal registers its host once, on mount: a new `as` replaces that host, so remount.
-export const Pool = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
-  return h(PoolSurface, Object.assign({}, p, { ref, key: typeof p.as === 'string' ? p.as : p.as ? 'custom' : 'div' }));
 });

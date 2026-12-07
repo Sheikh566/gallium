@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useIsoLayoutEffect } from '../renderer/hooks';
+import { h, useIsoLayoutEffect } from '../renderer/domHooks';
 import { cx, omit } from '../renderer/util';
 import { useGallium, fill } from '../provider';
 import type { BreadcrumbItem, BreadcrumbsProps } from '../types';
@@ -17,11 +17,9 @@ export const Breadcrumbs = R.forwardRef<HTMLElement, BreadcrumbsProps>(function 
   const links = R.useRef<Array<HTMLElement | null>>([]), focusTo = R.useRef(-1);
   const max = p.maxItems == null ? Infinity : Math.max(2, Math.floor(p.maxItems));
   const collapse = !expanded && items.length > max;
-  // Keep the first item and the last (max - 1), so the current page and its parents stay visible.
   const tail = collapse ? max - 1 : 0;
-  const hiddenFrom = 1, hiddenTo = items.length - tail; // [hiddenFrom, hiddenTo) is collapsed
+  const hiddenFrom = 1, hiddenTo = items.length - tail;
   useIsoLayoutEffect(() => {
-    // After expanding, focus the first item that was hidden, so keyboard users land where the ellipsis was.
     if (focusTo.current >= 0) { const el = links.current[focusTo.current]; focusTo.current = -1; if (el) el.focus(); }
   });
   function crumb(it: BreadcrumbItem, i: number) {

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h } from '../renderer/hooks';
+import { h } from '../renderer/domHooks';
 import { cx, omit } from '../renderer/util';
 import type { SkeletonProps } from '../types';
 

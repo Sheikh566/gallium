@@ -1,5 +1,4 @@
 // @vitest-environment node
-// ScrollArea renders on the server: no window, no warnings, no bars until the client has measured.
 import { it, expect, vi } from 'vitest';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';

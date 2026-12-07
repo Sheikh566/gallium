@@ -1,21 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef } from '../renderer/hooks';
+import { h, useConst, useModel, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { usePlacement } from '../renderer/place';
 import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import { Button } from './Button';
-import type { ButtonProps, MenuItem, MenuProps } from '../types';
+import type { ButtonProps, MenuAction, MenuCheckItem, MenuItem, MenuProps } from '../types';
 
 const R = React;
 
-/**
- * Typeahead for menus and listboxes: each printable key extends a buffer that clears after 500 ms of quiet, and
- * match() returns the next enabled entry whose text starts with it (-1 for none). Repeating one letter cycles through
- * the entries that start with it.
- */
 export function useTypeahead() {
   const buf = R.useRef(''), timer = R.useRef<any>(0);
   R.useEffect(() => () => { clearTimeout(timer.current); }, []);
@@ -26,7 +21,6 @@ export function useTypeahead() {
       timer.current = setTimeout(() => { buf.current = ''; }, 500);
       const s = (buf.current += ch.toLowerCase());
       const same = s.split('').every((c) => c === s[0]), q = same ? s[0] : s, n = texts.length;
-      // A longer query may still match the current entry; a fresh letter (or a repeated one) looks past it.
       const start = same || from < 0 ? from + 1 : from;
       for (let k = 0; k < n; k++) {
         const i = ((start + k) % n + n) % n;
@@ -37,7 +31,6 @@ export function useTypeahead() {
   }));
 }
 
-/** True for a key that types a character (not a shortcut). */
 export function printable(e: React.KeyboardEvent): boolean {
   return e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 }
@@ -54,8 +47,20 @@ function isRow(it: MenuItem | undefined): it is MenuItem & Row {
   return !!it && !('separator' in it) && !('group' in it);
 }
 
-// A matte panel of items with one gallium bead under the active item. The bead's top and bottom edges ride lead and
-// trail springs, so it stretches as it slides from item to item.
+const PANEL_OPEN: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
+const LIST: React.CSSProperties = { position: 'relative', zIndex: 1, flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' };
+
+function rowBox(el: HTMLElement, sc: HTMLElement): { top: number; left: number } {
+  let top = 0, left = 0, n: HTMLElement | null = el;
+  while (n && n !== sc) {
+    top += n.offsetTop; left += n.offsetLeft;
+    const next = n.offsetParent as HTMLElement | null;
+    if (!next || !sc.contains(next)) { top -= sc.offsetTop; left -= sc.offsetLeft; break; }
+    n = next;
+  }
+  return { top, left };
+}
+
 /**
  * A menu button. Arrow keys, Home and End skip separators, group labels and disabled items; typing jumps to an item;
  * Escape closes and refocuses the trigger. ref and other attributes reach the outer element.
@@ -67,21 +72,23 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
   const st = R.useState(!!p.defaultOpen);
   const open = ctrl ? !!p.open : st[0];
   const [active, setActive] = R.useState(-1);
-  const baseId = useIdSafe('ga-menu');
+  const baseId = R.useId();
   const wrap = R.useRef<HTMLDivElement>(null), trig = R.useRef<HTMLSpanElement>(null), host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
+  const list = R.useRef<HTMLDivElement>(null);
   const rows = R.useRef<Array<HTMLDivElement | null>>([]), picking = R.useRef<any>(0), pending = R.useRef<(() => void) | null>(null);
   const ta = useTypeahead();
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 12, rip: [], seed: (nextSeed() * 2.3) % 41, idx: -1,
       top: new Spring(0, LEAD[0], LEAD[1]), bot: new Spring(0, TRAIL[0], TRAIL[1]), grow: new Spring(0, 300, 0.45),
-      x0: 6, x1: 100,
+      x0: 6, x1: 100, v0: 0, v1: 1e5,
       floorEl: () => host.current,
       aim: (i: number, snap: boolean) => {
-        const el = rows.current[i];
-        if (!el) { M.grow.t = 0; M.wake && M.wake(); return; }
-        const t = el.offsetTop, b = t + el.offsetHeight;
-        M.x0 = el.offsetLeft; M.x1 = el.offsetLeft + el.offsetWidth;
+        const el = rows.current[i], sc = list.current;
+        if (!el || !sc) { M.grow.t = 0; M.wake && M.wake(); return; }
+        const r = rowBox(el, sc), t = sc.offsetTop - sc.scrollTop + r.top, b = t + el.offsetHeight;
+        M.v0 = sc.offsetTop; M.v1 = sc.offsetTop + (sc.clientHeight || 1e5);
+        M.x0 = sc.offsetLeft + r.left; M.x1 = M.x0 + el.offsetWidth;
         if (snap || M.grow.x < 0.05) { M.top.snap(t); M.bot.snap(b); }
         else if (t > M.top.t) { M.bot.set(LEAD[0], LEAD[1]); M.top.set(TRAIL[0], TRAIL[1]); M.top.t = t; M.bot.t = b; }
         else { M.top.set(LEAD[0], LEAD[1]); M.bot.set(TRAIL[0], TRAIL[1]); M.top.t = t; M.bot.t = b; }
@@ -93,7 +100,9 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
       scene: (w: number, hh: number, B: number) => {
         const gr = Math.max(0, M.grow.x);
         if (gr < 0.02) return { prims: [] };
-        const t = Math.min(M.top.x, M.bot.x), b = Math.max(M.top.x, M.bot.x), cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M.x1 - M.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
+        const t = Math.max(M.v0, Math.min(M.top.x, M.bot.x)), b = Math.min(M.v1, Math.max(M.top.x, M.bot.x));
+        if (b - t < 4) return { prims: [] };
+        const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M.x1 - M.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
         const rest = (rows.current[M.idx] ? rows.current[M.idx]!.offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
         return { prims: [[0, B + (M.x0 + M.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M.rip, seed: M.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M.alloy };
       }
@@ -101,9 +110,15 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
     return M;
   });
   M.alloy = p.alloy || g.alloy;
-  const placed = usePlacement(open, trig, host, { side: p.side || 'bottom', align: p.align === 'end' ? 'end' : 'start', gap: 10 });
+  const placed = usePlacement(open, trig, host, { side: p.side || 'bottom', align: p.align === 'end' ? 'end' : 'start', gap: 10, fitHeight: true });
   useIsoLayoutEffect(() => {
     if (!open) { M.idx = -1; M.grow.snap(0); if (active !== -1) setActive(-1); return; }
+    const sc = list.current, el = rows.current[active];
+    if (sc && el) {
+      const top = rowBox(el, sc).top;
+      if (top < sc.scrollTop) sc.scrollTop = top;
+      else if (top + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = top + el.offsetHeight - sc.clientHeight;
+    }
     if (M.idx !== active) { const first = M.idx < 0; M.idx = active; M.aim(active, first); }
   });
   function setOpen(v: boolean) {
@@ -115,16 +130,14 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
     if (!open) return;
     function onDoc(e: PointerEvent) {
       if (!wrap.current || wrap.current.contains(e.target as Node)) return;
-      // A press elsewhere during the short pause after choosing an item: run the choice now, and leave focus to the press.
       if (picking.current) { clearTimeout(picking.current); picking.current = 0; const f = pending.current; pending.current = null; close(false); if (f) f(); return; }
       close(false);
     }
     document.addEventListener('pointerdown', onDoc);
     return () => { document.removeEventListener('pointerdown', onDoc); };
   });
-  R.useEffect(() => { if (open && active >= 0 && rows.current[active]) rows.current[active]!.focus(); }, [open, active]);
+  R.useEffect(() => { if (open && active >= 0 && rows.current[active]) rows.current[active]!.focus({ preventScroll: true }); }, [open, active]);
   R.useEffect(() => () => { clearTimeout(picking.current); }, []);
-  // Closed another way (Escape, Tab, the trigger, a controlled open) during the pause after a choice: run it now.
   R.useEffect(() => {
     if (open || !picking.current) return;
     clearTimeout(picking.current); picking.current = 0;
@@ -140,7 +153,11 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
     if (!enabled(i) || picking.current) return;
     const it = items[i] as Row;
     const el = rows.current[i];
-    if (el) { addRipple(M.rip, M.bleed + el.offsetLeft + el.offsetWidth / 2, M.bleed + el.offsetTop + el.offsetHeight / 2, 1.6); M.wake && M.wake(); }
+    const sc = list.current;
+    if (el && sc) {
+      const r = rowBox(el, sc);
+      addRipple(M.rip, M.bleed + sc.offsetLeft + r.left + el.offsetWidth / 2, M.bleed + sc.offsetTop - sc.scrollTop + r.top + el.offsetHeight / 2, 1.6); M.wake && M.wake();
+    }
     const checkable = it.type === 'checkbox' || it.type === 'radio';
     const fire = () => {
       if (it.type === 'checkbox') it.onCheckedChange && it.onCheckedChange(!it.checked);
@@ -156,8 +173,8 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
       if (!isRow(it)) return '';
       if (it.textValue != null) return it.textValue;
       if (typeof it.label === 'string' || typeof it.label === 'number') return String(it.label);
-      const el = rows.current[i], lab = el && el.querySelector('.ga-menu__label');
-      return (lab && lab.textContent) || '';
+      const el = rows.current[i], lab = el && (el.querySelector('.ga-menu__label') || el);
+      return (lab && lab.textContent && lab.textContent.trim()) || '';
     });
   }
   function onTrigKey(e: React.KeyboardEvent) {
@@ -181,7 +198,6 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
     }
   }
 
-  // The trigger: the caller's element (an icon Button, say) or a Button showing label. Either way it gets the ARIA.
   const own = p.trigger as ReactElement<any> | undefined;
   const trigId = (own && own.props && own.props.id) || baseId + '-trigger';
   const aria = { id: trigId, 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': baseId };
@@ -202,13 +218,12 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
       className: cx('ga-menu__item', i === active && 'is-active', it.tone === 'rust' && 'ga-menu__item--rust'),
       onPointerMove: () => { if (i !== active && enabled(i)) setActive(i); },
       onClick: () => { pick(i); }
-    },
-      checks ? h('span', { className: 'ga-menu__check', 'aria-hidden': true }, it.checked ? (it.type === 'radio' ? DOT : it.type === 'checkbox' ? CHECK : null) : null) : null,
-      it.icon ? h('span', { className: 'ga-menu__icon', 'aria-hidden': true }, it.icon) : null,
-      h('span', { className: 'ga-menu__label' }, it.label),
-      it.hint ? h('span', { className: 'ga-menu__hint' }, it.hint) : null);
+    }, p.renderItem ? p.renderItem(it as MenuAction | MenuCheckItem, { active: i === active, checked: !!it.checked }) : [
+      checks ? h('span', { key: 'c', className: 'ga-menu__check', 'aria-hidden': true }, it.checked ? (it.type === 'radio' ? DOT : it.type === 'checkbox' ? CHECK : null) : null) : null,
+      it.icon ? h('span', { key: 'i', className: 'ga-menu__icon', 'aria-hidden': true }, it.icon) : null,
+      h('span', { key: 'l', className: 'ga-menu__label' }, it.label),
+      it.hint ? h('span', { key: 'h', className: 'ga-menu__hint' }, it.hint) : null]);
   }
-  // A group label starts a role="group" that runs to the next label or separator; the label names it and is skipped by the keys.
   const body: ReactNode[] = [];
   let grp: { id: string; label: ReactNode; kids: ReactNode[] } | null = null;
   const flush = () => {
@@ -225,12 +240,14 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
   flush();
 
   const fork = useForkRef(wrap, ref);
-  const rest = omit(p, ['label', 'trigger', 'items', 'variant', 'size', 'align', 'side', 'open', 'defaultOpen', 'onOpenChange', 'alloy', 'className', 'aria-label']);
+  const rest = omit(p, ['label', 'trigger', 'items', 'variant', 'size', 'align', 'side', 'open', 'defaultOpen', 'onOpenChange', 'alloy', 'className', 'aria-label', 'renderItem']);
   return h('div', Object.assign(rest, { ref: fork, className: cx('ga-menu', p.className), 'data-state': open ? 'open' : 'closed' }),
     h('span', { ref: trig, className: 'ga-menu__trigger' }, trigger),
     h('div', {
       ref: host, id: baseId, role: 'menu', 'aria-label': named, 'aria-labelledby': named ? undefined : trigId,
       hidden: !open, 'data-state': open ? 'open' : 'closed', 'data-side': placed.side,
+      style: open ? PANEL_OPEN : undefined,
       className: cx('ga-menu__panel', !live && 'ga-flat'), onKeyDown: onMenuKey
-    }, metalCanvas(cvs), body));
+    }, metalCanvas(cvs),
+      h('div', { ref: list, role: 'none', className: 'ga-menu__list', style: LIST, onScroll: () => { if (M.idx >= 0) M.aim(M.idx, true); } }, body)));
 });

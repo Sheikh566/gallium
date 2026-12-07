@@ -1,0 +1,44 @@
+/* Gallium: TextField styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- TextField (matte) ---------- */
+.ga-field { display: grid; gap: var(--ga-field-gap, 6px); align-content: start; width: 100%; max-width: 360px; }
+.ga-field__label { font: 600 13px/16px var(--ga-font-sans, var(--font-sans)); letter-spacing: 0.02em; color: var(--ga-ink, var(--ink)); }
+.ga-field__input {
+  box-sizing: border-box; height: var(--ga-control-height, 44px); width: 100%; padding: 0 16px;
+  border: 1px solid var(--ga-edge, var(--edge)); border-radius: var(--ga-radius-md, var(--radius-md, 14px));
+  background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well));
+  font: 400 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); outline: none;
+  transition: border-color 160ms;
+}
+.ga-field__input::placeholder { color: var(--ga-ink-muted, var(--ink-muted)); opacity: 1; }
+.ga-field__input:hover { border-color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-field__input:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-field__note { margin: 0; font: 400 12px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-field.is-error .ga-field__input { border-color: var(--ga-rust, var(--rust)); }
+.ga-field.is-error .ga-field__note { color: var(--ga-rust, var(--rust)); }
+.ga-field__req { color: var(--ga-rust, var(--rust)); }
+/* A disabled field dims as one piece, label to note, like Checkbox, Radio and Toggle. */
+.ga-field.is-disabled { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+.ga-field.is-disabled .ga-field__input { cursor: not-allowed; }
+.ga-field__input[readonly] { background: transparent; box-shadow: none; }
+/* prefix / suffix: the box draws the border, the input inside goes borderless */
+.ga-field__box {
+  position: relative; display: flex; align-items: center; box-sizing: border-box; height: var(--ga-control-height, 44px); width: 100%;
+  border: 1px solid var(--ga-edge, var(--edge)); border-radius: var(--ga-radius-md, var(--radius-md, 14px)); background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well));
+  transition: border-color 160ms;
+}
+.ga-field__box:hover { border-color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-field__box:focus-within { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-field__box .ga-field__input { height: 100%; border: 0; background: transparent; box-shadow: none; min-width: 0; flex: 1; }
+.ga-field__box .ga-field__input:focus-visible { outline: none; }
+.ga-field__affix { display: inline-flex; align-items: center; flex: none; color: var(--ga-ink-muted, var(--ink-muted)); font: 500 14px/1 var(--ga-font-sans, var(--font-sans)); }
+.ga-field__affix--start { padding-inline-start: 14px; }
+.ga-field__affix--end { padding-inline-end: 8px; }
+.ga-field__affix--start + .ga-field__input { padding-inline-start: 8px; }
+.ga-field.is-error .ga-field__box { border-color: var(--ga-rust, var(--rust)); }
+
+} /* @layer gallium.components */

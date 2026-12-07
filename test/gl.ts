@@ -1,6 +1,3 @@
-// Switches the canvas between a working WebGL2 context (a do-nothing fake that compiles and links) and none at all.
-// The renderer caches its first answer, so call this before the first component in a test file mounts.
-
 function noop() { return {}; }
 
 function fakeWebGL2(): WebGL2RenderingContext {

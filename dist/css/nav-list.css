@@ -1,0 +1,49 @@
+/* Gallium: NavList styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- NavList ---------- */
+/* The nav is the metal host. No overflow here (it would clip the bleed): scroll the sidebar around it instead. */
+.ga-nav { position: relative; display: block; font-family: var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); }
+.ga-nav > .ga-metal { z-index: 1; }
+.ga-nav__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ga-nav--horizontal .ga-nav__list { display: flex; flex-wrap: wrap; }
+.ga-nav--stacked .ga-nav__list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.ga-nav__item { min-width: 0; }
+.ga-nav__link {
+  position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 40px;
+  padding: 8px 12px; padding-inline-start: 18px; margin: 0; border: 0; border-radius: var(--ga-radius-md, var(--radius-md, 14px)); background: none;
+  font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); text-align: start; text-decoration: none;
+  cursor: pointer; transition: background 120ms, color 120ms; -webkit-tap-highlight-color: transparent;
+}
+/* In a row the thread lies along the bottom of the well, so the padding moves there. */
+.ga-nav--horizontal .ga-nav__link { min-height: 44px; padding: 8px 14px 12px; }
+.ga-nav--stacked .ga-nav__link { flex-direction: column; justify-content: center; gap: 2px; padding: 12px 4px; font-size: 12px; line-height: 16px; text-align: center; }
+@media (hover: hover) {
+  .ga-nav__link:not(.is-current):not([data-disabled]):hover { background: var(--ga-wash, var(--wash)); color: var(--ga-ink, var(--ink)); }
+}
+/* The current item is a machined well, with its edge rim; the thread of gallium lies in it. */
+.ga-nav__link.is-current { background: var(--ga-well, var(--well)); color: var(--ga-ink, var(--ink)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+/* The items are 6px apart and the ring reaches 4px out, so it never crosses into the next item. */
+.ga-nav__link:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-nav__link[data-disabled] { cursor: not-allowed; opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+.ga-nav__icon { position: relative; display: inline-flex; flex: none; }
+.ga-nav__glyph { display: inline-flex; width: 20px; height: 20px; }
+.ga-nav__glyph > svg { width: 100%; height: 100%; }
+.ga-nav__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-nav--stacked .ga-nav__label { flex: none; max-width: 100%; }
+.ga-nav__count {
+  flex: none; margin-inline-start: auto; padding: 0 8px; border-radius: var(--ga-radius-pill, var(--radius-pill, 999px)); background: var(--ga-wash, var(--wash));
+  font: 500 12px/20px var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums; color: var(--ga-ink, var(--ink));
+}
+/* Stacked, the count sits on the icon's top corner. */
+.ga-nav--stacked .ga-nav__count { position: absolute; top: -8px; inset-inline-start: calc(100% - 4px); margin: 0; padding: 0 5px; font-size: 11px; line-height: 16px; }
+/* Flat: a solid ink bar where the thread would lie. */
+.ga-nav.ga-flat .ga-nav__link.is-current::before {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 3px; width: 4px; border-radius: 999px; background: var(--ga-ink, var(--ink));
+}
+.ga-nav.ga-flat:is([data-axis="row"], .ga-nav--horizontal:not([data-axis="column"])) .ga-nav__link.is-current::before { inset-block: auto 3px; inset-inline: 14px; width: auto; height: 4px; }
+
+} /* @layer gallium.components */

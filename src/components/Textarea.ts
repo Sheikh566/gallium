@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useIdSafe, useForkRef, useIsoLayoutEffect, useFormReset } from '../renderer/hooks';
+import { h, useForkRef, useIsoLayoutEffect, useFormReset } from '../renderer/domHooks';
 import { cx, omit, chain } from '../renderer/util';
 import { useGallium, fill } from '../provider';
 import type { TextareaProps } from '../types';
@@ -10,7 +10,6 @@ function lengthOf(v: unknown): number {
   return v == null ? 0 : Array.isArray(v) ? v.join(',').length : String(v).length;
 }
 
-// Grows the textarea to fit its content, between its rows and maxRows; past maxRows it scrolls.
 function fit(el: HTMLTextAreaElement, maxRows: number) {
   const cs = getComputedStyle(el);
   const line = parseFloat(cs.lineHeight) || 22;
@@ -19,7 +18,6 @@ function fit(el: HTMLTextAreaElement, maxRows: number) {
   const prev = el.style.height;
   el.style.height = 'auto';
   const content = el.scrollHeight;
-  // No layout (jsdom, or a hidden field): leave the height alone.
   if (!content) { el.style.height = prev; return; }
   const cap = line * maxRows + pad + border;
   const want = content + border;
@@ -33,7 +31,7 @@ function fit(el: HTMLTextAreaElement, maxRows: number) {
  */
 export const Textarea = R.forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(p, ref) {
   const g = useGallium();
-  const auto = useIdSafe('ga-ta');
+  const auto = R.useId();
   const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
   const ta = R.useRef<HTMLTextAreaElement>(null), fork = useForkRef(ta, ref);
   const ctrl = p.value !== undefined;
@@ -42,18 +40,15 @@ export const Textarea = R.forwardRef<HTMLTextAreaElement, TextareaProps>(functio
   const maxRows = p.maxRows || 8;
   const limit = p.maxLength != null && p.maxLength > 0 ? p.maxLength : 0;
   const left = limit ? limit - count : 0;
-  // "Near the limit": the last tenth, at least 10 characters.
   const near = !!limit && left <= Math.max(10, Math.round(limit * 0.1));
   const wasAuto = R.useRef(!!p.autoResize);
   const [resets, setResets] = R.useState(0);
   useIsoLayoutEffect(() => {
     const el = ta.current; if (!el) return;
     if (p.autoResize) fit(el, maxRows);
-    else if (wasAuto.current) { el.style.height = ''; el.style.overflowY = ''; } // turned off: height back to rows and the user
+    else if (wasAuto.current) { el.style.height = ''; el.style.overflowY = ''; }
     wasAuto.current = !!p.autoResize;
   }, [p.autoResize, p.value, maxRows, resets]);
-  // After a form reset the native value is back to its default: count it again, and re-render, which puts a controlled
-  // value back and refits the height in the effect above.
   useFormReset(ta, () => {
     const el = ta.current; if (!el) return;
     if (!ctrl) setTyped(el.value.length);
@@ -79,6 +74,5 @@ export const Textarea = R.forwardRef<HTMLTextAreaElement, TextareaProps>(functio
       note ? h('p', { id: id + '-note', className: 'ga-field__note' }, note) : null,
       p.showCount ? h('span', { id: countId, className: cx('ga-field__count', near && 'is-near', limit && left <= 0 && 'is-full') }, limit ? count + '/' + limit : String(count)) : null
     ) : null,
-    // Announced only near the limit, so every keystroke is not read out.
     p.showCount && limit ? h('span', { className: 'ga-vh', 'aria-live': 'polite' }, near ? remaining(Math.max(0, left)) : '') : null);
 });

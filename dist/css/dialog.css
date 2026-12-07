@@ -1,0 +1,65 @@
+/* Gallium: Dialog styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Dialog ---------- */
+.ga-dialog {
+  box-sizing: border-box; padding: 30px 16px; margin: auto; border: 0; background: transparent; color: var(--ga-ink, var(--ink));
+  max-width: min(560px, 100vw); max-height: 100vh; overflow: visible;
+}
+@media (max-width: 520px) {
+  .ga-dialog__surface--liquid { padding: 26px 22px 20px; }
+}
+.ga-dialog::backdrop { background: rgba(8, 9, 11, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.ga-dialog__surface { position: relative; isolation: isolate; box-sizing: border-box; width: 420px; max-width: 100%; border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); }
+.ga-dialog__surface--liquid { padding: 30px 30px 24px; }
+.ga-dialog__surface--liquid .ga-dialog__body { opacity: 0; transition: opacity 120ms; text-shadow: 0 0 8px var(--ga-liquid-halo, var(--liquid-halo)); }
+/* The surface itself never scrolls (that would clip the metal's bleed); long content scrolls inside it. */
+.ga-dialog__surface--liquid .ga-dialog__content { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px; }
+.ga-dialog.is-open .ga-dialog__surface--liquid .ga-dialog__body { opacity: 1; transition: opacity 280ms 220ms; }
+.ga-dialog__surface--matte {
+  padding: 28px; background: var(--ga-ground-raised, var(--ground-raised)); box-shadow: var(--ga-shadow-panel, var(--shadow-panel));
+  opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 180ms, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.ga-dialog.is-open .ga-dialog__surface--matte { opacity: 1; transform: none; }
+/* Long content scrolls between the title and the actions, so the actions stay on screen; a hairline marks the top
+   edge once it has scrolled. The padding keeps room for the metal of controls at its edges. */
+.ga-dialog__surface--matte .ga-dialog__body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ga-dialog__surface--matte .ga-dialog__body > * { flex: none; }
+.ga-dialog__surface--matte .ga-dialog__content {
+  flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 12px; margin: -12px;
+  border-top: 1px solid transparent; transition: border-color 160ms;
+}
+.ga-dialog__surface--matte .ga-dialog__content[data-scrolled] { border-top-color: var(--ga-hairline, var(--hairline)); }
+.ga-dialog__body { position: relative; z-index: 1; display: grid; gap: var(--ga-space-4, var(--space-4, 16px)); }
+.ga-dialog__title { margin: 0; font: 500 24px/30px var(--ga-font-display, var(--font-display)); letter-spacing: -0.01em; text-wrap: balance; }
+.ga-dialog__content { font: 400 15px/22px var(--ga-font-sans, var(--font-sans)); }
+.ga-dialog__content p { margin: 0; }
+.ga-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ga-space-3, var(--space-3, 12px)); padding-top: var(--ga-space-2, var(--space-2, 8px)); }
+.ga-dialog__surface--liquid:is(.ga-flat, :not([data-ga-painted])) { background: var(--ga-env-zenith, var(--env-zenith)); }
+.ga-dialog__surface--liquid.ga-flat .ga-dialog__body { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-dialog__surface--matte, .ga-dialog__body { transition: none !important; }
+}
+
+/* ---------- Dialog: description and sizes ---------- */
+.ga-dialog__desc { margin: calc(-1 * var(--ga-space-2, var(--space-2, 8px))) 0 0; font: 400 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); }
+/* Only on matte: ink-muted never sits on metal. */
+.ga-dialog__surface--matte .ga-dialog__desc { color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-dialog--sm .ga-dialog__surface { width: 360px; }
+.ga-dialog--lg { max-width: min(592px, 100vw); }
+.ga-dialog--lg .ga-dialog__surface { width: 560px; }
+.ga-dialog--full {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100vh; max-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.ga-dialog--full .ga-dialog__surface { width: 100%; height: 100%; max-height: none; }
+.ga-dialog--full .ga-dialog__body { display: flex; flex-direction: column; height: 100%; }
+/* The surface never scrolls (that would clip the metal's bleed); the content does. */
+.ga-dialog--full .ga-dialog__content { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
+
+} /* @layer gallium.components */

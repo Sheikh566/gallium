@@ -35,5 +35,23 @@ jobs:
             exit 1
           fi
 
-      # prepublishOnly runs typecheck, tests and build first.
-      - run: npm publish --access public
+      # Release gates: nothing is published unless all of these pass on the tagged commit.
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run tokens:check
+      - name: Check dist/css/ matches dist/gallium.css
+        run: node scripts/split-css.mjs --check
+      - run: npm run bundle:check
+      - name: Check the build matches the committed dist/
+        run: |
+          git diff --exit-code -- dist/
+          untracked="$(git ls-files --others --exclude-standard -- dist/)"
+          if [ -n "$untracked" ]; then
+            echo "The build wrote files that are not committed:"
+            echo "$untracked"
+            exit 1
+          fi
+
+      # prepublishOnly runs its own checks again; --provenance links the package to this workflow run.
+      - run: npm publish --provenance --access public

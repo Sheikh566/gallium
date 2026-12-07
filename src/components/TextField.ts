@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useIdSafe } from '../renderer/hooks';
+import { h } from '../renderer/domHooks';
 import { cx, omit } from '../renderer/util';
 import type { TextFieldProps } from '../types';
 
@@ -10,7 +10,7 @@ const R = React;
  * ref and every input attribute (type, name, required, readOnly, autoComplete...) reach the <input>.
  */
 export const TextField = R.forwardRef<HTMLInputElement, TextFieldProps>(function TextField(p, ref) {
-  const auto = useIdSafe('ga-tf');
+  const auto = R.useId();
   const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
   const rest = omit(p, ['label', 'hint', 'error', 'invalid', 'prefix', 'suffix', 'className', 'id', 'style']);
   const own = p['aria-describedby'];

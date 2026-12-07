@@ -1,0 +1,47 @@
+/* Gallium: Stat styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, skeleton.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Stat ---------- */
+/* A matte KPI tile. Padding follows --ga-card-padding (-block, -inline), so it lines up with Cards and tightens with
+   [data-density="compact"]. The figure is tabular monospace so a row of tiles reads as columns. */
+.ga-stat {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; box-sizing: border-box; min-width: 0;
+  padding-block: var(--ga-card-padding-block, var(--ga-card-padding, 20px)); padding-inline: var(--ga-card-padding-inline, var(--ga-card-padding, 22px));
+  border: 1px solid var(--ga-hairline, var(--hairline)); border-radius: var(--ga-radius-lg, var(--radius-lg, 28px));
+  background: var(--ga-ground-raised, var(--ground-raised)); color: var(--ga-ink, var(--ink)); font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-stat__head { display: flex; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px)); min-width: 0; }
+.ga-stat__label { flex: 1 1 auto; min-width: 0; font: 500 13px/18px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-stat__icon {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; margin-block: -4px;
+  border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); background: var(--ga-well, var(--well)); color: var(--ga-ink-muted, var(--ink-muted));
+}
+.ga-stat__icon svg { display: block; width: 18px; height: 18px; }
+.ga-stat__value {
+  min-width: 0; overflow-wrap: anywhere; font: 600 28px/36px var(--ga-font-mono, var(--font-mono));
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ga-ink, var(--ink));
+}
+.ga-stat--sm .ga-stat__value { font-size: 20px; line-height: 28px; }
+.ga-stat--lg .ga-stat__value { font-size: 36px; line-height: 44px; }
+.ga-stat__skeleton { height: 0.8em; margin-block: 0.15em; }
+.ga-stat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: 400 13px/18px var(--ga-font-sans, var(--font-sans)); }
+.ga-stat__delta {
+  display: inline-flex; align-items: center; gap: 3px; height: 22px; padding-inline: 6px 8px; border-radius: var(--ga-radius-sm, var(--radius-sm, 10px));
+  background: var(--ga-well, var(--well)); color: var(--ga-ink, var(--ink)); font: 600 12px/1 var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums;
+}
+.ga-stat__delta:not([data-direction]) { padding-inline: 8px; }
+.ga-stat__delta[data-tone="patina"] { background: var(--ga-patina-wash, var(--patina-wash)); color: var(--ga-patina, var(--patina)); }
+.ga-stat__delta[data-tone="brass"] { background: var(--ga-brass-wash, var(--brass-wash)); color: var(--ga-brass, var(--brass)); }
+.ga-stat__delta[data-tone="rust"] { background: var(--ga-rust-wash, var(--rust-wash)); color: var(--ga-rust, var(--rust)); }
+.ga-stat__arrow { display: block; flex: none; }
+.ga-stat__hint { min-width: 0; color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-stat__chart { min-width: 0; height: 40px; margin-block-start: 4px; color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-stat__chart > svg { display: block; width: 100%; height: 100%; }
+[data-density="compact"] .ga-stat { gap: 4px; }
+[data-density="compact"] .ga-stat--md .ga-stat__value { font-size: 24px; line-height: 32px; }
+[data-density="compact"] .ga-stat--lg .ga-stat__value { font-size: 30px; line-height: 38px; }
+
+} /* @layer gallium.components */

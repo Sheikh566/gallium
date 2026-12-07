@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIdSafe } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
 import { Spring } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed, smooth01, omit } from '../renderer/util';
@@ -8,8 +8,6 @@ import type { ProgressProps } from '../types';
 
 const R = React;
 
-// A thread of gallium pours along a groove with a fatter leading meniscus. Without a value, three drops travel,
-// merging and splitting as they pass each other.
 /** A progress bar; leave out value for indeterminate. */
 export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Progress(p, ref) {
   const g = useGallium();
@@ -17,7 +15,7 @@ export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Pro
   const indet = p.value == null;
   const frac = indet ? 0 : Math.max(0, Math.min(1, p.value! / max));
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), groove = R.useRef<HTMLDivElement>(null), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 14, frac, indet, seed: (nextSeed() * 8.3) % 59,
       fill: new Spring(frac, 110, 0.78),
@@ -47,7 +45,7 @@ export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Pro
   M.alloy = g.alloy;
   const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
   const pct = Math.round(frac * 100);
-  const labelId = useIdSafe('ga-pg') + '-l';
+  const labelId = R.useId() + '-l';
   const shown = indet ? null : (p.format ? p.format(p.value!) : pct + '%');
   const rest = omit(p, ['value', 'max', 'label', 'format', 'alloy', 'className', 'aria-label']);
   return h('div', Object.assign(rest, { ref, className: cx('ga-progress', p.className), 'data-state': indet ? 'indeterminate' : frac >= 1 ? 'complete' : 'loading' }),

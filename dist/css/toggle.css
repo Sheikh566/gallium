@@ -1,0 +1,26 @@
+/* Gallium: Toggle styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Toggle ---------- */
+.ga-toggle {
+  display: inline-flex; align-items: center; gap: var(--ga-space-3, var(--space-3, 12px));
+  padding: 4px; margin: -4px; border: 0; background: none; color: var(--ga-ink, var(--ink));
+  font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); cursor: pointer; border-radius: var(--ga-radius-pill, var(--radius-pill, 999px));
+  -webkit-tap-highlight-color: transparent;
+}
+.ga-toggle__track {
+  position: relative; flex: none; width: 56px; height: 32px; border-radius: var(--ga-radius-pill, var(--radius-pill, 999px));
+  background-color: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge));
+  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ga-toggle.is-on .ga-toggle__track { background-color: var(--ga-gilt, var(--gilt)); }
+.ga-toggle:focus-visible { outline: none; }
+.ga-toggle:focus-visible .ga-toggle__track { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset, var(--focus-offset, 3px)); }
+.ga-toggle:disabled { cursor: not-allowed; opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+.ga-toggle[aria-readonly="true"] { cursor: default; }
+.ga-toggle.is-invalid .ga-toggle__track { box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1.5px var(--ga-rust, var(--rust)); }
+
+} /* @layer gallium.components */

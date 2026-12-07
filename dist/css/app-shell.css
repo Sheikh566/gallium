@@ -1,0 +1,96 @@
+/* Gallium: AppShell styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- AppShell ---------- */
+/* A matte two-column frame: a sticky sidebar that scrolls on its own, and a main column with a sticky top bar.
+   Hooks: --ga-shell-sidebar-width, --ga-shell-collapsed-width (set from the sidebarWidth and collapsedWidth props),
+   --ga-shell-header-padding, --ga-shell-main-padding. minmax(0, 1fr) and min-width: 0 let wide content (a table)
+   scroll inside the page instead of widening it. */
+.ga-shell {
+  --ga-shell-current-width: var(--ga-shell-sidebar-width, 248px);
+  position: relative; display: grid; grid-template-columns: var(--ga-shell-current-width) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh;
+  background: var(--ga-ground, var(--ground)); color: var(--ga-ink, var(--ink)); font-family: var(--ga-font-sans, var(--font-sans));
+  transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ga-shell[data-collapsed] { --ga-shell-current-width: var(--ga-shell-collapsed-width, 68px); }
+.ga-shell--no-sidebar { grid-template-columns: minmax(0, 1fr); }
+/* The skip link stays out of sight until it takes keyboard focus. */
+.ga-shell__skip {
+  position: absolute; z-index: 50; inset-block-start: 8px; inset-inline-start: 8px; padding-block: 10px; padding-inline: 16px;
+  border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); background: var(--ga-ground-raised, var(--ground-raised)); color: var(--ga-ink, var(--ink));
+  box-shadow: var(--ga-shadow-panel, var(--shadow-panel)); font: 600 14px/20px var(--ga-font-sans, var(--font-sans)); text-decoration: none;
+  transform: translateY(calc(-100% - 16px)); opacity: 0; pointer-events: none;
+}
+.ga-shell__skip:focus, .ga-shell__skip:focus-visible {
+  transform: none; opacity: 1; pointer-events: auto;
+  outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px));
+}
+.ga-shell__sidebar {
+  position: sticky; inset-block-start: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--ga-space-6, var(--space-6, 24px));
+  height: 100vh; height: 100dvh; min-width: 0; padding-block: var(--ga-space-6, var(--space-6, 24px)); padding-inline: var(--ga-space-4, var(--space-4, 16px));
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background: var(--ga-ground-raised, var(--ground-raised)); border-inline-end: 1px solid var(--ga-hairline, var(--hairline));
+}
+.ga-shell__sidebar-header { display: flex; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px)); min-height: 36px; }
+.ga-shell__brand { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ga-shell__sidebar-body { flex: 1 1 auto; min-width: 0; }
+.ga-shell__sidebar-footer { flex: none; min-width: 0; overflow: hidden; padding-block-start: var(--ga-space-4, var(--space-4, 16px)); border-top: 1px solid var(--ga-hairline, var(--hairline)); }
+.ga-shell__collapse {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; margin: 0; margin-inline-start: auto;
+  border: 0; border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); background: transparent; color: var(--ga-ink-muted, var(--ink-muted));
+  cursor: pointer; transition: background-color 160ms, color 160ms; -webkit-tap-highlight-color: transparent;
+}
+.ga-shell__collapse svg { display: block; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ga-shell__collapse svg:dir(rtl) { transform: scaleX(-1); }
+.ga-shell[data-collapsed] .ga-shell__collapse svg { transform: rotate(180deg); }
+.ga-shell[data-collapsed] .ga-shell__collapse svg:dir(rtl) { transform: none; }
+@media (hover: hover) { .ga-shell__collapse:hover { background: var(--ga-wash, var(--wash)); color: var(--ga-ink, var(--ink)); } }
+.ga-shell__collapse:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+/* Collapsed to a rail: the brand and footer hide, and NavList labels and counts are hidden visually but still named. */
+.ga-shell[data-collapsed] .ga-shell__sidebar { padding-inline: var(--ga-space-2, var(--space-2, 8px)); }
+.ga-shell[data-collapsed] .ga-shell__sidebar-header { justify-content: center; }
+.ga-shell[data-collapsed] .ga-shell__brand, .ga-shell[data-collapsed] .ga-shell__sidebar-footer { display: none; }
+.ga-shell[data-collapsed] .ga-shell__collapse { margin-inline: auto; }
+.ga-shell[data-collapsed] .ga-shell__sidebar :is(.ga-nav__label, .ga-nav__count) {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.ga-shell__body { display: flex; flex-direction: column; min-width: 0; }
+.ga-shell__header {
+  position: sticky; inset-block-start: 0; z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: var(--ga-space-4, var(--space-4, 16px));
+  min-height: 60px; padding: var(--ga-shell-header-padding, 12px 32px);
+  background: color-mix(in srgb, var(--ga-ground, var(--ground)) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ga-hairline, var(--hairline));
+}
+.ga-shell__main { flex: 1 1 auto; box-sizing: border-box; min-width: 0; padding: var(--ga-shell-main-padding, 32px); outline: none; }
+.ga-shell__main:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: calc(-1 * var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px))); }
+.ga-shell__mobile-nav { display: none; }
+[data-density="compact"] .ga-shell { --ga-shell-header-padding: 8px 20px; --ga-shell-main-padding: 20px; }
+[data-density="compact"] .ga-shell__header { min-height: 48px; }
+/* Phones: one column. With a mobileNav, the sidebar leaves (and so leaves the accessibility tree) and the tab bar sits at
+   the bottom, in thumb reach. Without one, the sidebar stacks above the content. The rail does not apply here. */
+@media (max-width: 767.98px) {
+  .ga-shell, .ga-shell[data-collapsed] { grid-template-columns: minmax(0, 1fr); }
+  .ga-shell__sidebar { position: static; height: auto; overflow: visible; border-inline-end: 0; border-bottom: 1px solid var(--ga-hairline, var(--hairline)); }
+  .ga-shell__collapse { display: none; }
+  .ga-shell[data-collapsed] .ga-shell__sidebar { padding-inline: var(--ga-space-4, var(--space-4, 16px)); }
+  .ga-shell[data-collapsed] .ga-shell__brand, .ga-shell[data-collapsed] .ga-shell__sidebar-footer { display: block; }
+  .ga-shell[data-collapsed] .ga-shell__sidebar :is(.ga-nav__label, .ga-nav__count) { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+  .ga-shell--mobile-nav .ga-shell__sidebar { display: none; }
+  .ga-shell__header { padding: var(--ga-shell-header-padding, 10px 16px); }
+  .ga-shell__main { padding: var(--ga-shell-main-padding, 20px 16px); }
+  .ga-shell--mobile-nav .ga-shell__main { padding-block-end: calc(88px + env(safe-area-inset-bottom)); }
+  .ga-shell__mobile-nav {
+    position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 6; display: block; box-sizing: border-box;
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom)); padding-inline: 8px;
+    background: var(--ga-ground-raised, var(--ground-raised)); border-top: 1px solid var(--ga-hairline, var(--hairline));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-shell, .ga-shell__collapse, .ga-shell__collapse svg { transition: none; }
+}
+
+} /* @layer gallium.components */

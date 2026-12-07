@@ -1,0 +1,22 @@
+/* Gallium: Progress styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Progress ---------- */
+.ga-progress { display: grid; gap: var(--ga-space-2, var(--space-2, 8px)); align-content: start; width: 100%; max-width: 360px; color: var(--ga-ink, var(--ink)); }
+.ga-progress__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ga-space-3, var(--space-3, 12px)); }
+.ga-progress__label { font: 600 13px/16px var(--ga-font-sans, var(--font-sans)); letter-spacing: 0.02em; }
+.ga-progress__value { font: 500 13px/18px var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums; color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-progress__rail { position: relative; height: 16px; }
+.ga-progress__groove {
+  position: absolute; left: 0; right: 0; top: 2px; height: 12px; border-radius: var(--ga-radius-pill, var(--radius-pill, 999px));
+  background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge));
+}
+.ga-progress__rail.ga-flat .ga-progress__groove::after {
+  content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--ga-env-zenith, var(--env-zenith));
+  width: calc((100% - 6px) * var(--ga-p, 0));
+}
+
+} /* @layer gallium.components */

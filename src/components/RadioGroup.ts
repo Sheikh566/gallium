@@ -1,12 +1,11 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef, useFormReset } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, ripplesAlive } from '../renderer/spring';
-import { cx, nextSeed, normOpts, omit } from '../renderer/util';
+import { cx, nextSeed, normOpts, omit, useInheritedDisabled } from '../renderer/util';
 import type { RadioGroupProps, RadioOption } from '../types';
 
 const R = React;
 
-// One bead for the whole group. Its two ends are on lead and trail springs, so it stretches as it rolls from well to well.
 /** Native radios in round wells, with one bead that rolls between them. */
 export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function RadioGroup(p, ref) {
   const opts = normOpts<RadioOption>(p.options).map((o) => p.disabled ? Object.assign({}, o, { disabled: true }) : o);
@@ -14,12 +13,12 @@ export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function
   const st = R.useState(p.defaultValue);
   const val = ctrl ? p.value : st[0];
   const idx = opts.findIndex((o) => o.value === val);
-  const autoName = useIdSafe('ga-rg');
+  const autoName = R.useId();
   const name = p.name || autoName;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), wells = R.useRef<Array<HTMLSpanElement | null>>([]);
   const radio0 = R.useRef<HTMLInputElement>(null), dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
   useFormReset(radio0, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, name, opts.length]);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 14, idx: -2, r: 6.5, rip: [], seed: (nextSeed() * 6.7) % 61,
       lx: new Spring(0, LEAD[0], LEAD[1]), ly: new Spring(0, LEAD[0], LEAD[1]),
@@ -53,7 +52,8 @@ export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function
     };
     return M;
   });
-  const dim = !!(opts[idx] && opts[idx].disabled);
+  const inherited = useInheritedDisabled(radio0);
+  const dim = inherited || !!(opts[idx] && opts[idx].disabled);
   useIsoLayoutEffect(() => {
     M.dim = dim;
     if (M.idx !== idx) { const first = M.idx === -2; M.idx = idx; M.measure(first); }
@@ -68,11 +68,11 @@ export const RadioGroup = R.forwardRef<HTMLDivElement, RadioGroupProps>(function
   const rest = omit(p, ['options', 'value', 'defaultValue', 'onChange', 'direction', 'name', 'form', 'required', 'invalid', 'disabled', 'className']);
   return h('div', Object.assign(rest, {
     ref: fork, role: 'radiogroup', 'aria-required': p.required || undefined, 'aria-invalid': p.invalid || undefined,
-    'aria-disabled': p.disabled || undefined, 'data-disabled': p.disabled ? '' : undefined,
+    'aria-disabled': p.disabled || inherited || undefined, 'data-disabled': p.disabled || inherited ? '' : undefined,
     className: cx('ga-radios', p.direction === 'row' && 'ga-radios--row', p.invalid && 'is-invalid', !live && 'ga-flat', p.className)
   }), metalCanvas(cvs), opts.map((o, i) => {
     const sel = i === idx;
-    return h('label', { key: String(o.value), className: cx('ga-radio', sel && 'is-selected', o.disabled && 'is-disabled'), 'data-state': sel ? 'checked' : 'unchecked' },
+    return h('label', { key: String(o.value), className: cx('ga-radio', sel && 'is-selected', (o.disabled || inherited) && 'is-disabled'), 'data-state': sel ? 'checked' : 'unchecked' },
       h('span', { className: 'ga-radio__well', ref: (el: HTMLSpanElement | null): void => { wells.current[i] = el; } },
         h('input', {
           ref: i === 0 ? radio0 : undefined, type: 'radio', name, value: String(o.value), checked: sel, disabled: o.disabled, className: 'ga-radio__input', form: p.form, required: p.required,

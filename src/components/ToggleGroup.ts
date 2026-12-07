@@ -1,17 +1,13 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { ToggleGroupOption, ToggleGroupProps } from '../types';
 
 const R = React;
-/** The renderer draws at most eight primitives per surface: pressed options past the eighth get a matte fill. */
 const MAX_METAL = 8;
 
-// Each pressed option holds its own gallium puddle, which swells up from the centre when pressed and drains when
-// released. The options sit 4px apart, inside the smooth-union radius, so neighbouring puddles grow a neck and read as
-// one body of liquid.
 /** A row of toggle buttons (aria-pressed): several pressed at once, or at most one with type "single". */
 export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup(p, ref) {
   const g = useGallium();
@@ -31,17 +27,16 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
   const [focusIdx, setFocusIdx] = R.useState(-1);
   const firstOn = opts.findIndex((o) => !o.disabled);
   const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
-  // One tab stop: the option last focused, else the first pressed one, else the first enabled one.
   const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
   const alloy = p.alloy || g.alloy;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
   const pr = useLatest({ alloy, disabled: !!p.disabled });
   const dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
   useFormReset(host, () => { if (!ctrl) st[1](clean(dflt.current)); bump((n) => n + 1); }, [p.form, p.name], p.form);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 20, rip: [], seed: (nextSeed() * 5.9) % 71, init: false, key: '',
-      order: [] as string[], // No prototype: an option value such as "__proto__" or "constructor" is an ordinary key here.
+      order: [] as string[],
       g: Object.create(null) as Record<string, Spring>, rects: Object.create(null) as Record<string, number[]>, metal: Object.create(null) as Record<string, boolean>,
       measure: () => {
         M.order.forEach((v: string, i: number) => {
@@ -55,7 +50,6 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
         return ripplesAlive(M.rip, now) || a;
       },
       scene: (w: number, hh: number, B: number) => {
-        // Puddles for pressed options first, then any still draining, so a drain never takes a pressed option's slot.
         const held: number[][] = [], draining: number[][] = [];
         M.order.forEach((v: string) => {
           const s = M.g[v], r = M.rects[v];
@@ -99,7 +93,6 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
     if (!ctrl) st[1](nextVals);
     p.onChange && p.onChange(nextVals);
   }
-  // The next enabled option from `from` in direction d, wrapping; -1 when none is enabled.
   function next(from: number, d: number) {
     const n = opts.length;
     for (let k = 1; k <= n; k++) { const i = ((from + d * k) % n + n) % n; if (!opts[i].disabled) return i; }
@@ -127,7 +120,6 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
     'data-disabled': p.disabled ? '' : undefined,
     className: cx('ga-tgroup', size === 'sm' && 'ga-tgroup--sm', !live && 'ga-flat', p.className)
   }), metalCanvas(cvs),
-    // A button never submits a value: one hidden input per pressed value carries it, all under the same name.
     p.name ? vals.map((v) => h('input', { key: 'v:' + v, type: 'hidden', name: p.name, form: p.form, value: v, disabled: p.disabled })) : null,
     opts.map((o, i) => h('button', {
       key: String(o.value), type: 'button', 'aria-pressed': pressed[i], 'aria-label': o['aria-label'],

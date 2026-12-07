@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef, useFormReset } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
-import { cx, nextSeed, omit, chain } from '../renderer/util';
+import { cx, nextSeed, omit, chain, useInheritedDisabled } from '../renderer/util';
 import type { ToggleProps } from '../types';
 
 const R = React;
@@ -12,7 +12,7 @@ export const Toggle = R.forwardRef<HTMLButtonElement, ToggleProps>(function Togg
   const st = R.useState(!!p.defaultChecked);
   const on = ctrl ? !!p.checked : st[0];
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const x0 = 16, x1 = 40;
     const M: any = {
       bleed: 18, liveFloor: true, x0, x1, on, pressed: false, rip: [], seed: (nextSeed() * 7.1) % 91,
@@ -32,23 +32,24 @@ export const Toggle = R.forwardRef<HTMLButtonElement, ToggleProps>(function Togg
         const thin = 1 / (1 + len / 24 * 0.55);
         return {
           prims: [[1, B + l, y, B + r, y, 12, 1.0 * thin, 12, 0, 0, 0, 0]],
-          k: 6, ripples: M.rip, wobble: 0.25, seed: M.seed, center: [B + (l + r) / 2, y], shadow: 0.9, alpha: pr.current.disabled ? 0.45 : 1
+          k: 6, ripples: M.rip, wobble: 0.25, seed: M.seed, center: [B + (l + r) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M.off ? 0.45 : 1
         };
       }
     };
     return M;
   });
   if (M.on !== on) { M.on = on; M.aim(true); }
-  const live = useMetal(host, cvs, M, [p.disabled]);
+  const btn = R.useRef<HTMLButtonElement>(null), fork = useForkRef(btn, ref);
+  const inherited = useInheritedDisabled(btn), off = !!p.disabled || inherited;
+  M.off = off;
+  const live = useMetal(host, cvs, M, [off]);
   function flip() {
-    if (p.disabled || p.readOnly) return;
+    if (off || p.readOnly) return;
     const v = !on;
     if (!ctrl) st[1](v);
     p.onChange && p.onChange(v);
   }
-  function setPressed(v: boolean) { if (p.disabled || p.readOnly) return; M.pressed = v; M.aim(false); }
-  const btn = R.useRef<HTMLButtonElement>(null), fork = useForkRef(btn, ref);
-  // A form reset unchecks the carrier: go back to defaultChecked (uncontrolled) and re-render so they agree again.
+  function setPressed(v: boolean) { if (off || p.readOnly) return; M.pressed = v; M.aim(false); }
   const carrier = R.useRef<HTMLInputElement>(null), bump = R.useState(0)[1];
   useFormReset(carrier, () => { if (!ctrl) st[1](!!p.defaultChecked); bump((n) => n + 1); }, [p.form, p.name, p.required]);
   const rest = omit(p, ['checked', 'defaultChecked', 'onChange', 'children', 'className', 'name', 'value', 'form', 'required', 'invalid', 'readOnly',
@@ -57,19 +58,16 @@ export const Toggle = R.forwardRef<HTMLButtonElement, ToggleProps>(function Togg
     ref: fork, type: 'button', role: 'switch', 'aria-checked': on, disabled: p.disabled,
     'aria-label': p.children ? undefined : p['aria-label'],
     'aria-required': p.required || undefined, 'aria-invalid': p.invalid || p['aria-invalid'] || undefined, 'aria-readonly': p.readOnly || undefined,
-    'data-state': on ? 'checked' : 'unchecked', 'data-disabled': p.disabled ? '' : undefined,
+    'data-state': on ? 'checked' : 'unchecked', 'data-disabled': off ? '' : undefined,
     className: cx('ga-toggle', on && 'is-on', p.invalid && 'is-invalid', p.className),
     onClick: chain(flip, p.onClick),
-    onPointerDown: chain(() => { setPressed(true); addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2); }, p.onPointerDown),
+    onPointerDown: chain(() => { if (off) return; setPressed(true); addRipple(M.rip, M.bleed + (on ? M.x1 : M.x0), M.bleed + 16, 1.2); }, p.onPointerDown),
     onPointerUp: chain(() => { setPressed(false); }, p.onPointerUp), onPointerLeave: chain(() => { setPressed(false); }, p.onPointerLeave),
     onPointerCancel: chain(() => { setPressed(false); }, p.onPointerCancel), onBlur: chain(() => { setPressed(false); }, p.onBlur)
   }),
     h('span', { ref: host, className: cx('ga-toggle__track', !live && 'ga-flat') }, metalCanvas(cvs)),
     p.children ? h('span', { className: 'ga-toggle__label' }, p.children) : null
   );
-  // A switch is a button, which never submits a value: a visually hidden checkbox carries it (submitted only while on)
-  // and takes part in native validation, so a required switch blocks submission while off. When the browser focuses it
-  // to report that, focus moves on to the switch.
   if (!p.name && !p.required) return button;
   return h(R.Fragment, null, button,
     h('input', {

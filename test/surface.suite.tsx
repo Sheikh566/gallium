@@ -1,4 +1,3 @@
-// Dialog (alertdialog, sizes, uncontrolled), Drawer, Alert and Card: roles, keyboard, focus and axe, in both renderer modes.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -94,7 +93,6 @@ export function surfaceSuite(mode: Mode) {
         expect(trig).toHaveAttribute('aria-expanded', 'true');
         expect(trig).toHaveAttribute('aria-controls', dlg.id);
 
-        // close() from inside: focus was in the dialog, so it returns to the trigger.
         const keep = screen.getByRole('button', { name: 'Keep' });
         await user.click(keep);
         expect(onOpenChange).toHaveBeenLastCalledWith(false);
@@ -122,7 +120,7 @@ export function surfaceSuite(mode: Mode) {
       render(<Dialog open={false} onOpenChange={onOpenChange} aria-label="Ctl" trigger={<button type="button">Open</button>}>Body</Dialog>);
       await user.click(screen.getByRole('button', { name: 'Open' }));
       expect(onOpenChange).toHaveBeenCalledWith(true);
-      expect(document.querySelector('dialog')).not.toHaveAttribute('open'); // the owner did not set open
+      expect(document.querySelector('dialog')).not.toHaveAttribute('open');
     });
 
     it('has no axe violations as an alertdialog with a description', async () => {
@@ -258,11 +256,10 @@ export function surfaceSuite(mode: Mode) {
       const edge = dlg.querySelector('.ga-drawer__edge')!;
       expect(edge.querySelector('canvas.ga-metal')).toHaveAttribute('aria-hidden', 'true');
       await waitFor(() => expect(edge.classList.contains('ga-flat')).toBe(flat));
-      // Let the thread pour (it waits for the panel to arrive), so closing has something to drain.
       await act(() => new Promise((r) => setTimeout(r, 450)));
       rerender(d(false));
       expect(dlg).toHaveAttribute('data-state', 'closed');
-      expect(dlg).toHaveAttribute('open'); // still draining or sliding out
+      expect(dlg).toHaveAttribute('open');
       await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1), { timeout: 4000 });
     });
 
@@ -342,7 +339,7 @@ export function surfaceSuite(mode: Mode) {
       expect(screen.getByRole('heading', { level: 3, name: 'Batch Ga-2026-11' })).toBeInTheDocument();
       expect(screen.getByText('Plain').closest('.ga-card')!.tagName).toBe('DIV');
       expect(screen.getByRole('heading', { level: 2, name: 'Article' }).closest('.ga-card')!.tagName).toBe('ARTICLE');
-      expect(container.querySelectorAll('canvas').length).toBe(0); // no accent, no metal
+      expect(container.querySelectorAll('canvas').length).toBe(0);
     });
 
     it('with href: the title is the link, and an action button works without following it', async () => {
@@ -354,7 +351,7 @@ export function surfaceSuite(mode: Mode) {
       expect(link.closest('h3')).not.toBeNull();
       link.addEventListener('click', onLink);
       const btn = screen.getByRole('button', { name: 'Archive' });
-      expect(link.contains(btn)).toBe(false); // no interactive content nested in the link
+      expect(link.contains(btn)).toBe(false);
       await user.click(btn);
       expect(onAction).toHaveBeenCalledTimes(1);
       expect(onLink).not.toHaveBeenCalled();

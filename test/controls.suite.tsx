@@ -1,4 +1,3 @@
-// Button (loading, links, icons), Slider (forms, commits, marks, ranges), Textarea and Field.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -74,9 +73,7 @@ export function controlsSuite(mode: Mode) {
       const { container } = render(<><Button loading>Liquid</Button><Button variant="quiet" loading>Quiet</Button></>);
       const [liquid, quiet] = container.querySelectorAll('.ga-btn');
       expect(quiet.querySelector('.ga-spinner')).not.toBeNull();
-      // With a live renderer the puddle itself pulses; the flat fallback shows a Spinner instead.
       expect(!!liquid.querySelector('.ga-spinner')).toBe(flat);
-      // The spinner is decoration here: the button's own name says it is loading.
       expect(screen.queryByRole('status')).toBeNull();
     });
 
@@ -171,7 +168,6 @@ export function controlsSuite(mode: Mode) {
       fireEvent.change(s, { target: { value: '26' } });
       fireEvent.keyUp(s, { key: 'ArrowRight' });
       expect(onChangeEnd.mock.calls).toEqual([[25], [26]]);
-      // A change from assistive tech, with no pointer or key: the native change event commits it.
       fireEvent.change(s, { target: { value: '40' } });
       await waitFor(() => expect(onChangeEnd.mock.calls).toEqual([[25], [26], [40]]));
       await new Promise((r) => setTimeout(r, 10));
@@ -186,7 +182,6 @@ export function controlsSuite(mode: Mode) {
       expect(container.querySelector('.ga-slider__marks')).toHaveAttribute('aria-hidden', 'true');
       expect(container.querySelector('.ga-slider__scale')).toHaveAttribute('aria-hidden', 'true');
       expect(screen.getByRole('slider', { name: 'Speed' })).toHaveAttribute('aria-valuetext', 'Half');
-      // Ticks are DOM, not metal: still one canvas.
       expect(container.querySelectorAll('canvas.ga-metal')).toHaveLength(1);
     });
 
@@ -219,11 +214,9 @@ export function controlsSuite(mode: Mode) {
       expect(formValues(container.querySelector('form')!)).toEqual({ price: ['20', '60'] });
       fireEvent.change(lo, { target: { value: '30' } });
       expect(onChange).toHaveBeenLastCalledWith([30, 60]);
-      // The minimum cannot pass the maximum: it stops there.
       fireEvent.change(lo, { target: { value: '80' } });
       expect(onChange).toHaveBeenLastCalledWith([60, 60]);
       expect(lo.value).toBe('60');
-      // Pushing further changes nothing, and the input is put back.
       onChange.mockClear();
       fireEvent.change(lo, { target: { value: '90' } });
       expect(onChange).not.toHaveBeenCalled();

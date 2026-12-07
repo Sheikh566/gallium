@@ -1,0 +1,159 @@
+/* Gallium — prefixed tokens only (--ga-*, .ga-text-*), generated from tokens.json by scripts/generate-tokens.mjs. Do not edit by hand. */
+/* Use this file instead of tokens.css next to Tailwind v4, shadcn/ui or another design system: every custom
+   property and class here carries the ga- prefix (no bare font-sans, radius-md or chart-1), so nothing collides.
+   gallium.css reads the ga- names first, so it works the same with either file. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.tokens {
+  :root, [data-theme="light"] {
+    --ga-ground: #e7e4df;
+    --ga-ground-raised: #f2f0ec;
+    --ga-well: #d6d2cc;
+    --ga-ink: #15171a;
+    --ga-ink-muted: #545a62;
+    --ga-edge: #7e838a;
+    --ga-hairline: #cdc8c1;
+    --ga-focus: #15171a;
+    --ga-liquid-halo: #ffffff8c;
+    --ga-env-zenith: #c9c9ca;
+    --ga-env-wall: #73767a;
+    --ga-env-key: #fff8ee;
+    --ga-env-window: #e6efff;
+    --ga-env-shade: #1c1e21;
+    --ga-gallium-f0: #e3e4e6;
+    --ga-gilt-f0: #f0c97a;
+    --ga-gilt: #c8933a;
+    --ga-on-gilt: #1d1607;
+    --ga-patina: #1e6b66;
+    --ga-patina-wash: #cfe6e2;
+    --ga-brass: #745510;
+    --ga-brass-wash: #eee0bd;
+    --ga-rust: #a23d19;
+    --ga-rust-wash: #f3d8ca;
+    --ga-wash: #15171a0f;
+    --ga-chart-1: #257de0;
+    --ga-chart-2: #b02c84;
+    --ga-chart-3: #008a17;
+    --ga-chart-4: #6a4ce2;
+    --ga-chart-5: #c2500a;
+    --ga-chart-6: #0b6880;
+    --ga-shadow-well: inset 0 2px 4px #0a0c1029, inset 0 1px 1px #0a0c101f, 0 1px 0 #ffffffb3;
+    --ga-shadow-panel: 0 0 0 1px #00000014, 0 12px 32px -16px #0a0c104d;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ga-ground: #0e0f11;
+      --ga-ground-raised: #17191c;
+      --ga-well: #060708;
+      --ga-ink: #eef0f2;
+      --ga-ink-muted: #a2a9b2;
+      --ga-edge: #666d76;
+      --ga-hairline: #25282c;
+      --ga-focus: #f2f4f6;
+      --ga-liquid-halo: #00000099;
+      --ga-env-zenith: #4a4c50;
+      --ga-env-wall: #6c7077;
+      --ga-env-key: #eef3ff;
+      --ga-env-window: #c2d2ee;
+      --ga-env-shade: #040405;
+      --ga-gallium-f0: #e3e4e6;
+      --ga-gilt-f0: #f0c97a;
+      --ga-gilt: #a87a2a;
+      --ga-on-gilt: #1d1607;
+      --ga-patina: #5cc6bd;
+      --ga-patina-wash: #11302d;
+      --ga-brass: #e0b54a;
+      --ga-brass-wash: #33280c;
+      --ga-rust: #ff8a5c;
+      --ga-rust-wash: #3a1a0f;
+      --ga-wash: #ffffff12;
+      --ga-chart-1: #338ced;
+      --ga-chart-2: #e24d8b;
+      --ga-chart-3: #0aac23;
+      --ga-chart-4: #9887ef;
+      --ga-chart-5: #e76624;
+      --ga-chart-6: #00a888;
+      --ga-shadow-well: inset 0 2px 5px #000000b3, inset 0 1px 1px #00000080, 0 1px 0 #ffffff14;
+      --ga-shadow-panel: 0 0 0 1px #000000, 0 20px 40px -20px #000000;
+      color-scheme: dark;
+    }
+  }
+  [data-theme="dark"] {
+    --ga-ground: #0e0f11;
+    --ga-ground-raised: #17191c;
+    --ga-well: #060708;
+    --ga-ink: #eef0f2;
+    --ga-ink-muted: #a2a9b2;
+    --ga-edge: #666d76;
+    --ga-hairline: #25282c;
+    --ga-focus: #f2f4f6;
+    --ga-liquid-halo: #00000099;
+    --ga-env-zenith: #4a4c50;
+    --ga-env-wall: #6c7077;
+    --ga-env-key: #eef3ff;
+    --ga-env-window: #c2d2ee;
+    --ga-env-shade: #040405;
+    --ga-gallium-f0: #e3e4e6;
+    --ga-gilt-f0: #f0c97a;
+    --ga-gilt: #a87a2a;
+    --ga-on-gilt: #1d1607;
+    --ga-patina: #5cc6bd;
+    --ga-patina-wash: #11302d;
+    --ga-brass: #e0b54a;
+    --ga-brass-wash: #33280c;
+    --ga-rust: #ff8a5c;
+    --ga-rust-wash: #3a1a0f;
+    --ga-wash: #ffffff12;
+    --ga-chart-1: #338ced;
+    --ga-chart-2: #e24d8b;
+    --ga-chart-3: #0aac23;
+    --ga-chart-4: #9887ef;
+    --ga-chart-5: #e76624;
+    --ga-chart-6: #00a888;
+    --ga-shadow-well: inset 0 2px 5px #000000b3, inset 0 1px 1px #00000080, 0 1px 0 #ffffff14;
+    --ga-shadow-panel: 0 0 0 1px #000000, 0 20px 40px -20px #000000;
+    color-scheme: dark;
+  }
+  :root {
+    --ga-space-1: 4px;
+    --ga-space-2: 8px;
+    --ga-space-3: 12px;
+    --ga-space-4: 16px;
+    --ga-space-6: 24px;
+    --ga-space-7: 28px;
+    --ga-space-8: 32px;
+    --ga-space-12: 48px;
+    --ga-radius-sm: 10px;
+    --ga-radius-md: 14px;
+    --ga-radius-lg: 28px;
+    --ga-radius-pill: 999px;
+    /* How far the focus ring sits outside a control. */
+    --ga-focus-offset: 3px;
+    --ga-focus-offset-tight: 2px;
+    --ga-focus-offset-metal: 4px;
+    /* The width of the curved rim, in px, before the top goes flat. Reference values for layout: the renderer has these widths built in, so changing the CSS variables does not change the metal. */
+    --ga-meniscus-control: 12px;
+    --ga-meniscus-pool: 16px;
+    --ga-meniscus-thread: 3.5px;
+    /* Stiffness and damping ratio, as "k z". Gallium is underdamped: it overshoots and settles. The renderer reads these from :root when the first component renders and on a theme change or refreshTheme(). Components with their own motion (Slider, Checkbox, Progress, Stepper and others) keep their own springs. */
+    --ga-spring-lead: 420 0.52;
+    --ga-spring-trail: 150 0.42;
+    --ga-spring-press: 300 0.36;
+    --ga-spring-room: 28 0.9;
+    --ga-opacity-disabled: 0.45;
+    --ga-font-display: Unbounded, "Instrument Sans", system-ui, sans-serif;
+    --ga-font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ga-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .ga-text-display-xl { font-family: var(--ga-font-display); font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.02em; }
+  .ga-text-display { font-family: var(--ga-font-display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.015em; }
+  .ga-text-title { font-family: var(--ga-font-display); font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.01em; }
+  .ga-text-body-lg { font-family: var(--ga-font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+  .ga-text-body { font-family: var(--ga-font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+  .ga-text-body-strong { font-family: var(--ga-font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+  .ga-text-label { font-family: var(--ga-font-sans); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; }
+  .ga-text-caption { font-family: var(--ga-font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+  .ga-text-data-lg { font-family: var(--ga-font-mono); font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ga-text-data { font-family: var(--ga-font-mono); font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+}

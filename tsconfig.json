@@ -12,5 +12,6 @@
     "skipLibCheck": true,
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"]
+  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"],
+  "exclude": ["test/browser"]
 }

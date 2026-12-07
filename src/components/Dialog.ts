@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, animating } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, animating } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed } from '../renderer/util';
@@ -9,9 +9,6 @@ import { useModalShell, withTrigger, type Shell } from './modal';
 import type { DialogProps } from '../types';
 
 const R = React;
-
-// A native <dialog> (focus trap, Escape, top layer). The gallium surface pours open from a drop at its centre and drains
-// back on close; the matte surface is for longer content, because body copy never sits on metal.
 
 type Inner = DialogProps & { fref?: React.Ref<HTMLDialogElement> };
 
@@ -31,7 +28,6 @@ function dialogBody(p: DialogProps, shell: Shell): ReactElement {
     p.description ? h('p', { id: ids.desc, className: 'ga-dialog__desc' }, p.description) : null,
     p.children != null && p.children !== false ? h('div', {
       id: ids.content, className: 'ga-dialog__content',
-      // Marks scrolled content for the hairline under the title (matte). Set on the element, so scrolling never re-renders.
       onScroll: (e: React.UIEvent<HTMLDivElement>) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
     }, shell.slot(p.children)) : null,
     p.actions ? h('div', { className: 'ga-dialog__actions' }, shell.slot(p.actions)) : null);
@@ -42,7 +38,7 @@ function LiquidDialog(p: Inner): ReactElement {
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const shell = useModalShell(p, p.fref, true);
   const fin = useLatest(shell.finish);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 30, rip: [], seed: (nextSeed() * 5.9) % 43, open: false, closing: false,
       spread: new Spring(0, 140, 0.5),
@@ -79,7 +75,6 @@ function LiquidDialog(p: Inner): ReactElement {
     }
   }, [shell.open]);
   const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.size, p.width]);
-  // Without a running renderer there is no drain to wait for: close at once.
   R.useEffect(() => {
     if (!shell.open && shell.mounted && !animating(live)) { M.closing = false; M.spread.snap(0); fin.current(); }
   }, [shell.open, shell.mounted, live]);

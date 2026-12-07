@@ -1,0 +1,56 @@
+/* Gallium: Button styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, spinner.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Button ---------- */
+.ga-btn {
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--ga-control-height, 44px); padding: 0 var(--ga-control-padding-inline, 22px); border: 0; margin: 0;
+  border-radius: var(--ga-radius-pill, var(--radius-pill, 999px));
+  background: transparent; color: var(--ga-ink, var(--ink));
+  font: 600 15px/1 var(--ga-font-sans, var(--font-sans)); letter-spacing: 0.005em; white-space: nowrap;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.ga-btn__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px)); }
+.ga-btn--liquid .ga-btn__label { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-btn--sm { height: 34px; padding: 0 16px; font-size: 13px; }
+.ga-btn--lg { height: 54px; padding: 0 28px; font-size: 16px; }
+.ga-btn--rect { border-radius: var(--ga-radius-md, var(--radius-md, 14px)); }
+.ga-btn--quiet { transition: background-color 160ms; }
+.ga-btn--quiet:hover { background: var(--ga-wash, var(--wash)); }
+.ga-btn:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-metal, var(--focus-offset-metal, 4px)); }
+.ga-btn:disabled { cursor: not-allowed; }
+.ga-btn:disabled .ga-btn__label { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+
+/* ---------- Button: circle (icon) ---------- */
+.ga-btn--circle { width: var(--ga-control-height, 44px); padding: 0; }
+.ga-btn--circle.ga-btn--sm { width: 34px; }
+.ga-btn--circle.ga-btn--lg { width: 54px; }
+.ga-btn--circle svg { display: block; }
+
+/* ---------- Button: links, icons, loading ---------- */
+a.ga-btn { box-sizing: border-box; text-decoration: none; }
+a.ga-btn:hover { color: var(--ga-ink, var(--ink)); }
+.ga-btn__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
+.ga-btn__icon svg { width: 20px; height: 20px; }
+.ga-btn--sm .ga-btn__icon svg { width: 16px; height: 16px; }
+/* Icons are not metal and take no halo. */
+.ga-btn--liquid .ga-btn__icon { text-shadow: none; }
+.ga-btn__spinner .ga-spinner { display: block; }
+.ga-btn[data-loading] { cursor: progress; }
+/* A disabled link has no :disabled state: data-disabled dims it the same way. */
+.ga-btn[data-disabled] { cursor: not-allowed; }
+.ga-btn[data-disabled] .ga-btn__label { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+.ga-btn--quiet[data-disabled]:hover, .ga-btn--quiet[data-loading]:hover { background: transparent; }
+/* Hover tints only where there is a real hover (not on touch, where it sticks after a tap). */
+@media (hover: none) {
+  .ga-btn--quiet:hover { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-btn--quiet { transition: none; }
+}
+
+} /* @layer gallium.components */

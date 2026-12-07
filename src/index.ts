@@ -1,9 +1,3 @@
-/*
-  Gallium: a liquid-metal component library.
-  Every metal surface is rendered by one shared WebGL2 renderer (see renderer/engine.ts). Components need React 18 or
-  later. On the server, importing this module touches neither window nor document; in the browser it only reads
-  prefers-reduced-motion. The renderer starts when the first component mounts.
-*/
 export { Button } from './components/Button';
 export { Toggle } from './components/Toggle';
 export { Segmented } from './components/Segmented';
@@ -39,7 +33,21 @@ export { Breadcrumbs } from './components/Breadcrumbs';
 export { NavList } from './components/NavList';
 export { Pagination } from './components/Pagination';
 export { Stepper } from './components/Stepper';
+export { DataTable } from './components/DataTable';
+export { Combobox } from './components/Combobox';
+export { DateRangePicker } from './components/DateRangePicker';
+export { CommandPalette } from './components/CommandPalette';
+export { AppShell } from './components/AppShell';
+export { Stat } from './components/Stat';
+export { EmptyState } from './components/EmptyState';
 export { GalliumProvider, useGallium } from './provider';
 export type { GalliumProviderProps, GalliumDefaults, GalliumStrings } from './provider';
 export { supported, setRoomTracking, refreshTheme } from './renderer/engine';
 export type * from './types';
+export type { DataTableProps, DataTableColumn, DataTableSort, DataTableSortDirection, DataTablePagination, DataTableVirtualize } from './components/DataTable';
+export type { ComboboxProps, ComboboxOption } from './components/Combobox';
+export type { DateRangePickerProps, DateRangePickerSingleProps, DateRangePickerRangeProps, DateRange, DatePreset } from './components/DateRangePicker';
+export type { CommandPaletteProps, CommandItem } from './components/CommandPalette';
+export type { AppShellProps } from './components/AppShell';
+export type { StatProps, StatTone, StatDirection } from './components/Stat';
+export type { EmptyStateProps } from './components/EmptyState';

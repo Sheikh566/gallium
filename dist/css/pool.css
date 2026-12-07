@@ -1,0 +1,11 @@
+/* Gallium: Pool styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Pool ---------- */
+.ga-pool { position: relative; isolation: isolate; border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); padding: var(--ga-space-7, var(--space-7, 28px)); color: var(--ga-ink, var(--ink)); }
+.ga-pool__content { position: relative; z-index: 1; text-shadow: 0 0 8px var(--ga-liquid-halo, var(--liquid-halo)); }
+
+} /* @layer gallium.components */

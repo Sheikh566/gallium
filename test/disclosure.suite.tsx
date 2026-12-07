@@ -1,4 +1,3 @@
-// Tabs, ToggleGroup and Accordion: roles, keyboard, controlled and uncontrolled use, form submission, refs and axe.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -82,7 +81,6 @@ export function disclosureSuite(mode: Mode) {
       expect(panel).toHaveAccessibleName('Melt');
       expect(panel).toHaveAttribute('tabindex', '0');
       expect(panel).toHaveTextContent('Melt body');
-      // Hidden panels render nothing by default.
       expect(screen.queryByText('Cool body')).toBeNull();
       expect(tabs[1]).toBeDisabled();
     });
@@ -207,7 +205,6 @@ export function disclosureSuite(mode: Mode) {
       expect(btns.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
       expect(btns.map((b) => b.getAttribute('data-state'))).toEqual(['off', 'on', 'off', 'off']);
       expect(screen.getByRole('button', { name: 'Italic' })).toBe(btns[1]);
-      // One tab stop, on the first pressed option.
       expect(btns.map((b) => b.tabIndex)).toEqual([-1, 0, -1, -1]);
       expect(btns[2]).toBeDisabled();
     });
@@ -430,7 +427,6 @@ export function disclosureSuite(mode: Mode) {
       await user.keyboard('{Home}');
       await user.keyboard(' ');
       expect(a).toHaveAttribute('aria-expanded', 'true');
-      // Every enabled header is its own tab stop.
       await user.tab();
       expect(c).toHaveFocus();
     });

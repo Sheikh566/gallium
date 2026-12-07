@@ -1,5 +1,3 @@
-// Surfaces off screen are not drawn. A Toast or liquid Dialog that closes while off screen must still finish closing,
-// and an off-screen animation must not keep the frame loop running.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import * as React from 'react';
@@ -8,7 +6,6 @@ import { Toast, Dialog, Spinner, supported } from '../src';
 
 installWebGL(true);
 
-// An IntersectionObserver the test drives by hand.
 const observers: Array<{ cb: IntersectionObserverCallback; targets: Set<Element> }> = [];
 (globalThis as any).IntersectionObserver = class {
   cb: IntersectionObserverCallback;
@@ -36,7 +33,7 @@ describe('off-screen surfaces', () => {
     const ui = (open: boolean) => <Toast open={open} onClosed={onClosed}>Saved</Toast>;
     const { rerender } = render(ui(true));
     const t = screen.getByRole('status');
-    await new Promise((r) => setTimeout(r, 1200)); // let it finish landing
+    await new Promise((r) => setTimeout(r, 1200));
     setOnScreen(t, false);
     rerender(ui(false));
     await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1), { timeout: 4000 });
@@ -60,11 +57,11 @@ describe('off-screen surfaces', () => {
     const ui = (open: boolean) => <Dialog open={open} title="Discard?" onClosed={onClosed}>Body</Dialog>;
     const { rerender, container } = render(ui(false));
     const surface = container.ownerDocument.querySelector('.ga-dialog__surface')!;
-    setOnScreen(surface, false); // a closed <dialog> is display: none
+    setOnScreen(surface, false);
     rerender(ui(true));
     const dlg = screen.getByRole('dialog');
     expect(dlg).toHaveAttribute('open');
-    rerender(ui(false)); // closed again before the observer reports it visible
+    rerender(ui(false));
     await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1), { timeout: 4000 });
     expect(dlg).not.toHaveAttribute('open');
   });
@@ -74,7 +71,7 @@ describe('off-screen surfaces', () => {
     await new Promise((r) => setTimeout(r, 100));
     const raf = vi.spyOn(window, 'requestAnimationFrame');
     setOnScreen(container.querySelector('.ga-spinner')!, false);
-    await new Promise((r) => setTimeout(r, 150)); // the loop notices on its next frame
+    await new Promise((r) => setTimeout(r, 150));
     const after = raf.mock.calls.length;
     await new Promise((r) => setTimeout(r, 300));
     expect(raf.mock.calls.length).toBe(after);

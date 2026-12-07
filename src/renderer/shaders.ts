@@ -1,5 +1,3 @@
-// GLSL ES 3.00 sources for the shared renderer. See engine.ts for the pipeline these implement.
-
 export const VS = '#version 300 es\nin vec2 aP;void main(){gl_Position=vec4(aP,0.0,1.0);}';
 export const FS = [
   '#version 300 es',
@@ -54,7 +52,6 @@ export const FS = [
   ' if(s.z<0.0){hgt=s.y*sqrt(depth*(-s.z));x=min(depth/10.0,1.0);}',
   ' else{float w=max(s.z,0.5);x=min(depth/w,1.0);hgt=sqrt(max(1.0-(1.0-x)*(1.0-x),0.0))*w*s.y;}',
   ' float lump=s.w*x*(1.0-x);if(lump>0.0)hgt+=lump*abs(s.z)*4.0*(vnoise(p*0.07+uMisc.y*3.1)-0.5);',
-  // The sag saturates at under half the meniscus height, so very wide surfaces keep a level top.
   ' if(uMisc.z>0.0){vec2 c=p-uCtr;float mh=0.45*max(abs(s.z),1.0)*max(s.y,0.05);hgt-=x*mh*tanh(uMisc.z*dot(c,c)/mh);}',
   ' for(int j=0;j<6;j++){vec4 Q=uR[j];if(Q.w<=0.0)continue;float r=length(p-Q.xy);float t=Q.z;float f=t*240.0;',
   '  hgt+=Q.w*x*exp(-t*3.2)*(exp(-pow((r-f)/16.0,2.0))*cos((r-f)*0.38)-1.4*exp(-t*9.0)*exp(-r*r/260.0));}',
@@ -82,7 +79,6 @@ export const FS = [
   ' float d;float h0=heightAt(p,d);',
   ' float px=1.0/uDpr;',
   ' float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}',
-  // Fade the shadow out over the last 16px of the canvas so it never ends in a hard line at the canvas border.
   ' sh*=ss(0.0,16.0,min(min(p.x,p.y),min(uRes.x-p.x,uRes.y-p.y)));',
   ' if(d>px){o=vec4(0.0,0.0,0.0,sh*uAlpha);return;}',
   ' float e=0.6;float dd;',

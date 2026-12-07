@@ -1,4 +1,3 @@
-// Keyboard, ARIA and axe checks, run once with a working WebGL2 context and once without (the .ga-flat fallback).
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,15 +14,14 @@ export type Mode = 'webgl' | 'flat';
 export async function expectNoAxeViolations(el: Element) {
   const res = await axe.run(el, {
     rules: {
-      'color-contrast': { enabled: false }, // jsdom does no layout or painting
-      region: { enabled: false } // the fixture is a fragment, not a page
+      'color-contrast': { enabled: false },
+      region: { enabled: false }
     }
   });
   const found = res.violations.map((v) => `${v.id}: ${v.help}\n  ${v.nodes.map((n) => n.html).join('\n  ')}`);
   expect(found).toEqual([]);
 }
 
-/** Every component in one form, the way the demo uses them. */
 function Kit() {
   return (
     <main>
@@ -78,7 +76,6 @@ export function a11ySuite(mode: Mode) {
     it(flat ? 'falls back to flat fills' : 'runs the WebGL2 renderer', async () => {
       const { container } = render(<Kit />);
       expect(supported()).toBe(!flat);
-      // Every metal surface either has the flat class or none of them do.
       const metal = container.querySelectorAll('canvas.ga-metal');
       expect(metal.length).toBeGreaterThan(15);
       await waitFor(() => expect(container.querySelectorAll('.ga-flat').length).toBe(flat ? metal.length : 0));
@@ -283,7 +280,6 @@ export function a11ySuite(mode: Mode) {
         const dlg = screen.getByRole('dialog', { name: 'Discard batch?' });
         expect(dlg).toHaveAttribute('open');
         expect(dlg).toHaveClass('is-open');
-        // The browser fires "cancel" on Escape; the dialog leaves closing to its owner.
         const cancel = new Event('cancel', { cancelable: true });
         act(() => { dlg.dispatchEvent(cancel); });
         expect(cancel.defaultPrevented).toBe(true);

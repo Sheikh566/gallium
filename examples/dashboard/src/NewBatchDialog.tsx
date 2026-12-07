@@ -1,14 +1,24 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Dialog, Button, TextField, Select, NumberInput, Slider, Textarea, Checkbox, toast } from '@sheikh566/gallium';
 import { vessels } from './data';
 import { IconPlus } from './icons';
 
-/** "Start pour": a matte form dialog that submits with a native <form> and confirms with a toast. */
-export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?: string }) {
-  const [open, setOpen] = useState(false);
+export function NewBatchDialog({
+  triggerLabel = 'Start pour',
+  open: openProp,
+  onOpenChange
+}: {
+  triggerLabel?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (v: boolean) => { if (!controlled) setOpenState(v); onOpenChange?.(v); };
+  const formId = `new-batch-${useId().replace(/[^\w-]/g, '')}`;
   const [vessel, setVessel] = useState('');
   const [error, setError] = useState<string | undefined>();
-  // A new key after each close gives the next opening a fresh form.
   const [formKey, setFormKey] = useState(0);
   const vesselRef = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +44,7 @@ export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?:
       open={open}
       onOpenChange={setOpen}
       onClosed={() => { setError(undefined); setVessel(''); setFormKey((k) => k + 1); }}
-      trigger={<Button iconStart={<IconPlus />}>{triggerLabel}</Button>}
+      trigger={controlled ? undefined : <Button iconStart={<IconPlus />}>{triggerLabel}</Button>}
       surface="matte"
       size="lg"
       title="Start a pour"
@@ -42,11 +52,11 @@ export function NewBatchDialog({ triggerLabel = 'Start pour' }: { triggerLabel?:
       actions={(close) => (
         <>
           <Button variant="quiet" onClick={close}>Cancel</Button>
-          <Button type="submit" form="new-batch">Start pour</Button>
+          <Button type="submit" form={formId}>Start pour</Button>
         </>
       )}
     >
-      <form key={formKey} id="new-batch" className="form-grid" onSubmit={submit}>
+      <form key={formKey} id={formId} className="form-grid" onSubmit={submit}>
         <TextField label="Batch" name="batch" defaultValue="Ga-2026-047" hint="Assigned automatically" readOnly />
         <Select
           ref={vesselRef}

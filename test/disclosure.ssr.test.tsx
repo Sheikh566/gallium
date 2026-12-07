@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Server rendering of Tabs, ToggleGroup and Accordion: no DOM, no warnings, no flat class.
 import { describe, it, expect, vi } from 'vitest';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';

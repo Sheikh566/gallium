@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Server rendering of the extras: no window or document, no warnings, no flat class in the HTML.
 import { it, expect, vi } from 'vitest';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';

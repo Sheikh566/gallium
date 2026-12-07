@@ -1,0 +1,45 @@
+/* Gallium: Alert styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Alert ---------- */
+.ga-alert {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ga-space-3, var(--space-3, 12px)); box-sizing: border-box; width: 100%;
+  position: relative; padding-block: 14px; padding-inline: 16px 12px; border-radius: var(--ga-radius-md, var(--radius-md, 14px));
+  background: var(--ga-ground-raised, var(--ground-raised)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); color: var(--ga-ink, var(--ink));
+  font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-alert__bead { position: relative; flex: none; width: 10px; height: 10px; margin-top: 5px; }
+.ga-alert__body { flex: 1 1 0; min-width: min(160px, 100%); display: grid; gap: 2px; }
+.ga-alert__title { font: 600 14px/20px var(--ga-font-sans, var(--font-sans)); }
+.ga-alert__desc > p { margin: 0; }
+/* Narrower than 480px, the action takes a line of its own under the text, lined up with it (22px: the bead and the gap).
+   Each percentage here is of the alert's own width, so (480px - 100%) * 999 is hugely positive below 480px and
+   clamps to 0 above it. No container query: a size container drops its content from its intrinsic width, which
+   breaks an alert in a shrink-to-fit parent. */
+.ga-alert__action {
+  flex: 0 1 calc((480px - 100%) * 999); align-self: center;
+  margin-inline-start: clamp(0px, (480px - 100%) * 999, 22px);
+  margin-block-start: calc(-1 * clamp(0px, (480px - 100%) * 999, 4px));
+}
+.ga-alert--dismissible { padding-inline-end: 48px; }
+/* In the corner, out of the flow, so it stays level with the title when the action wraps. */
+.ga-alert__close {
+  position: absolute; top: 10px; inset-inline-end: 8px; display: inline-grid; place-items: center; width: 28px; height: 28px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--ga-ink, var(--ink)); cursor: pointer;
+}
+.ga-alert__close:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+@media (hover: hover) {
+  .ga-alert__close:hover { background: var(--ga-wash, var(--wash)); }
+}
+.ga-alert--success { background: var(--ga-patina-wash, var(--patina-wash)); box-shadow: none; }
+.ga-alert--warning { background: var(--ga-brass-wash, var(--brass-wash)); box-shadow: none; }
+.ga-alert--error { background: var(--ga-rust-wash, var(--rust-wash)); box-shadow: none; }
+.ga-alert--success .ga-alert__title { color: var(--ga-patina, var(--patina)); }
+.ga-alert--warning .ga-alert__title { color: var(--ga-brass, var(--brass)); }
+.ga-alert--error .ga-alert__title { color: var(--ga-rust, var(--rust)); }
+.ga-alert__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+
+} /* @layer gallium.components */

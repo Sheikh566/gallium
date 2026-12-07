@@ -1,22 +1,10 @@
-/*
-  The shared WebGL2 renderer. Every metal surface on the page is drawn by it:
-    1. each component describes its liquid as 2D signed-distance primitives (boxes, capsules, stars, hearts, rings, drops),
-       joined by a smooth union so nearby drops grow a neck;
-    2. the distance field becomes a height field: "puddle" (flat top, curved meniscus) or "inflated" (sqrt of distance, with ridges);
-    3. per pixel normals come from that height field (plus press ripples, rim lumps and a gentle sag);
-    4. the view ray reflects off the normal into a procedural studio (zenith dome, softbox, paned window, black flags,
-       and a floor tinted by the page colour), weighted by Schlick Fresnel for a metal, ACES tone-mapped;
-    5. springs move the primitives, so shapes stretch, overshoot and settle like a liquid held by surface tension.
-  The shared GL canvas is offscreen; each component blits its region into its own 2D canvas.
-  Nothing here touches window or document until a component mounts, so importing it during SSR is safe.
-*/
 import { RM, onMotionChange } from './motion';
 import { Spring, ROOM, readSprings } from './spring';
 import { VS, FS } from './shaders';
 import { parseColor, lin, luma, floorColor } from './color';
 import type { Item } from './types';
 
-interface Theme {
+export interface Theme {
   zen: number[]; wall: number[]; key: number[]; win: number[]; shade: number[];
   f0: Record<string, number[]>;
   dark: boolean;
@@ -52,7 +40,6 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('Gallium shader:', gl.getShaderInfoLog(s)); return null; }
   return s;
 }
-// Builds the shader program on E.gl. Called once, and again after the browser restores a lost context.
 function build(gl: WebGL2RenderingContext): boolean {
   const vs = compile(gl, gl.VERTEX_SHADER, VS), fs = compile(gl, gl.FRAGMENT_SHADER, FS);
   if (!vs || !fs) return false;
@@ -69,11 +56,9 @@ function build(gl: WebGL2RenderingContext): boolean {
 }
 
 const statusFns = new Set<() => void>();
-/** Calls fn whenever the context is lost or restored (E.ok changes). Returns the unsubscribe. */
 export function onStatus(fn: () => void): () => void { statusFns.add(fn); return () => { statusFns.delete(fn); }; }
 function status(): void { statusFns.forEach((fn) => fn()); }
 
-/** Starts the renderer on first use. False when WebGL2 is unavailable (or on the server). */
 export function init(): boolean {
   if (E.ok !== null) return !!E.ok;
   E.ok = false;
@@ -82,7 +67,11 @@ export function init(): boolean {
     const cv = document.createElement('canvas');
     const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'low-power' });
     if (!gl || !build(gl)) return false;
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E.ok = false; E.lost = true; status(); });
+    cv.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); E.ok = false; E.lost = true;
+      E.items.forEach((it) => { it.host.removeAttribute('data-ga-painted'); });
+      status();
+    });
     cv.addEventListener('webglcontextrestored', () => {
       if (build(E.gl!)) { E.ok = true; E.lost = false; E.items.forEach((it) => { it.dirty = true; }); wake(); status(); }
     });
@@ -92,17 +81,46 @@ export function init(): boolean {
   return E.ok;
 }
 
-function readTheme(): void {
-  const cs = getComputedStyle(document.documentElement);
-  const tok = (n: string, fb: number[]) => lin(parseColor(cs.getPropertyValue(n), fb));
-  const ground = parseColor(cs.getPropertyValue('--ground'), [0.9, 0.9, 0.88, 1]);
-  E.theme = {
+let themes = new WeakMap<Element, Theme>();
+const watched = new WeakSet<Element>();
+let mo: MutationObserver | null = null;
+
+function watch(el: Element): void {
+  if (!mo || watched.has(el)) return;
+  watched.add(el);
+  mo.observe(el, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+}
+
+export function readThemeFor(el: Element): Theme {
+  const hit = themes.get(el);
+  if (hit) return hit;
+  const cs = getComputedStyle(el);
+  const raw = (n: string) => cs.getPropertyValue(n).trim() || cs.getPropertyValue('--ga-' + n.slice(2)).trim();
+  const tok = (n: string, fb: number[]) => lin(parseColor(raw(n), fb));
+  const ground = parseColor(raw('--ground'), [0.9, 0.9, 0.88, 1]);
+  const T: Theme = {
     zen: tok('--env-zenith', [0.79, 0.79, 0.79, 1]), wall: tok('--env-wall', [0.45, 0.46, 0.48, 1]),
     key: tok('--env-key', [1, 0.97, 0.93, 1]), win: tok('--env-window', [0.9, 0.94, 1, 1]),
     shade: tok('--env-shade', [0.11, 0.12, 0.13, 1]),
     f0: { gallium: tok('--gallium-f0', [0.89, 0.89, 0.9, 1]), gilt: tok('--gilt-f0', [0.94, 0.79, 0.48, 1]) },
     dark: luma(ground) < 0.2
   };
+  themes.set(el, T);
+  return T;
+}
+
+function themeOf(it: Item): Theme {
+  if (!it.themeEl) {
+    it.themeEl = it.host.closest('[data-theme]') || document.documentElement;
+    watch(it.themeEl);
+  }
+  return readThemeFor(it.themeEl);
+}
+
+function readTheme(): void {
+  themes = new WeakMap();
+  E.items.forEach((it) => { it.themeEl = null; });
+  E.theme = readThemeFor(document.documentElement);
   readSprings(true);
   E.yaw.set(ROOM[0], ROOM[1]); E.pitch.set(ROOM[0], ROOM[1]);
   E.items.forEach((it) => { it.floor = null; it.dirty = true; });
@@ -110,13 +128,13 @@ function readTheme(): void {
 }
 
 function setupGlobal(): void {
+  mo = new MutationObserver(readTheme);
+  watch(document.documentElement);
   readTheme();
-  const mo = new MutationObserver(readTheme);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) {}
   window.addEventListener('pointermove', (e) => {
     E.pointer.x = e.clientX; E.pointer.y = e.clientY;
-    if (RM || E.still || !E.items.length) return;
+    if (RM || E.still || !E.items.some((it) => it.roomTracking !== false)) return;
     const w = Math.max(1, window.innerWidth), hh = Math.max(1, window.innerHeight);
     E.yaw.t = (e.clientX / w - 0.5) * 0.64;
     E.pitch.t = (e.clientY / hh - 0.5) * 0.48;
@@ -132,12 +150,17 @@ function setupGlobal(): void {
     ents.forEach((en) => { const it = (en.target as Item['host']).__gaItem; if (it) { it.visible = en.isIntersecting; if (it.visible) { it.dirty = true; wake(); } } });
   });
   E.ro = new ResizeObserver((ents) => {
-    ents.forEach((en) => { const it = (en.target as Item['host']).__gaItem; if (it) { it.dirty = true; if (it.model.onResize) it.model.onResize(); } });
+    ents.forEach((en) => {
+      const it = (en.target as Item['host']).__gaItem; if (!it) return;
+      const b = en.borderBoxSize && en.borderBoxSize[0];
+      if (b) { it.w = Math.round(b.inlineSize); it.h = Math.round(b.blockSize); }
+      else { it.w = it.host.offsetWidth; it.h = it.host.offsetHeight; }
+      it.dirty = true; if (it.model.onResize) it.model.onResize();
+    });
     wake();
   });
 }
 
-/** Schedules a frame if none is pending. */
 export function wake(): void {
   if (!E.raf && E.ok) E.raf = requestAnimationFrame(frame);
 }
@@ -150,10 +173,9 @@ function frame(now: number): void {
   let any = room;
   for (let i = 0; i < E.items.length; i++) {
     const it = E.items[i];
-    // Off screen: no drawing, and no stepping unless the model has a close to finish.
     if (!it.visible && !(it.model.pending && it.model.pending())) continue;
     const act = it.model.step ? it.model.step(dt, now) : false;
-    if (it.visible && (act || room || it.dirty)) { draw(it, now); it.dirty = false; }
+    if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { draw(it, now); it.dirty = false; }
     any = any || act;
   }
   if (any) wake(); else E.last = 0;
@@ -161,8 +183,12 @@ function frame(now: number): void {
 
 function draw(it: Item, now: number): void {
   const gl = E.gl!, U = E.U, m = it.model, host = it.host, cv = it.canvas, G = E.cv!;
-  const w = host.offsetWidth, hh = host.offsetHeight;
-  if (!w || !hh) return;
+  let w = it.w || 0, hh = it.h || 0;
+  if (!w || !hh) {
+    w = host.offsetWidth; hh = host.offsetHeight;
+    if (!w || !hh) return;
+    it.w = w; it.h = hh;
+  }
   const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (W * H * dpr * dpr > 1800000) dpr = Math.max(1, Math.sqrt(1800000 / (W * H)));
@@ -174,7 +200,6 @@ function draw(it: Item, now: number): void {
   }
   if (G.width < pw || G.height < ph) { G.width = Math.max(G.width, pw); G.height = Math.max(G.height, ph); }
   const sc = m.scene(w, hh, B, now);
-  if (!sc) return;
   const prims = sc.prims, n = Math.min(prims.length, 8);
   const ctx = it.ctx || (it.ctx = cv.getContext('2d'));
   if (!ctx) return;
@@ -190,18 +215,19 @@ function draw(it: Item, now: number): void {
     E.bufR[r * 4] = rp[r].x; E.bufR[r * 4 + 1] = rp[r].y; E.bufR[r * 4 + 2] = (now - rp[r].born) / 1000; E.bufR[r * 4 + 3] = rp[r].amp;
   }
   if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
-  const T = E.theme!;
+  const T = themeOf(it);
   gl.viewport(0, 0, pw, ph);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1i(U.uN, n);
   gl.uniform4fv(U.uA, E.bufA); gl.uniform4fv(U.uB, E.bufB); gl.uniform4fv(U.uC, E.bufC); gl.uniform4fv(U.uR, E.bufR);
   gl.uniform1f(U.uK, sc.k || 8);
-  gl.uniform2f(U.uRot, E.yaw.x, E.pitch.x);
+  if (it.roomTracking === false) { if (!it.rot) it.rot = [E.yaw.x, E.pitch.x]; }
+  else it.rot = null;
+  gl.uniform2f(U.uRot, it.rot ? it.rot[0] : E.yaw.x, it.rot ? it.rot[1] : E.pitch.x);
   gl.uniform3fv(U.uZen, T.zen); gl.uniform3fv(U.uWall, T.wall); gl.uniform3fv(U.uKey, T.key); gl.uniform3fv(U.uWin, T.win);
   gl.uniform3fv(U.uShade, T.shade);
   let fl = it.floor;
   if (sc.small) {
-    // Small parts reflect a studio floor so their rim stays legible; tint (0 to 1) lets the real floor colour through.
     const tn = sc.tint || 0, base = it.floor;
     fl = T.wall.map((v, k) => { const st = v * (T.dark ? 1.6 : 0.72); return st + (base[k] - st) * tn; });
   }
@@ -216,15 +242,19 @@ function draw(it: Item, now: number): void {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   ctx.clearRect(0, 0, pw, ph);
   ctx.drawImage(G, 0, G.height - ph, pw, ph, 0, 0, pw, ph);
+  if (!host.hasAttribute('data-ga-painted')) host.setAttribute('data-ga-painted', '');
 }
 
 export function add(it: Item): void {
   E.items.push(it); it.host.__gaItem = it; it.visible = true; it.dirty = true;
-  E.io!.observe(it.host); E.ro!.observe(it.host); wake();
+  const w = it.host.offsetWidth, hh = it.host.offsetHeight;
+  if (w > 0 && hh > 0) { it.w = w; it.h = hh; }
+  E.io!.observe(it.host); E.ro!.observe(it.host, { box: 'border-box' }); wake();
 }
 export function remove(it: Item): void {
   const i = E.items.indexOf(it); if (i >= 0) E.items.splice(i, 1);
   E.io!.unobserve(it.host); E.ro!.unobserve(it.host); delete it.host.__gaItem;
+  it.host.removeAttribute('data-ga-painted');
 }
 
 /** True when the WebGL2 renderer is running; false means the flat fallback. */

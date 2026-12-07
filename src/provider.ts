@@ -1,5 +1,3 @@
-// App-wide defaults: wrap the app (or part of it) in <GalliumProvider> to set the alloy, the control size and the
-// built-in strings once. Props on a component always win; nested providers override their parent's values.
 import * as React from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { Alloy } from './types';
@@ -39,33 +37,97 @@ export interface GalliumStrings {
   away: string;
   busy: string;
   offline: string;
+  /** DataTable. Defaults "Select all rows", "Select row {n}" ({n} is the row id), "No results", "Loading". */
+  selectAllRows: string;
+  selectRow: string;
+  noResults: string;
+  loadingTable: string;
+  /** Combobox. Defaults "Clear selection", "Remove {item}", "No matching options", "Select an option." (required and empty). */
+  clearSelection: string;
+  removeItem: string;
+  noOptions: string;
+  selectOption: string;
+  /** DateRangePicker month arrows. Defaults "Previous month", "Next month". */
+  previousMonth: string;
+  nextMonth: string;
+  /** DateRangePicker trigger placeholders. Defaults "Choose a date", "Choose a date range". */
+  chooseDate: string;
+  chooseDateRange: string;
+  /** DateRangePicker status while a range is picked. Defaults "Choose a start date", "Choose an end date". */
+  chooseStartDate: string;
+  chooseEndDate: string;
+  /** DateRangePicker presets: the group's name and the built-in ones. */
+  datePresets: string;
+  presetToday: string;
+  presetYesterday: string;
+  presetLast7Days: string;
+  presetLast30Days: string;
+  presetThisMonth: string;
+  /** DateRangePicker clear button. Default "Clear". */
+  clearDate: string;
+  /** DateRangePicker form messages for a value outside min or max; {date} is the bound. */
+  dateTooEarly: string;
+  dateTooLate: string;
+  /** CommandPalette. Defaults "Command palette", "Type a command or search…", "No matching commands". */
+  commandPalette: string;
+  searchCommands: string;
+  noCommands: string;
 }
 
-/** Fills {n} in a string from GalliumStrings. */
 export function fill(s: string, n: number): string {
   return s.replace(/\{n\}/g, String(n));
+}
+
+export function fillToken(s: string, key: string, value: string | number): string {
+  return s.split('{' + key + '}').join(String(value));
 }
 
 export interface GalliumDefaults {
   alloy?: Alloy;
   size?: 'sm' | 'md' | 'lg';
   strings?: Partial<GalliumStrings>;
+  /**
+   * "metal" (default) draws surfaces with the WebGL2 renderer; "flat" gives every surface inside its matte CSS look and
+   * never starts WebGL. A nested provider can switch back, e.g. one metal call to action inside a flat page.
+   */
+  mode?: 'metal' | 'flat';
+  /** False stops surfaces inside from redrawing as the pointer moves the reflected room. Default true. */
+  roomTracking?: boolean;
+  /**
+   * Spacing for the components inside, read from useGallium(). Default "comfortable". When set, the provider also wraps
+   * its children in a display: contents element with data-density, so the [data-density] CSS follows it.
+   */
+  density?: 'comfortable' | 'compact';
 }
 
 export interface GalliumProviderProps extends GalliumDefaults {
   children?: ReactNode;
 }
 
-interface Resolved { alloy?: Alloy; size?: 'sm' | 'md' | 'lg'; strings: GalliumStrings }
+interface Resolved {
+  alloy?: Alloy;
+  size?: 'sm' | 'md' | 'lg';
+  strings: GalliumStrings;
+  mode: 'metal' | 'flat';
+  roomTracking: boolean;
+  density: 'comfortable' | 'compact';
+}
 
 const STRINGS: GalliumStrings = {
   loading: 'Loading', dismiss: 'Dismiss', close: 'Close', notifications: 'Notifications',
   increase: 'Increase', decrease: 'Decrease', minimum: 'Minimum', maximum: 'Maximum', charactersLeft: '{n} characters left',
   pagination: 'Pagination', previousPage: 'Previous page', nextPage: 'Next page', page: 'Page {n}',
   breadcrumb: 'Breadcrumb', showMore: 'Show {n} more levels', completed: 'completed',
-  online: 'Online', away: 'Away', busy: 'Busy', offline: 'Offline'
+  online: 'Online', away: 'Away', busy: 'Busy', offline: 'Offline',
+  selectAllRows: 'Select all rows', selectRow: 'Select row {n}', noResults: 'No results', loadingTable: 'Loading',
+  clearSelection: 'Clear selection', removeItem: 'Remove {item}', noOptions: 'No matching options', selectOption: 'Select an option.',
+  previousMonth: 'Previous month', nextMonth: 'Next month', chooseDate: 'Choose a date', chooseDateRange: 'Choose a date range',
+  chooseStartDate: 'Choose a start date', chooseEndDate: 'Choose an end date', datePresets: 'Presets',
+  presetToday: 'Today', presetYesterday: 'Yesterday', presetLast7Days: 'Last 7 days', presetLast30Days: 'Last 30 days',
+  presetThisMonth: 'This month', clearDate: 'Clear', dateTooEarly: 'Choose {date} or later.', dateTooLate: 'Choose {date} or earlier.',
+  commandPalette: 'Command palette', searchCommands: 'Type a command or search…', noCommands: 'No matching commands'
 };
-const Ctx = R.createContext<Resolved>({ strings: STRINGS });
+const Ctx = R.createContext<Resolved>({ strings: STRINGS, mode: 'metal', roomTracking: true, density: 'comfortable' });
 
 /** Sets defaults for every Gallium component inside it. */
 export function GalliumProvider(p: GalliumProviderProps): ReactElement {
@@ -74,9 +136,15 @@ export function GalliumProvider(p: GalliumProviderProps): ReactElement {
   const value = R.useMemo<Resolved>(() => ({
     alloy: p.alloy || parent.alloy,
     size: p.size || parent.size,
-    strings: s ? Object.assign({}, parent.strings, s) : parent.strings
-  }), [parent, p.alloy, p.size, s && JSON.stringify(s)]);
-  return R.createElement(Ctx.Provider, { value }, p.children);
+    strings: s ? Object.assign({}, parent.strings, s) : parent.strings,
+    mode: p.mode || parent.mode,
+    roomTracking: p.roomTracking == null ? parent.roomTracking : p.roomTracking,
+    density: p.density || parent.density
+  }), [parent, p.alloy, p.size, s && JSON.stringify(s), p.mode, p.roomTracking, p.density]);
+  const children = p.density
+    ? R.createElement('div', { 'data-density': p.density, style: { display: 'contents' } }, p.children)
+    : p.children;
+  return R.createElement(Ctx.Provider, { value }, children);
 }
 
 /** The nearest provider's defaults (or the built-in ones). */

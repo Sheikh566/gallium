@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useMetal, metalCanvas, useIsoLayoutEffect } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas, useIsoLayoutEffect } from '../renderer/hooks';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { AvatarProps } from '../types';
@@ -8,7 +8,6 @@ const R = React;
 
 const SIZES: Record<string, number> = { sm: 28, md: 40, lg: 56 };
 
-/** Up to two initials: the first letters of the first and last words. */
 export function initials(name: string | undefined): string {
   const words = (name || '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return '';
@@ -16,11 +15,9 @@ export function initials(name: string | undefined): string {
   return (first + last).toLocaleUpperCase();
 }
 
-// The status dot: a small gallium bead that reflects the oxide wash around it, like Badge's bead. Its own component, so
-// the surface registers when the status appears and unregisters when it goes.
 function StatusBead(p: { status: string; label: string }) {
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 8, seed: (nextSeed() * 3.9) % 53, status: p.status,
       floorEl: () => host.current && host.current.parentElement,
@@ -41,7 +38,6 @@ function StatusBead(p: { status: string; label: string }) {
 /** A matte portrait: the image, or initials when there is none or it fails to load. An optional status bead. */
 export const Avatar = R.forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(p, ref) {
   const g = useGallium();
-  // Remember which src failed, so a new src gets a fresh try.
   const [failedSrc, setFailedSrc] = R.useState<string | null>(null);
   const failed = !!p.src && failedSrc === p.src;
   // An image that failed while the page was server-rendered, before React attached onError, is caught on mount.

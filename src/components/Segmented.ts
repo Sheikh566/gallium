@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import type { SegmentedOption, SegmentedProps } from '../types';
@@ -14,12 +14,10 @@ export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function S
   const st = R.useState(p.defaultValue !== undefined ? p.defaultValue : (firstOn || opts[0] || { value: undefined }).value);
   const val = ctrl ? p.value : st[0];
   const found = opts.findIndex((o) => o.value === val);
-  // With no match, the bead and the one tab stop go to the first enabled option, never to a disabled one.
   const idx = found >= 0 ? found : Math.max(0, opts.indexOf(firstOn as SegmentedOption));
-  // The one tab stop: the selected option, unless it has become disabled; then the first enabled one.
   const stop = opts[idx] && !opts[idx].disabled ? idx : opts.indexOf(firstOn as SegmentedOption);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 18, rip: [], seed: (nextSeed() * 5.3) % 89, idx: -1, cy: 22, r: 18, rest: 1,
       L: new Spring(0, LEAD[0], LEAD[1]), Rr: new Spring(0, TRAIL[0], TRAIL[1]),
@@ -59,7 +57,6 @@ export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function S
     p.onChange && p.onChange(o.value);
     if (focus && btns.current[i]) btns.current[i]!.focus();
   }
-  // The next enabled option from `from` in direction d, wrapping; -1 when none is enabled.
   function next(from: number, d: number) {
     const n = opts.length;
     for (let k = 1; k <= n; k++) { const i = ((from + d * k) % n + n) % n; if (!opts[i].disabled) return i; }
@@ -70,7 +67,7 @@ export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function S
     let to = -1;
     if (e.key === 'Home') to = next(-1, 1);
     else if (e.key === 'End') to = next(opts.length, -1);
-    else if (d) to = next(stop >= 0 ? stop : idx, d); // from the tab stop, never from a selection that became disabled
+    else if (d) to = next(stop >= 0 ? stop : idx, d);
     else return;
     e.preventDefault();
     if (to >= 0) choose(to, true);
@@ -85,8 +82,6 @@ export const Segmented = R.forwardRef<HTMLDivElement, SegmentedProps>(function S
     'data-disabled': p.disabled ? '' : undefined,
     className: cx('ga-seg', !live && 'ga-flat', p.size === 'sm' && 'ga-seg--sm', p.invalid && 'is-invalid', p.className)
   }), metalCanvas(cvs), p.name || p.required ? h('input', {
-    // A visually hidden text input, not type="hidden", so required takes part in native validation. Never focused by Tab;
-    // when the browser focuses it to report a missing value, focus goes on to the option a person would choose from.
     className: 'ga-vh', tabIndex: -1, 'aria-hidden': true, name: p.name, form: p.form, required: p.required, disabled: p.disabled,
     value: found >= 0 && val != null ? String(val) : '', onChange: () => {},
     onFocus: () => { const b = btns.current[stop >= 0 ? stop : 0]; b && b.focus(); }

@@ -1,13 +1,4 @@
-// Public prop types. They are the API documentation: each component's guide in docs/components/ says more.
 import type { ReactNode, ReactElement, ElementType, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, LabelHTMLAttributes, CSSProperties, Ref } from 'react';
-
-/*
-  Refs and other attributes, for every component:
-  - ref reaches the focusable native control where there is one (the button, input or select), else the outer element;
-  - other HTML attributes (id, style, data-*, event handlers) go on the outer element, except where a prop list below
-    says they go on the native control (Button, TextField, Textarea);
-  - state shows as data-state (and data-disabled) attributes, so CSS can style it: see each component's guide.
-*/
 
 /** Props for a form control that submits with a native <form>. */
 export interface FormControlProps {
@@ -410,6 +401,12 @@ export interface MenuProps extends Div {
   onOpenChange?: (open: boolean) => void;
   /** The bead's alloy. */
   alloy?: Alloy;
+  /**
+   * Renders the content of an item row (actions and checkable items) in place of the default check, icon, label and
+   * hint. The row element keeps its role, keyboard handling and bead. Set textValue on items whose output is not plain
+   * text, so typeahead can match them.
+   */
+  renderItem?: (item: MenuAction | MenuCheckItem, state: { active: boolean; checked: boolean }) => ReactNode;
 }
 
 export interface SelectOption {
@@ -439,6 +436,12 @@ export interface SelectProps extends Omit<Div, 'placeholder'>, FormControlProps 
   side?: 'bottom' | 'top';
   /** The bead's alloy. */
   alloy?: Alloy;
+  /**
+   * Renders the content of an option row in place of the default label, hint and check mark (two-line options,
+   * avatars, badges). The row keeps its role, selection state and bead. Set textValue on options whose output is not
+   * plain text, so typeahead can match them.
+   */
+  renderOption?: (option: SelectOption, state: { selected: boolean; active: boolean }) => ReactNode;
 }
 
 /** Other attributes go on the wrapper <span>, which ref reaches. */
@@ -485,9 +488,6 @@ export interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, 'titl
   /** Alloy of the bead. */
   alloy?: Alloy;
 }
-
-
-// ---------- disclosure: Tabs, ToggleGroup, Accordion ----------
 
 export interface TabItem {
   value: string;
@@ -571,8 +571,6 @@ export interface AccordionProps extends Div {
   alloy?: Alloy;
 }
 
-// ---------- extras: NumberInput, Skeleton, Avatar, Breadcrumbs, Pagination, Stepper ----------
-
 /** ref and other input attributes (placeholder, autoFocus, readOnly, disabled, onBlur...) reach the <input>; className and style go on the field. */
 export interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   'value' | 'defaultValue' | 'onChange' | 'type' | 'min' | 'max' | 'step' | 'prefix' | 'size' | 'name' | 'form' | 'required' | 'inputMode' | 'role'>, FormControlProps {
@@ -599,6 +597,8 @@ export interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElem
   incrementLabel?: string;
   /** The − button's accessible name. Default "Decrease". */
   decrementLabel?: string;
+  /** The validation message while the text holds no valid number ("abc", "12e3"). Default "Enter a valid number". */
+  invalidMessage?: string;
 }
 
 export interface SkeletonProps extends Div {

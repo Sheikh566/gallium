@@ -1,11 +1,5 @@
-/** An sRGB colour as [r, g, b, a], each 0 to 1. */
 export type RGBA = number[];
 
-/**
- * Parses a CSS colour to [r, g, b, a] in 0 to 1. Hex and rgb()/rgba() (including percentages and the slash syntax)
- * are parsed directly; anything else (hsl, oklch, color(), names) is resolved by a 1px canvas. Returns fb when it
- * cannot be read.
- */
 export function parseColor<T>(s: string | null | undefined, fb: T): RGBA | T {
   s = (s || '').trim();
   let m: RegExpMatchArray | null;
@@ -24,7 +18,6 @@ export function parseColor<T>(s: string | null | undefined, fb: T): RGBA | T {
   return s ? (cssColor(s) || fb) : fb;
 }
 
-// Any other CSS colour (hsl, oklch, color(), names): let a 1px canvas resolve it to sRGB.
 let probe: CanvasRenderingContext2D | null = null;
 function cssColor(s: string): RGBA | null {
   try {
@@ -39,7 +32,6 @@ function cssColor(s: string): RGBA | null {
   } catch (e) { return null; }
 }
 
-/** sRGB to linear, dropping alpha. */
 export function lin(c: RGBA): number[] {
   return c.slice(0, 3).map((v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 }
@@ -48,7 +40,6 @@ export function luma(c: RGBA): number {
   return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
 }
 
-/** The first mostly opaque background at or above el, else the --ground token. */
 export function floorColor(el: Element | null): RGBA {
   let n: Element | null = el;
   while (n && n.nodeType === 1) {

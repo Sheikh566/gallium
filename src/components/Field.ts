@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { h, useIdSafe } from '../renderer/hooks';
+import { h } from '../renderer/domHooks';
 import { cx, omit } from '../renderer/util';
+import { ownLabelTypes } from '../renderer/fieldMeta';
 import type { FieldProps } from '../types';
 
 const R = React;
@@ -13,7 +14,7 @@ const R = React;
 export const Field = R.forwardRef<HTMLDivElement, FieldProps>(function Field(p, ref) {
   const child = R.Children.only(p.children) as React.ReactElement<Record<string, any>>;
   const cp = child.props || {};
-  const auto = useIdSafe('ga-fd');
+  const auto = R.useId();
   const id = p.id || cp.id || auto, labelId = id + '-label', noteId = id + '-note';
   const note = p.error || p.hint, bad = !!(p.error || p.invalid);
   const native = typeof child.type === 'string';
@@ -22,17 +23,12 @@ export const Field = R.forwardRef<HTMLDivElement, FieldProps>(function Field(p, 
     'aria-describedby': cx(cp['aria-describedby'], note && noteId) || undefined,
     'aria-invalid': bad || cp['aria-invalid'] || undefined
   };
-  // A <label for> names native controls (and a Toggle's button); aria-labelledby also names the ones that are not
-  // labelable elements (a Segmented radiogroup), unless the child is already named. A child with its own visible label
-  // (<Toggle>Email alerts</Toggle>) keeps it: the name becomes the field's label followed by the child's own words.
-  // (A Checkbox's input is already inside its own <label>; the field's <label for> adds to that name natively.)
   if (!cp['aria-label'] && !cp['aria-labelledby']) {
     const own = !native && cp.children != null && cp.children !== false;
     if (!own) extra['aria-labelledby'] = labelId;
-    else if (!(child.type as any).ownLabel) extra['aria-labelledby'] = labelId + ' ' + id;
+    else if (typeof child.type !== 'object' || child.type === null || !ownLabelTypes.has(child.type)) extra['aria-labelledby'] = labelId + ' ' + id;
   }
   if (p.required) extra.required = true;
-  // Gallium controls take invalid (FormControlProps), which also turns them rust; native elements only aria-invalid.
   if (bad && !native) extra.invalid = true;
   const rest = omit(p, ['label', 'hint', 'error', 'invalid', 'required', 'children', 'id', 'className']);
   return h('div', Object.assign(rest, {

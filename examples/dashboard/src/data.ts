@@ -1,17 +1,30 @@
-// Mock data for a gallium foundry. Deterministic, so the dashboard looks the same on every load.
-
 export type BatchStatus = 'pouring' | 'cooling' | 'sealed' | 'held' | 'discarded';
+export type Alloy = 'Ga 4N' | 'Ga 5N' | 'Ga 6N' | 'Galinstan' | 'EGaIn';
+
+export const alloys: Alloy[] = ['Ga 4N', 'Ga 5N', 'Ga 6N', 'Galinstan', 'EGaIn'];
+export const alloyHint: Record<Alloy, string> = {
+  'Ga 4N': '99.99 %',
+  'Ga 5N': '99.999 %',
+  'Ga 6N': '99.9999 %',
+  Galinstan: 'Ga-In-Sn',
+  EGaIn: 'Ga-In eutectic'
+};
+
+export const TODAY = '2026-12-07';
+export const YESTERDAY = '2026-12-06';
 
 export interface Batch {
   id: string;
   vessel: string;
+  alloy: Alloy;
   massKg: number;
   tempC: number;
   status: BatchStatus;
-  progress: number; // 0–100
+  progress: number;
   operator: string;
-  started: string; // HH:MM
-  purity: number; // %
+  date: string;
+  started: string;
+  purity: number;
 }
 
 export interface Vessel {
@@ -57,27 +70,28 @@ export const vessels: Vessel[] = [
 ];
 
 const statuses: BatchStatus[] = ['pouring', 'cooling', 'sealed', 'sealed', 'sealed', 'held', 'cooling', 'sealed', 'discarded'];
-// Batches the activity feed talks about keep the status it describes.
 const fixedStatus: Record<number, BatchStatus> = { 43: 'sealed', 42: 'sealed', 39: 'discarded' };
 
 export const batches: Batch[] = (() => {
   const r = rng(31);
+  const ra = rng(53);
   const out: Batch[] = [];
   for (let i = 0; i < 46; i++) {
     const n = 46 - i;
     const drawn = i < 3 ? (['pouring', 'pouring', 'cooling'] as BatchStatus[])[i] : statuses[Math.floor(r() * statuses.length)];
     const status = fixedStatus[n] ?? drawn;
-    // Two batches an hour, counting back from the last reading at 14:40 into yesterday.
     const hour = 14 - Math.floor(i / 2);
     const h = ((hour % 24) + 24) % 24;
     out.push({
       id: `Ga-2026-${String(n).padStart(3, '0')}`,
       vessel: vessels[Math.floor(r() * 4)].id,
+      alloy: alloys[Math.floor(ra() * alloys.length)],
       massKg: Math.round((1.2 + r() * 3.4) * 10) / 10,
       tempC: Math.round((29.4 + r() * 2.6 + (status === 'pouring' ? 1.2 : 0)) * 10) / 10,
       status,
       progress: status === 'pouring' ? Math.round(20 + r() * 60) : status === 'cooling' ? Math.round(70 + r() * 25) : 100,
       operator: operators[Math.floor(r() * 4)].name,
+      date: hour < 0 ? YESTERDAY : TODAY,
       started: i === 0 ? '14:32' : `${String(h).padStart(2, '0')}:${r() > 0.5 ? '30' : '00'}`,
       purity: Math.round((99.9 + r() * 0.0999) * 1000) / 1000
     });
@@ -85,26 +99,21 @@ export const batches: Batch[] = (() => {
   return out;
 })();
 
-/** Melt temperature for line 2: one reading every 10 minutes for the past week, ending at the last reading (14:40). */
 const meltReadings = (() => {
   const r = rng(11);
   const now = new Date('2026-12-07T14:40:00');
   const out: { t: Date; v: number }[] = [];
   let v = 29.6;
-  // One more than a week of 10-minute steps, so the 7 d range has a point at both ends.
   for (let i = 7 * 24 * 6; i >= 0; i--) {
     v += (r() - 0.5) * 0.3 + (29.9 - v) * 0.08;
-    // A short excursion near the end, which the alert talks about.
     const spike = i > 2 && i < 7 ? (7 - i) * 0.22 : 0;
     out.push({ t: new Date(now.getTime() - i * 600000), v: Math.round((v + spike) * 100) / 100 });
   }
   return out;
 })();
 
-/** The latest melt reading. Every range below ends on it, so the hero never changes with the chart. */
 export const latestMelt = meltReadings[meltReadings.length - 1];
 
-/** The same readings for a chart range: 6 h every 10 minutes, 24 h every 30, 7 d every 3 hours. */
 export function temperatureSeries(range: '6h' | '24h' | '7d') {
   const every = range === '6h' ? 1 : range === '24h' ? 3 : 18;
   const points = range === '6h' ? 37 : range === '24h' ? 49 : 57;
@@ -113,7 +122,6 @@ export function temperatureSeries(range: '6h' | '24h' | '7d') {
   return out;
 }
 
-/** Kilograms poured per vessel, today: the four that pour, adding up to the 412 kg on the stat tile. */
 export const outputByVessel = [
   { label: 'V-01', value: 141.2 },
   { label: 'V-02', value: 112.6 },
@@ -121,7 +129,6 @@ export const outputByVessel = [
   { label: 'V-04', value: 61.3 }
 ];
 
-/** 12 hourly points for the stat tile sparklines. */
 export const sparks = {
   output: [22, 26, 25, 31, 34, 30, 36, 38, 35, 41, 39, 44],
   yield: [96.1, 96.4, 96.2, 96.9, 97.0, 96.8, 97.1, 97.3, 97.0, 97.2, 97.5, 97.4],

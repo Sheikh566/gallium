@@ -1,4 +1,3 @@
-// NumberInput, Skeleton, Avatar, Breadcrumbs, Pagination and Stepper: roles, keyboard, state and axe, in both modes.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -53,7 +52,6 @@ export function extrasSuite(mode: Mode) {
     it(flat ? 'marks every metal surface flat' : 'leaves metal surfaces live', async () => {
       const { container } = render(<Kit />);
       const metal = container.querySelectorAll('canvas.ga-metal');
-      // Two avatar beads, two paginations, two steppers. Nothing else here is metal.
       expect(metal.length).toBe(6);
       await waitFor(() => expect(container.querySelectorAll('.ga-flat').length).toBe(flat ? metal.length : 0));
       metal.forEach((c) => expect(c).toHaveAttribute('aria-hidden', 'true'));
@@ -119,7 +117,6 @@ export function extrasSuite(mode: Mode) {
       await user.keyboard('{Enter}');
       expect(onChange).toHaveBeenLastCalledWith(2000);
       expect(sb.value).toBe('$2,000.00');
-      // Text with no number in it puts the last value back; empty text clears it.
       await user.clear(sb);
       await user.type(sb, 'abc');
       await user.tab();
@@ -307,7 +304,7 @@ export function extrasSuite(mode: Mode) {
       expect(pageItems(1, 10)).toEqual([1, 2, 3, 4, 5, 'end-ellipsis', 10]);
       expect(pageItems(6, 20)).toEqual([1, 'start-ellipsis', 5, 6, 7, 'end-ellipsis', 20]);
       expect(pageItems(20, 20)).toEqual([1, 'start-ellipsis', 16, 17, 18, 19, 20]);
-      expect(pageItems(5, 10, 2, 2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // a gap of one shows the page
+      expect(pageItems(5, 10, 2, 2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(pageItems(10, 30, 2, 2)).toEqual([1, 2, 'start-ellipsis', 8, 9, 10, 11, 12, 'end-ellipsis', 29, 30]);
       expect(pageItems(1, 1)).toEqual([1]);
       expect(pageItems(1, 0)).toEqual([]);

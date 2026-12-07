@@ -1,0 +1,10 @@
+/* Gallium: Glyph styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Glyph ---------- */
+.ga-glyph { position: relative; display: inline-block; flex: none; vertical-align: middle; }
+
+} /* @layer gallium.components */

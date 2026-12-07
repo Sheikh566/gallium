@@ -1,4 +1,3 @@
-// The shared conventions: refs, attribute passthrough, data-state, native form submission and the provider.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -71,7 +70,7 @@ export function foundationSuite(mode: Mode) {
       expect(screen.getByTestId('t')).toHaveStyle({ marginTop: '3px' });
       await user.click(screen.getByTestId('t'));
       expect(onToggleClick).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('t')).toHaveAttribute('aria-checked', 'true'); // its own handler still ran
+      expect(screen.getByTestId('t')).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByTestId('s')).toHaveAttribute('id', 'seg');
       screen.getAllByRole('radio')[0].focus();
       await user.keyboard('{ArrowRight}');

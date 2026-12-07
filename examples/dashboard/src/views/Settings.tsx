@@ -12,11 +12,11 @@ import {
   Button,
   Avatar,
   Card,
+  Segmented,
   toast
 } from '@sheikh566/gallium';
 import { operators } from '../data';
 
-// Submits for 1.2 s: the button shows its loading state and the toast follows the promise.
 function useSave(what: string) {
   const [saving, setSaving] = useState(false);
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -74,7 +74,6 @@ function Alerts() {
   const { saving, onSubmit } = useSave('alert rules');
   return (
     <form className="settings-form" onSubmit={onSubmit}>
-      {/* A Checkbox, not a Toggle: nothing applies until Save rules. */}
       <Checkbox name="alerts" checked={enabled} onChange={setEnabled}>Send temperature alerts</Checkbox>
       <Slider
         label="Safe range"
@@ -91,10 +90,9 @@ function Alerts() {
       <NumberInput label="Notify after" name="delay" hint="Ignore spikes shorter than this" defaultValue={3} min={0} max={30} format={{ style: 'unit', unit: 'minute' }} disabled={!enabled} />
       <fieldset className="checks" disabled={!enabled}>
         <legend className="text-label">Send alerts to</legend>
-        {/* disabled on each Checkbox too: the fieldset disables the native boxes, but only the prop dims the metal. */}
-        <Checkbox name="ch" value="console" defaultChecked disabled={!enabled}>This console</Checkbox>
-        <Checkbox name="ch" value="email" defaultChecked disabled={!enabled}>Email to shift lead</Checkbox>
-        <Checkbox name="ch" value="sms" disabled={!enabled}>SMS to on-call</Checkbox>
+        <Checkbox name="ch" value="console" defaultChecked>This console</Checkbox>
+        <Checkbox name="ch" value="email" defaultChecked>Email to shift lead</Checkbox>
+        <Checkbox name="ch" value="sms">SMS to on-call</Checkbox>
       </fieldset>
       <Accordion
         headingLevel={2}
@@ -131,7 +129,7 @@ function Team() {
               <div className="text-caption muted">{o.status === 'offline' ? 'Off shift' : 'On shift'}</div>
             </div>
             <Select
-              label={`Role for ${o.name}`}
+              label={<span className="sr-only">Role for {o.name}</span>}
               size="sm"
               className="team-role"
               defaultValue={o.role}
@@ -150,14 +148,50 @@ function Team() {
           e.currentTarget.reset();
         }}
       >
-        <TextField label="Invite by email" name="email" type="email" placeholder="name@example.com" required />
+        <TextField className="invite-email" label="Invite by email" name="email" type="email" placeholder="name@example.com" required />
         <Button type="submit" variant="quiet">Send invite</Button>
       </form>
     </div>
   );
 }
 
-export function Settings() {
+export type SurfaceMode = 'metal' | 'flat';
+export type Density = 'comfortable' | 'compact';
+
+export interface DisplayPrefs {
+  surfaceMode: SurfaceMode;
+  onSurfaceModeChange: (mode: SurfaceMode) => void;
+  density: Density;
+  onDensityChange: (density: Density) => void;
+}
+
+function Display({ surfaceMode, onSurfaceModeChange, density, onDensityChange }: DisplayPrefs) {
+  return (
+    <div className="settings-form">
+      <Field label="Surface mode" hint="Metal draws controls in liquid gallium with WebGL. Flat gives them a matte look and never starts WebGL.">
+        <Segmented
+          className="display-seg"
+          aria-label="Surface mode"
+          value={surfaceMode}
+          onChange={(v) => onSurfaceModeChange(v as SurfaceMode)}
+          options={[{ value: 'metal', label: 'Metal' }, { value: 'flat', label: 'Flat' }]}
+        />
+      </Field>
+      <Field label="Density" hint="Compact fits more rows on a screen: shorter controls, table rows and card padding.">
+        <Segmented
+          className="display-seg"
+          aria-label="Density"
+          value={density}
+          onChange={(v) => onDensityChange(v as Density)}
+          options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]}
+        />
+      </Field>
+      <p className="text-caption muted">Saved on this device. The command palette (Ctrl K or ⌘ K) switches both too.</p>
+    </div>
+  );
+}
+
+export function Settings(prefs: DisplayPrefs) {
   return (
     <div className="page">
       <div className="page-head">
@@ -173,7 +207,8 @@ export function Settings() {
           tabs={[
             { value: 'plant', label: 'Plant', content: <Plant /> },
             { value: 'alerts', label: 'Alerts', content: <Alerts /> },
-            { value: 'team', label: 'Team', content: <Team /> }
+            { value: 'team', label: 'Team', content: <Team /> },
+            { value: 'display', label: 'Display', content: <Display {...prefs} /> }
           ]}
         />
       </Card>

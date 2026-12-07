@@ -1,0 +1,40 @@
+/* Gallium: EmptyState styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- EmptyState ---------- */
+/* A matte, centred placeholder for no data, no results, or a failed load with a retry. Tones tint the icon well and
+   the title; the text and actions stay on matte. */
+.ga-empty {
+  display: flex; flex-direction: column; align-items: center; box-sizing: border-box; min-width: 0; gap: var(--ga-space-2, var(--space-2, 8px));
+  padding-block: var(--ga-space-12, var(--space-12, 48px)); padding-inline: var(--ga-space-6, var(--space-6, 24px));
+  text-align: center; color: var(--ga-ink, var(--ink)); font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-empty__icon {
+  display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; margin-block-end: var(--ga-space-2, var(--space-2, 8px));
+  border-radius: var(--ga-radius-md, var(--radius-md, 14px)); background: var(--ga-well, var(--well)); color: var(--ga-ink-muted, var(--ink-muted));
+  box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline));
+}
+.ga-empty__icon svg { display: block; width: 24px; height: 24px; }
+.ga-empty__title { margin: 0; max-width: 48ch; font: 600 17px/24px var(--ga-font-sans, var(--font-sans)); text-wrap: balance; }
+.ga-empty__desc { max-width: 52ch; margin: 0; color: var(--ga-ink-muted, var(--ink-muted)); text-wrap: pretty; }
+.ga-empty__desc > :first-child { margin-top: 0; }
+.ga-empty__desc > :last-child { margin-bottom: 0; }
+.ga-empty__actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ga-space-3, var(--space-3, 12px));
+  margin-block-start: var(--ga-space-3, var(--space-3, 12px));
+}
+.ga-empty[data-tone="patina"] .ga-empty__icon { background: var(--ga-patina-wash, var(--patina-wash)); color: var(--ga-patina, var(--patina)); box-shadow: none; }
+.ga-empty[data-tone="brass"] .ga-empty__icon { background: var(--ga-brass-wash, var(--brass-wash)); color: var(--ga-brass, var(--brass)); box-shadow: none; }
+.ga-empty[data-tone="rust"] .ga-empty__icon { background: var(--ga-rust-wash, var(--rust-wash)); color: var(--ga-rust, var(--rust)); box-shadow: none; }
+.ga-empty[data-tone="rust"] .ga-empty__title { color: var(--ga-rust, var(--rust)); }
+.ga-empty--compact { gap: 4px; padding-block: var(--ga-space-6, var(--space-6, 24px)); padding-inline: var(--ga-space-4, var(--space-4, 16px)); }
+.ga-empty--compact .ga-empty__icon { width: 36px; height: 36px; margin-block-end: 4px; border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); }
+.ga-empty--compact .ga-empty__icon svg { width: 18px; height: 18px; }
+.ga-empty--compact .ga-empty__title { font-size: 15px; line-height: 22px; }
+.ga-empty--compact .ga-empty__actions { margin-block-start: var(--ga-space-2, var(--space-2, 8px)); }
+[data-density="compact"] .ga-empty:not(.ga-empty--compact) { padding-block: var(--ga-space-8, var(--space-8, 32px)); }
+
+} /* @layer gallium.components */

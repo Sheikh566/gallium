@@ -1,15 +1,14 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { CardProps } from '../types';
 
 const R = React;
 
-// The accent drop is its own small component so a card without one registers no metal surface at all.
 function Accent(p: { alloy?: string }): React.ReactElement {
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const M = useConst(() => ({
+  const M = useModel(() => ({
     bleed: 12, seed: (nextSeed() * 8.3) % 59,
     floorEl: () => host.current && host.current.parentElement,
     scene: (w: number, hh: number, B: number) => {
@@ -34,7 +33,6 @@ export const Card = R.forwardRef<HTMLElement, CardProps>(function Card(p, ref) {
   const titled = p.title != null && p.title !== false;
   const Root = p.as || (titled ? 'section' : 'div');
   const level = p.headingLevel || 3;
-  // A link card needs a title: the title is the link. Without one, href does nothing rather than show a dead pointer.
   const link = !!p.href && titled;
   const interactive = !!(p.interactive || link);
   const rest = omit(p, ['title', 'headingLevel', 'description', 'media', 'actions', 'children', 'as', 'href', 'interactive', 'accent', 'alloy', 'className']);

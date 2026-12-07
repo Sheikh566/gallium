@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.6.0 - 2026-12-08
+
+Adds the parts dashboards need, makes flat mode first-class and splits the package so an app pays only for what it imports. The work came out of design and code reviews by Codex and Claude.
+
+New components (42 in all)
+- `DataTable`: a matte table on a native `<table>`. Sortable headers, row selection with a select-all checkbox and bulk actions, a toolbar, loading and empty states, pagination, a pinned actions column, a sticky header and windowing for long lists. Sorting can stay in the table or come from your server (`manualSort`).
+- `Combobox`: a text field that filters a matte list as you type. One value, or several as removable tags. Server-side search, `clearable`, `renderOption`, and native form submission.
+- `DateRangePicker`: a field that opens a calendar for one date or a range. Presets, `min` and `max`, locales, a week that starts on Sunday or Monday, and ISO date strings with no time zone in them. Works right to left.
+- `CommandPalette`: a modal search over grouped commands, opened with Cmd+K or Ctrl+K. Keywords, shortcuts, disabled items and server-side search.
+- `AppShell`: the matte frame of a dashboard. A skip link, a sidebar that collapses to a rail, a sticky top bar, the main landmark, and a bottom tab bar that takes the sidebar's place on phones.
+- `Stat`: one key figure on a matte tile, with a label, a value in tabular figures, and an optional change, hint, icon and sparkline.
+- `EmptyState`: fills a space with nothing to show yet: no data, no results for a filter, or a failed load with a retry.
+
+Flat mode, density and first paint
+- `GalliumProvider mode="flat"` gives every surface inside its matte CSS look and never starts WebGL. A nested provider can switch one region back to metal.
+- `roomTracking={false}` on a provider stops the surfaces inside from redrawing as the pointer turns the reflected room. Before, this was only page-wide (`setRoomTracking`).
+- One `density` setting: `density="compact"` on a provider, or `data-density="compact"` on any element, tightens controls, list rows, cards and table cells inside it. The spacing comes from public custom properties (`--ga-control-height`, `--ga-option-height`, `--ga-table-row-height` and others) that you can set yourself.
+- No blank surfaces while the page loads or hydrates. A metal surface shows its flat fill until the renderer has drawn its first frame and set `data-ga-painted` on it, so server-rendered pages paint straight away.
+
+Packaging
+- The ESM build is split per component and tree-shakes. There are 43 subpath exports (`@sheikh566/gallium/text-field`, `/data-table`, `/provider` and so on), each the same value as the root export. A bundle with only `TextField` drops from 50.8 KiB to 0.61 KiB gzipped, and the matte components no longer pull in the WebGL2 renderer or Floating UI.
+- Per-component CSS under `@sheikh566/gallium/css/*`: `base.css` plus one file for each component (`text-field.css`, `data-table.css`, ...). Each file names the others it needs at its top. `base.css` and `text-field.css` together are about 3 KiB gzipped, against about 21 KiB for all of `gallium.css`, which still ships. `scripts/split-css.mjs` generates them from `gallium.css`, and CI fails when they drift.
+- Every module in the package starts with `"use client";`, so the components import straight into Next.js App Router server components.
+
+Theming
+- All rules sit in `@layer gallium.tokens, gallium.components`, so your own unlayered CSS overrides them without `!important`.
+- `tokens.prefixed.css` carries every token with a `ga-` prefix (`--ga-ink`, `.ga-text-body`). Load it instead of `tokens.css` next to Tailwind v4 or shadcn/ui and nothing collides with their theme.
+- `data-theme="light"` or `"dark"` now works on any element, not just `<html>`, and regions nest both ways. The metal in each region reflects that region's studio.
+- The Daylight chart palette (`--chart-1` to `--chart-6`) is retuned so every series holds at least 3:1 against `ground` and `ground-raised`, and neighbouring series stay apart under simulated protan, deutan and tritan vision. Tests check both, in both themes.
+
+Fixes
+- `NumberInput` parses what people type more reliably, and validates against `min`, `max` and `required` the way a native number input does.
+- `Select` points `aria-describedby` at its hint or error, and its trigger shows a focus ring in WebKit.
+- Refs work on React 19, which moved `ref` from `element.ref` to `props.ref`.
+- Controls inside a `<fieldset disabled>` dim, stop animating presses and set `data-disabled`, then come back when the fieldset is enabled.
+- Toasts shown while a Dialog or Drawer is open can now be used: their buttons work without closing the modal first.
+- `Select` and `Combobox` take `renderOption(option, { selected, active })`, and `Menu` takes `renderItem(item, { active, checked })`, for custom rows that keep the roles, keyboard and metal.
+- `DateRangePicker` lays out and moves by arrow key correctly on right-to-left pages.
+- `GalliumStrings` covers every built-in word in all 42 components, including the new ones' labels, presets and placeholders, so a whole app can be translated through the provider.
+
+Testing
+- A Playwright suite (`test/browser/`) checks in real Chromium, Firefox and WebKit what jsdom cannot: rendered metal pixels, the top layer, focus across nested overlays, phone-width layout, right to left, forced colours and WebGL context loss. CI runs it on every push and pull request.
+- CI also installs the packed tarball into a fresh app and into a Next.js App Router app: every export imports from the root and its subpath, every module starts with `"use client";`, and every per-component stylesheet parses.
+- Releases publish only after the typecheck, tests, build, token, CSS split and bundle checks pass, and are published with npm provenance.
+
 ## 0.5.0 - 2026-12-07
 
 - New `NavList`: the main navigation of an app, as a sidebar, a drawer or a tab bar. Items are native links (or buttons) with `aria-current="page"` on the current page, an icon and a count. The current item is a matte well, and a thread of gallium lies in it and runs to the next current item on the lead and trail springs. `renderLink` takes your router's link component. A new guide, `docs/app-shell.md`, lays out a sidebar, top bar and phone layout around it.

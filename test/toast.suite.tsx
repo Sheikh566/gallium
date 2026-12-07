@@ -1,4 +1,3 @@
-// Toast (the controlled notice) and Toaster + toast() (the imperative queue), in both renderer modes.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,7 +11,6 @@ import { expectNoAxeViolations, type Mode } from './a11y.suite';
 
 const FAKE = { toFake: ['setTimeout', 'clearTimeout', 'Date'] as any };
 const rootOf = (id: string) => document.querySelector(`[data-toast-id="${id}"] .ga-toast`) as HTMLElement;
-/** Closed: draining (data-state closed) or, without a renderer to drain, already gone. */
 const closed = (id: string) => { const el = rootOf(id); return !el || el.getAttribute('data-state') === 'closed'; };
 const items = () => Array.from(document.querySelectorAll('.ga-toaster__item')).map((li) => li.textContent);
 
@@ -67,7 +65,6 @@ export function toastSuite(mode: Mode) {
       expect(t).toHaveAttribute('aria-live', 'assertive');
       rerender(<Toast tone="loading">Sealing</Toast>);
       expect(screen.getByRole('status')).toBe(t);
-      // The spinner is decoration here: the message names the wait.
       expect(t.querySelector('.ga-toast__spin .ga-spinner')).toBeInTheDocument();
       expect(t.querySelector('.ga-toast__spin')).toHaveAttribute('aria-hidden', 'true');
       expect(screen.getAllByRole('status')).toHaveLength(1);
@@ -251,7 +248,6 @@ export function toastSuite(mode: Mode) {
       let a = '';
       act(() => { a = toast('One'); toast('Two'); toast('Three'); toast('Four', { onDismiss: onC }); });
       expect(items()).toEqual(['One', 'Two']);
-      // dismiss() drains the shown ones and drops the queued ones (calling their onDismiss).
       act(() => { toast.dismiss(); });
       expect(onC).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(items()).toEqual([]), { timeout: 4000 });

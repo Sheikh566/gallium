@@ -1,12 +1,11 @@
 import * as React from 'react';
-import { h, useIdSafe, useForkRef, useFormReset, useLatest } from '../renderer/hooks';
+import { h, useForkRef, useFormReset, useLatest, useIsoLayoutEffect } from '../renderer/domHooks';
 import { cx, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { NumberInputProps } from '../types';
 
 const R = React;
 
-// The locale's separators and digits, so typed text parses the way it was formatted ("1.234,5" in de-DE).
 interface Syntax { group: string; decimal: string; digits: Record<string, string> }
 const cache: Record<string, Syntax> = {};
 function syntax(locale: string | undefined): Syntax {
@@ -23,21 +22,38 @@ function syntax(locale: string | undefined): Syntax {
   return (cache[key] = { group, decimal, digits });
 }
 
-/** Reads a number out of typed text, ignoring units, currency signs and group separators. NaN when there is none. */
+const SPACE = /\s/;
+
 export function parseNumber(text: string, locale?: string, format?: Intl.NumberFormatOptions): number {
   const s = syntax(locale);
-  let out = '', neg = false;
-  for (const ch of text.trim()) {
-    if (s.digits[ch] !== undefined) out += s.digits[ch];
-    else if (ch >= '0' && ch <= '9') out += ch;
-    else if (ch === s.decimal) { if (out.indexOf('.') < 0) out += '.'; }
-    // Accept "." as a decimal point too, unless the locale groups with it.
-    else if (ch === '.' && s.group !== '.') { if (out.indexOf('.') < 0) out += '.'; }
-    else if ((ch === '-' || ch === '−') && !out) neg = true;
-    else if (ch === '(' && !out) neg = true; // accounting negatives: (1,234)
+  const chars: string[] = [];
+  for (const ch of text.trim()) chars.push(s.digits[ch] !== undefined ? s.digits[ch] : ch);
+  const digit = (ch: string) => ch >= '0' && ch <= '9';
+  const point = (ch: string) => ch === s.decimal || (ch === '.' && s.group !== '.');
+  const group = (ch: string) => ch === s.group || SPACE.test(ch);
+  let a = -1, b = -1;
+  for (let i = 0; i < chars.length; i++) if (digit(chars[i])) { if (a < 0) a = i; b = i; }
+  if (a < 0) return NaN;
+  if (a > 0 && point(chars[a - 1])) a--;
+  if (b + 1 < chars.length && point(chars[b + 1])) b++;
+  let out = '', dot = false;
+  for (let i = a; i <= b; i++) {
+    const ch = chars[i];
+    if (digit(ch)) out += ch;
+    else if (point(ch)) { if (dot) return NaN; dot = true; out += '.'; }
+    else if (group(ch)) { if (dot || !out) return NaN; }
+    else return NaN;
   }
-  if (!out || out === '.') return NaN;
+  if ((a > 0 && point(chars[a - 1])) || (b + 1 < chars.length && point(chars[b + 1]))) return NaN;
+  let neg = 0;
+  for (let i = 0; i < chars.length; i++) {
+    if (i >= a && i <= b) continue;
+    const ch = chars[i];
+    if (ch === '-' || ch === '−' || (i < a && ch === '(')) neg++;
+  }
+  if (neg > 1) return NaN;
   let n = parseFloat(out) * (neg ? -1 : 1);
+  if (!isFinite(n)) return NaN;
   if (format && format.style === 'percent') n = n / 100;
   return n;
 }
@@ -57,12 +73,14 @@ function decimals(n: number): number {
  */
 export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(p, ref) {
   const g = useGallium();
-  const auto = useIdSafe('ga-num');
-  const id = p.id || auto, note = p.error || p.hint, bad = !!(p.error || p.invalid);
+  const auto = R.useId();
+  const id = p.id || auto, note = p.error || p.hint;
   const ctrl = p.value !== undefined;
   const st = R.useState<number | null>(p.defaultValue == null ? null : p.defaultValue);
   const value = ctrl ? (p.value == null ? null : p.value) : st[0];
   const [draft, setDraft] = R.useState<string | null>(null);
+  const malformed = draft !== null && draft.trim() !== '' && isNaN(parseNumber(draft, p.locale, p.format));
+  const bad = !!(p.error || p.invalid || malformed);
   const inp = R.useRef<HTMLInputElement>(null), fork = useForkRef(inp, ref);
   const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R.useState(0)[1];
   useFormReset(inp, () => { if (!ctrl) st[1](dflt.current); setDraft(null); bump((n) => n + 1); }, [p.form, p.name]);
@@ -80,7 +98,6 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
     return v;
   }
   function round(v: number) { return parseFloat(v.toFixed(Math.min(20, places + 2))); }
-  /** The value the text would commit to: null for empty, the previous value for text with no number in it. */
   function settle(text: string): number | null {
     if (!text.trim()) return null;
     const n = parseNumber(text, p.locale, p.format);
@@ -108,7 +125,7 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
       case 'PageDown': to = c == null ? clamp(0) : clamp(round(c - large)); break;
       case 'Home': if (min == null) return; to = min; break;
       case 'End': if (max == null) return; to = max; break;
-      case 'Enter': if (draft !== null) commit(settle(draft)); return;
+      case 'Enter': if (draft !== null && !malformed) commit(settle(draft)); return;
       default: return;
     }
     e.preventDefault();
@@ -120,16 +137,19 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
   }
 
   const shown = draft !== null ? draft : fmt(value);
-  // The submitted number follows the text as it is typed, so pressing Enter in a form sends what is on screen.
-  const raw = current();
+  const raw = malformed ? null : current();
+  const invalidMsg = p.invalidMessage || 'Enter a valid number';
+  useIsoLayoutEffect(() => {
+    const el = inp.current;
+    if (el && el.setCustomValidity) el.setCustomValidity(malformed ? invalidMsg : '');
+  }, [malformed, invalidMsg]);
   const atMin = value != null && min != null && value <= min, atMax = value != null && max != null && value >= max;
   const rest = omit(p, ['label', 'hint', 'error', 'invalid', 'className', 'id', 'style', 'value', 'defaultValue', 'onChange', 'min', 'max',
-    'step', 'largeStep', 'format', 'locale', 'name', 'form', 'incrementLabel', 'decrementLabel', 'onKeyDown', 'onBlur']);
+    'step', 'largeStep', 'format', 'locale', 'name', 'form', 'incrementLabel', 'decrementLabel', 'invalidMessage', 'onKeyDown', 'onBlur']);
   const own = p['aria-describedby'];
   const stepper = (d: number, label: string, off: boolean, glyph: string, cls: string) => h('button', {
     type: 'button', tabIndex: -1, 'aria-label': label, 'aria-controls': id, disabled: locked || off,
     className: cx('ga-number__step', cls),
-    // Keep focus where it is (in the input, or wherever it was) while the pointer presses.
     onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); },
     onClick: () => { press(d); }
   }, h('span', { 'aria-hidden': true }, glyph));

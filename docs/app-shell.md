@@ -1,6 +1,6 @@
 # App shell
 
-Gallium has no layout components. This guide lays out the frame of an app around a [NavList](components/NavList.md): a sidebar, a top bar, and a phone layout. The frame is matte, as the brand book asks for layout: the metal is in the controls inside it.
+For a ready-made frame, use [`AppShell`](components/app-shell.md). This guide shows how to lay out a custom app frame by hand around a [NavList](components/NavList.md): a sidebar, a top bar, and a phone layout. The frame is matte, as the brand book asks for layout: the metal is in the controls inside it.
 
 ## Sidebar and top bar
 

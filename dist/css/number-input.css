@@ -1,0 +1,30 @@
+/* Gallium: NumberInput styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, text-field.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- NumberInput (matte; builds on .ga-field) ---------- */
+.ga-number__box { padding-inline: 4px; }
+.ga-number__box .ga-field__input.ga-number__input {
+  padding-inline: 8px; text-align: center;
+  font: 500 15px/22px var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums;
+}
+.ga-number__step {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; margin: 0; border: 0;
+  border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); background: transparent; color: var(--ga-ink, var(--ink));
+  font: 500 18px/1 var(--ga-font-sans, var(--font-sans)); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms;
+}
+@media (hover: hover) {
+  .ga-number__step:not(:disabled):hover { background: var(--ga-wash, var(--wash)); }
+}
+.ga-number__step:active:not(:disabled) { background: var(--ga-wash, var(--wash)); }
+.ga-number__step:disabled { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
+.ga-number.is-disabled .ga-number__step:disabled { opacity: 1; }
+.ga-number .ga-field__input[readonly] { background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-number__step { transition: none; }
+}
+
+} /* @layer gallium.components */

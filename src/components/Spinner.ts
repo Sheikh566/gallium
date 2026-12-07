@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useForkRef } from '../renderer/hooks';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -7,13 +7,12 @@ import type { SpinnerProps } from '../types';
 
 const R = React;
 
-// Three droplets orbit at varying radii; when they pass close enough they merge with a neck, then pull apart.
 /** A loading indicator: three orbiting droplets that merge and pull apart. */
 export const Spinner = R.forwardRef<HTMLSpanElement, SpinnerProps>(function Spinner(p, ref) {
   const g = useGallium();
   const size = p.size || 40;
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const M = useConst(() => ({
+  const M = useModel(() => ({
     bleed: 10, seed: (nextSeed() * 9.1) % 53,
     step: () => !RM,
     scene: (w: number, hh: number, B: number, now: number) => {

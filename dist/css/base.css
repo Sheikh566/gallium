@@ -1,0 +1,81 @@
+/* Gallium: shared base styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css). Every component stylesheet needs this file too. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+.ga-metal { position: absolute; pointer-events: none; z-index: 0; display: block; }
+.ga-stage { background: var(--ga-ground, var(--ground)); color: var(--ga-ink, var(--ink)); font-family: var(--ga-font-sans, var(--font-sans)); }
+/* Visually hidden, still read by assistive tech. */
+.ga-vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.ga-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ga-space-3, var(--space-3, 12px)) var(--ga-space-6, var(--space-6, 24px)); }
+
+/* ---------- fallback without WebGL2: flat, honest, legible ---------- */
+/* Only .ga-flat hides the canvas. A host without data-ga-painted (set by the renderer after its first draw) keeps its
+   canvas so the first frame can land, and shows the flat fill until then: no blank surface during load or hydration. */
+.ga-flat > .ga-metal { display: none; }
+.ga-btn--liquid:is(.ga-flat, :not([data-ga-painted])), .ga-pool:is(.ga-flat, :not([data-ga-painted])) { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+.ga-seg:is(.ga-flat, :not([data-ga-painted])) .is-selected { background: var(--ga-env-zenith, var(--env-zenith)); }
+.ga-glyph.ga-flat, .ga-badge__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-toggle__track, .ga-seg__opt { transition: none; }
+}
+.ga-slider__rail.ga-flat .ga-slider__ring { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+
+/* ---------- extras: NumberInput, Skeleton, Avatar, Breadcrumbs, Pagination, Stepper ---------- */
+/* Visually hidden text for assistive technology (Avatar status, Stepper "completed"). */
+.ga-avatar__sr, .ga-stepper__sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---------- Density and stable styling hooks ---------- */
+/* Set data-density="compact" on any element (the page, a sidebar, a table card) to tighten everything inside it.
+   The hooks below are public: set them on a component or an ancestor instead of targeting private selectors.
+   --ga-control-height, --ga-control-padding-inline  buttons, fields, select and combobox controls
+   --ga-seg-height, --ga-option-height, --ga-field-gap  Segmented / ToggleGroup options, menu and list rows, field rows
+   --ga-card-padding (-block, -inline)  Card body and actions
+   --ga-table-cell-padding, --ga-table-row-height  DataTable cells
+   --ga-menu-max-height  Menu, Combobox and CommandPalette lists */
+[data-density="compact"] {
+  --ga-control-height: 36px; --ga-control-padding-inline: 16px;
+  --ga-seg-height: 30px; --ga-option-height: 32px; --ga-field-gap: 4px;
+  --ga-card-padding: 16px;
+  --ga-table-cell-padding: 6px 10px; --ga-table-row-height: 36px;
+}
+[data-density="compact"] :is(.ga-field__input, .ga-select__trigger, .ga-combo__control, .ga-date__trigger) { font-size: 14px; }
+[data-density="compact"] .ga-btn:not(.ga-btn--sm, .ga-btn--lg) { font-size: 14px; }
+
+/* ---------- Windows High Contrast / forced colours ---------- */
+/* Fills and box-shadows vanish in forced colours: give wells and panels real borders, and mark the active, selected
+   and current items with the system highlight. */
+@media (forced-colors: active) {
+  /* Hide WebGL metal canvases so forced text colours never render over a dark studio bitmap. */
+  .ga-metal { display: none !important; }
+  .ga-btn, .ga-seg, .ga-tgroup, .ga-toggle__track, .ga-check__box, .ga-radio__well, .ga-slider__groove, .ga-progress__groove,
+  .ga-field__box, .ga-badge, .ga-toast, .ga-alert, .ga-pool { border: 1px solid CanvasText; }
+  .ga-btn { border-color: ButtonText; background: Canvas; color: CanvasText; }
+  .ga-btn__label, .ga-pool__content, .ga-toast__body, .ga-dialog__surface--liquid .ga-dialog__body { text-shadow: none; }
+  .ga-pool, .ga-toast, .ga-dialog__surface--liquid { background: Canvas; color: CanvasText; }
+  .ga-menu__panel, .ga-select__panel, .ga-popover__surface, .ga-dialog__surface, .ga-drawer__panel, .ga-tip,
+  .ga-combo__panel, .ga-date__panel, .ga-cmd__surface, .ga-table-wrap, .ga-card { border: 1px solid CanvasText; }
+  .ga-toggle.is-on .ga-toggle__track, .ga-check__box.is-on,
+  .ga-seg__opt.is-selected, .ga-tgroup__opt.is-pressed, .ga-tabs__tab.is-selected, .ga-nav__link.is-current,
+  .ga-pagination__btn.is-current, .ga-menu__item.is-active, .ga-select__option.is-active,
+  .ga-combo__option.is-active, .ga-date__preset.is-active, .ga-date__day.is-selected, .ga-date__day.is-range-start,
+  .ga-date__day.is-range-end, .ga-cmd__item.is-active, .ga-table__tr.is-selected > .ga-table__td {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; text-shadow: none;
+  }
+  .ga-date__day.is-in-range:not(.is-range-start, .is-range-end) { forced-color-adjust: none; background: Canvas; color: CanvasText; outline: 1px dashed Highlight; outline-offset: -3px; }
+  .ga-date__day.is-today { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ga-combo__option.is-selected::after { border-color: currentColor; }
+  .ga-shell__sidebar { border-inline-end: 1px solid CanvasText; }
+  .ga-shell__header, .ga-shell__mobile-nav { border-color: CanvasText; }
+  .ga-shell__skip, .ga-shell__collapse, .ga-stat, .ga-stat__delta, .ga-stat__icon, .ga-empty__icon { border: 1px solid CanvasText; }
+  .ga-stat__delta, .ga-stat__icon, .ga-empty__icon { box-shadow: none; }
+}
+
+} /* @layer gallium.components */

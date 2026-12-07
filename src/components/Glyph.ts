@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useForkRef, hoverPointer } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useForkRef, hoverPointer } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -13,7 +13,7 @@ export const Glyph = R.forwardRef<HTMLSpanElement, GlyphProps>(function Glyph(p,
   const gal = useGallium();
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const size = p.size || 64;
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: p.seed != null ? p.seed : (nextSeed() * 17.3) % 79, squash: new Spring(1, 260, 0.3),
       step: (dt: number, now: number) => { const a = M.squash.step(dt), b = ripplesAlive(M.rip, now); return a || b; },

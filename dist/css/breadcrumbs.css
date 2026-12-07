@@ -1,0 +1,38 @@
+/* Gallium: Breadcrumbs styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Breadcrumbs (matte) ---------- */
+.ga-crumbs { font: 500 14px/20px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-crumbs__list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
+.ga-crumbs__item { display: inline-flex; align-items: center; min-width: 0; }
+/* The separator is drawn, not text, so screen readers do not read it. It leans the other way in right-to-left text. */
+.ga-crumbs__item + .ga-crumbs__item::before {
+  content: ""; flex: none; display: inline-block; width: 1px; height: 14px; margin-inline: 10px;
+  background: var(--ga-edge, var(--edge)); transform: rotate(18deg);
+}
+.ga-crumbs__item + .ga-crumbs__item:dir(rtl)::before { transform: rotate(-18deg); }
+.ga-crumbs__link {
+  color: var(--ga-ink-muted, var(--ink-muted)); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+  border-radius: 4px; transition: color 160ms, text-decoration-color 160ms;
+}
+.ga-crumbs__link--button { padding: 0; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+@media (hover: hover) {
+  .ga-crumbs__link:hover { color: var(--ga-ink, var(--ink)); text-decoration-color: currentColor; }
+  .ga-crumbs__more:hover { background: var(--ga-wash, var(--wash)); color: var(--ga-ink, var(--ink)); }
+}
+.ga-crumbs__current { color: var(--ga-ink, var(--ink)); font-weight: 600; }
+.ga-crumbs__more {
+  display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 4px; margin: 0; border: 0;
+  border-radius: 8px; background: transparent; color: var(--ga-ink-muted, var(--ink-muted)); font: 600 14px/1 var(--ga-font-sans, var(--font-sans)); cursor: pointer;
+  transition: background-color 160ms;
+}
+.ga-crumbs__link:focus-visible, .ga-crumbs__more:focus-visible, .ga-crumbs__text:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset, var(--focus-offset, 3px)); }
+.ga-crumbs__text:focus:not(:focus-visible) { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ga-crumbs__link, .ga-crumbs__more { transition: none; }
+}
+
+} /* @layer gallium.components */

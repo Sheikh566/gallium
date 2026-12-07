@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import {
   GalliumProvider,
   Toaster,
@@ -11,14 +11,17 @@ import {
   Button,
   Badge,
   NavList,
-  toast
+  CommandPalette,
+  toast,
+  type CommandItem
 } from '@sheikh566/gallium';
 import { batches } from './data';
-import { IconBell, IconFlask, IconGrid, IconLayers, IconSearch, IconSliders } from './icons';
+import { IconBell, IconFlask, IconGrid, IconLayers, IconPlus, IconSearch, IconSliders } from './icons';
+import { NewBatchDialog } from './NewBatchDialog';
 import { Overview } from './views/Overview';
 import { Batches } from './views/Batches';
 import { Vessels } from './views/Vessels';
-import { Settings } from './views/Settings';
+import { Settings, type Density, type SurfaceMode } from './views/Settings';
 
 type View = 'overview' | 'batches' | 'vessels' | 'settings';
 type Theme = 'auto' | 'light' | 'dark';
@@ -46,18 +49,25 @@ const titles: Record<View, string> = {
 };
 
 const views = Object.keys(titles) as View[];
-const parseView = (hash: string): View => (views.includes(hash.slice(1) as View) ? (hash.slice(1) as View) : 'overview');
+const hashView = (hash: string) => hash.slice(1).split('?')[0];
+const parseView = (hash: string): View => (views.includes(hashView(hash) as View) ? (hashView(hash) as View) : 'overview');
+const hashQuery = (hash: string) => new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '').get('q') ?? '';
 
-function readTheme(): Theme {
+function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
-    const t = localStorage.getItem('theme');
-    return t === 'light' || t === 'dark' ? t : 'auto';
+    const v = localStorage.getItem(key);
+    return allowed.includes(v as T) ? (v as T) : fallback;
   } catch {
-    return 'auto';
+    return fallback;
   }
 }
+function savePref(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch {}
+}
 
-/** True while the media query matches. */
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const shortcutHint = isMac ? '⌘ K' : 'Ctrl K';
+
 function useMedia(q: string) {
   const [on, setOn] = useState(() => matchMedia(q).matches);
   useEffect(() => {
@@ -69,19 +79,24 @@ function useMedia(q: string) {
   return on;
 }
 
-// Navigation goes through the hash, so Back and Forward step through the views.
 function go(v: View) {
-  if (location.hash !== `#${v}`) location.hash = v;
+  if (parseView(location.hash) !== v) location.hash = v;
 }
 
 export function App() {
   const [view, setView] = useState<View>(() => parseView(location.hash));
   const narrow = useMedia('(max-width: 900px)');
   const phone = useMedia('(max-width: 680px)');
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [theme, setTheme] = useState<Theme>(() => readPref('theme', ['auto', 'light', 'dark'], 'auto'));
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>(() => readPref('surface', ['metal', 'flat'], 'metal'));
+  const [density, setDensity] = useState<Density>(() => readPref('density', ['comfortable', 'compact'], 'comfortable'));
+  const systemDark = useMedia('(prefers-color-scheme: dark)');
+  const nightNow = theme === 'dark' || (theme === 'auto' && systemDark);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [newBatchOpen, setNewBatchOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const firstView = useRef(true);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => hashQuery(location.hash));
   const [seen, setSeen] = useState(false);
   const unread = seen ? 0 : notifications.filter((n) => n.unread).length;
 
@@ -89,15 +104,15 @@ export function App() {
     const html = document.documentElement;
     if (theme === 'auto') delete html.dataset.theme;
     else html.dataset.theme = theme;
-    try { localStorage.setItem('theme', theme); } catch { /* private mode: the choice lasts for this visit */ }
+    savePref('theme', theme);
   }, [theme]);
+  useEffect(() => { savePref('surface', surfaceMode); }, [surfaceMode]);
+  useEffect(() => { savePref('density', density); }, [density]);
 
   useEffect(() => {
-    // An unknown hash (#foo) becomes #overview without adding a history entry.
-    if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
+    if (hashView(location.hash) !== view) history.replaceState(null, '', `#${view}`);
     document.title = `${titles[view]} · Foundry console`;
     window.scrollTo({ top: 0 });
-    // After a view change, focus goes to the new content so keyboard and screen-reader users start there.
     if (firstView.current) firstView.current = false;
     else main.current?.focus({ preventScroll: true });
   }, [view]);
@@ -110,18 +125,61 @@ export function App() {
 
   function search(e: React.FormEvent) {
     e.preventDefault();
-    go('batches');
+    const q = query.trim();
+    location.hash = q ? `batches?${new URLSearchParams({ q })}` : 'batches';
   }
 
+  const commands: CommandItem[] = [
+    ...nav.map((n) => ({
+      id: `go-${n.id}`,
+      group: 'Navigate',
+      label: n.label,
+      description: n.id === view ? 'Current screen' : undefined,
+      icon: n.icon,
+      keywords: n.id === 'vessels' ? ['sensors', 'crucibles', 'ladles', 'temperature'] : n.id === 'settings' ? ['preferences', 'alerts', 'team'] : [],
+      onSelect: () => go(n.id)
+    })),
+    {
+      id: 'new-batch',
+      group: 'Actions',
+      label: 'New batch',
+      description: 'Start a pour from a vessel',
+      icon: <IconPlus />,
+      keywords: ['start', 'pour', 'create'],
+      onSelect: () => setNewBatchOpen(true)
+    },
+    {
+      id: 'theme',
+      group: 'Preferences',
+      label: nightNow ? 'Switch to Daylight theme' : 'Switch to Night theme',
+      keywords: ['theme', 'toggle', 'dark', 'light', 'day', 'night'],
+      onSelect: () => setTheme(nightNow ? 'light' : 'dark')
+    },
+    {
+      id: 'surface',
+      group: 'Preferences',
+      label: surfaceMode === 'metal' ? 'Switch to Flat surfaces' : 'Switch to Metal surfaces',
+      description: surfaceMode === 'metal' ? 'Matte controls, no WebGL' : 'Liquid gallium controls',
+      keywords: ['toggle', 'mode', 'metal', 'flat', 'matte', 'webgl'],
+      onSelect: () => setSurfaceMode(surfaceMode === 'metal' ? 'flat' : 'metal')
+    },
+    {
+      id: 'density',
+      group: 'Preferences',
+      label: density === 'comfortable' ? 'Switch to Compact density' : 'Switch to Comfortable density',
+      keywords: ['toggle', 'density', 'compact', 'comfortable', 'spacing'],
+      onSelect: () => setDensity(density === 'comfortable' ? 'compact' : 'comfortable')
+    }
+  ];
+
   return (
-    <GalliumProvider>
+    <GalliumProvider mode={surfaceMode} density={density}>
       <a className="skip-link" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
         Skip to content
       </a>
       <div className="shell">
         <aside className="sidebar">
           <a className="brand" href="#overview">
-            {/* Matte: a flat mark at 32px. Gallium's metal glyphs start at 48px. */}
             <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
               <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeWidth="2" />
               <path d="M16 7c3.6 4.6 6 8.2 6 11a6 6 0 0 1-12 0c0-2.8 2.4-6.4 6-11z" fill="currentColor" />
@@ -131,7 +189,6 @@ export function App() {
               <span className="brand-sub text-caption">Line 2 · Rotterdam</span>
             </span>
           </a>
-          {/* A column in the sidebar, a row in the top band on tablets, and a tab bar along the bottom on phones. */}
           <NavList
             aria-label="Main"
             className="side-nav"
@@ -151,16 +208,16 @@ export function App() {
         <div className="main">
           <header className="topbar">
             <Breadcrumbs
+              className="topbar-crumbs"
               items={[
                 { label: 'Rotterdam' },
                 ...(view === 'overview' ? [] : [{ label: 'Line 2', href: '#overview' }]),
                 { label: titles[view] }
               ]}
             />
-            {/* Batches has its own search field over the same query, so the top bar's steps aside there. */}
             <form className="topbar-search" role="search" onSubmit={search} hidden={view === 'batches'}>
               <TextField
-                label="Search batches"
+                label={<span className="sr-only">Search batches</span>}
                 className="search-field"
                 placeholder="Batch, vessel or operator"
                 prefix={<IconSearch />}
@@ -169,6 +226,17 @@ export function App() {
               />
             </form>
             <div className="topbar-actions">
+              <Button
+                variant="quiet"
+                size="sm"
+                className="cmd-trigger"
+                iconStart={<IconSearch />}
+                aria-keyshortcuts="Meta+K Control+K"
+                onClick={() => setPaletteOpen(true)}
+              >
+                <span className="cmd-trigger-label">Commands</span>
+                <kbd className="cmd-kbd" aria-hidden="true">{shortcutHint}</kbd>
+              </Button>
               <Segmented
                 aria-label="Theme"
                 size="sm"
@@ -196,7 +264,7 @@ export function App() {
                 <ul className="notif-list">
                   {notifications.map((n) => (
                     <li key={n.title} className={n.unread && !seen ? 'is-unread' : undefined}>
-                      <Badge tone={n.tone}>{n.badge}</Badge>
+                      <Badge className="notif-badge" tone={n.tone}>{n.badge}</Badge>
                       <div>
                         <div className="text-body-strong">{n.title}</div>
                         <div className="text-caption">
@@ -230,13 +298,22 @@ export function App() {
 
           <main className="content" id="content" ref={main} tabIndex={-1} aria-label={titles[view]}>
             {view === 'overview' && <Overview onNavigate={go} />}
-            {view === 'batches' && <Batches query={query} onQueryChange={setQuery} />}
+            {view === 'batches' && <Batches onQueryChange={setQuery} />}
             {view === 'vessels' && <Vessels />}
-            {view === 'settings' && <Settings />}
+            {view === 'settings' && (
+              <Settings surfaceMode={surfaceMode} onSurfaceModeChange={setSurfaceMode} density={density} onDensityChange={setDensity} />
+            )}
           </main>
         </div>
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          items={commands}
+          placeholder="Go to a screen, start a batch, change a preference…"
+          footer={<span className="text-caption muted">↑ ↓ to move · Enter to run · Esc to close</span>}
+        />
+        <NewBatchDialog open={newBatchOpen} onOpenChange={setNewBatchOpen} />
       </div>
-      {/* Top centre: clear of the drawer's and the bulk bar's buttons, which sit at the bottom. */}
       <Toaster placement="top-center" />
     </GalliumProvider>
   );

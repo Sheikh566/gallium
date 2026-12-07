@@ -1,0 +1,89 @@
+/* Gallium: DataTable styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, checkbox.css, pagination.css, skeleton.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- DataTable (matte) ---------- */
+.ga-table-wrap {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0;
+  border: 1px solid var(--ga-hairline, var(--hairline)); border-radius: var(--ga-radius-md, var(--radius-md, 14px)); background: var(--ga-ground-raised, var(--ground-raised)); color: var(--ga-ink, var(--ink));
+  font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-table-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px)) var(--ga-space-3, var(--space-3, 12px));
+  padding-block: 12px; padding-inline: 16px; border-bottom: 1px solid var(--ga-hairline, var(--hairline));
+}
+.ga-table-toolbar__bulk {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px));
+  margin-inline-start: auto;
+}
+.ga-table-scroll {
+  position: relative; min-width: 0; overflow: auto; overscroll-behavior-inline: contain; scrollbar-width: thin;
+  border-radius: inherit;
+}
+.ga-table-toolbar + .ga-table-scroll { border-start-start-radius: 0; border-start-end-radius: 0; }
+.ga-table-scroll:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: calc(-1 * var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px))); }
+.ga-table { width: 100%; border-collapse: separate; border-spacing: 0; font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+.ga-table__th, .ga-table__td {
+  box-sizing: border-box; height: var(--ga-table-row-height, 44px); padding: var(--ga-table-cell-padding, 10px 14px);
+  text-align: start; vertical-align: middle; border-bottom: 1px solid var(--ga-hairline, var(--hairline));
+}
+.ga-table__th {
+  font: 600 12px/16px var(--ga-font-sans, var(--font-sans)); letter-spacing: 0.02em; color: var(--ga-ink-muted, var(--ink-muted)); white-space: nowrap;
+  background: var(--ga-ground-raised, var(--ground-raised));
+}
+.ga-table__th[data-align="end"], .ga-table__td[data-align="end"] { text-align: end; }
+.ga-table__th[data-align="center"], .ga-table__td[data-align="center"] { text-align: center; }
+.ga-table__th[aria-sort="ascending"], .ga-table__th[aria-sort="descending"] { color: var(--ga-ink, var(--ink)); }
+.ga-table__sort {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: 6px;
+  background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ga-table__sort svg { display: block; flex: none; width: 12px; height: 12px; opacity: 0.55; transition: transform 160ms, opacity 160ms; }
+.ga-table__th[aria-sort="ascending"] .ga-table__sort svg, .ga-table__th[aria-sort="descending"] .ga-table__sort svg { opacity: 1; }
+.ga-table__th[aria-sort="descending"] .ga-table__sort svg { transform: rotate(180deg); }
+.ga-table__sort:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+@media (hover: hover) { .ga-table__sort:hover { color: var(--ga-ink, var(--ink)); } }
+.ga-table__td { color: var(--ga-ink, var(--ink)); }
+.ga-table__tr:last-child > .ga-table__td { border-bottom: 0; }
+.ga-table__tr { transition: background-color 120ms; }
+@media (hover: hover) { .ga-table__tr:hover > .ga-table__td { background: var(--ga-wash, var(--wash)); } }
+.ga-table__tr.is-selected > .ga-table__td { background: var(--ga-well, var(--well)); }
+.ga-table__tr.is-selected > .ga-table__td:first-child { box-shadow: inset 3px 0 0 var(--ga-ink, var(--ink)); }
+.ga-table__tr.is-selected > .ga-table__td:first-child:dir(rtl) { box-shadow: inset -3px 0 0 var(--ga-ink, var(--ink)); }
+.ga-table__tr:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: -2px; }
+.ga-table--compact { --ga-table-cell-padding: 6px 10px; --ga-table-row-height: 36px; }
+.ga-table--sticky .ga-table__th { position: sticky; top: 0; z-index: 2; }
+/* A column pinned to the inline end (row actions): it stays put while the rest scrolls sideways. */
+.ga-table__pin-end {
+  position: sticky; inset-inline-end: 0; z-index: 1; background: var(--ga-ground-raised, var(--ground-raised));
+  box-shadow: inset 1px 0 0 var(--ga-hairline, var(--hairline));
+}
+.ga-table__pin-end:dir(rtl) { box-shadow: inset -1px 0 0 var(--ga-hairline, var(--hairline)); }
+.ga-table--sticky .ga-table__th.ga-table__pin-end { z-index: 3; }
+.ga-table__tr.is-selected > .ga-table__pin-end { background: var(--ga-well, var(--well)); }
+/* A column pinned to the inline start (a name or id column): it stays put while the rest scrolls sideways. */
+.ga-table__pin-start {
+  position: sticky; inset-inline-start: 0; z-index: 1; background: var(--ga-ground-raised, var(--ground-raised));
+  box-shadow: inset -1px 0 0 var(--ga-hairline, var(--hairline));
+}
+.ga-table__pin-start:dir(rtl) { box-shadow: inset 1px 0 0 var(--ga-hairline, var(--hairline)); }
+.ga-table--sticky .ga-table__th.ga-table__pin-start { z-index: 3; }
+.ga-table__tr.is-selected > .ga-table__pin-start { background: var(--ga-well, var(--well)); }
+.ga-table__empty, .ga-table__loading:not(tr) {
+  padding: 40px 16px; text-align: center; color: var(--ga-ink-muted, var(--ink-muted)); font: 400 14px/20px var(--ga-font-sans, var(--font-sans));
+}
+.ga-table__loading:not(tr) { display: flex; align-items: center; justify-content: center; gap: var(--ga-space-3, var(--space-3, 12px)); }
+tr.ga-table__loading { display: table-row; }
+.ga-table__footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ga-space-2, var(--space-2, 8px)) var(--ga-space-3, var(--space-3, 12px));
+  padding-block: 10px; padding-inline: 16px; border-top: 1px solid var(--ga-hairline, var(--hairline));
+  font: 400 13px/18px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-table__tr, .ga-table__sort svg { transition: none; }
+}
+
+} /* @layer gallium.components */

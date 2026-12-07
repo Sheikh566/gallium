@@ -1,0 +1,36 @@
+/* Gallium: Accordion styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Accordion ---------- */
+.ga-acc { display: grid; color: var(--ga-ink, var(--ink)); font-family: var(--ga-font-sans, var(--font-sans)); border-block: 1px solid var(--ga-hairline, var(--hairline)); }
+.ga-acc__item + .ga-acc__item { border-top: 1px solid var(--ga-hairline, var(--hairline)); }
+.ga-acc__heading { margin: 0; font: inherit; }
+.ga-acc__trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--ga-space-4, var(--space-4, 16px));
+  box-sizing: border-box; width: 100%; min-height: 52px; padding: 12px 8px; border: 0; margin: 0; background: none;
+  font: 600 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); text-align: start; cursor: pointer;
+  border-radius: var(--ga-radius-sm, var(--radius-sm, 10px)); -webkit-tap-highlight-color: transparent;
+}
+.ga-acc__trigger:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
+.ga-acc__trigger:disabled { cursor: not-allowed; opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
+.ga-acc__trigger[aria-disabled="true"] { cursor: default; }
+.ga-acc__title { min-width: 0; }
+/* The bead's metal host: its drip runs below the box into the canvas bleed. */
+.ga-acc__bead { position: relative; flex: none; width: 20px; height: 20px; }
+.ga-acc__panel { padding: 0 8px 18px; font: 400 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); }
+.ga-acc__panel:not([hidden]) { animation: ga-acc-open 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes ga-acc-open { from { opacity: 0; transform: translateY(-4px); } }
+/* Flat: a matte bead that lengthens into a drip when open. */
+.ga-acc__bead.ga-flat::before {
+  content: ""; position: absolute; inset-inline-start: 5px; top: 5px; width: 10px; height: 10px; border-radius: 999px;
+  background: var(--ga-ink-muted, var(--ink-muted));
+}
+.ga-acc__trigger[aria-expanded="true"] .ga-acc__bead.ga-flat::before { top: 2px; height: 18px; background: var(--ga-ink, var(--ink)); }
+@media (prefers-reduced-motion: reduce) {
+  .ga-acc__panel:not([hidden]) { animation: none; }
+}
+
+} /* @layer gallium.components */

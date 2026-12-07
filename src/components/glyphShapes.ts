@@ -1,8 +1,5 @@
 import type { Prim } from '../renderer/types';
 
-// Glyph shapes. Each returns { prims, k }: primitives relative to the glyph centre, joined by a smooth union of radius k.
-// A primitive is [type, x, y, a, b, c, height, meniscus, rotation, lumps, subtract, round]; a negative meniscus inflates.
-
 export interface ShapeOptions { rotate?: number; points?: number }
 export interface ShapeResult { prims: Prim[]; k: number }
 export type ShapeBuilder = (size: number, q: ShapeOptions) => ShapeResult;

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIdSafe, useForkRef, useIsoLayoutEffect, hoverPointer } from '../renderer/hooks';
+import { h, useConst, useModel, useLatest, useMetal, metalCanvas, useForkRef, useIsoLayoutEffect, hoverPointer } from '../renderer/hooks';
 import { Spring } from '../renderer/spring';
 import { usePlacement, type Side } from '../renderer/place';
 import { cx, nextSeed, omit, chain } from '../renderer/util';
@@ -8,30 +8,24 @@ import type { TooltipProps } from '../types';
 
 const R = React;
 
-// Shared warm-up: once a tooltip has shown, the next one opens at once if the pointer reaches it while one is open or
-// within WARM_MS of the last one closing, so scanning a toolbar does not wait at every button. Only one shows at a time.
 const WARM_MS = 500;
 const warmth = { open: 0, closedAt: -Infinity, current: null as null | { close: () => void } };
 function warm(): boolean { return warmth.open > 0 || Date.now() - warmth.closedAt < WARM_MS; }
 
-/** Px between the anchor and the tip. The tail bead hangs in this gap and the CSS bridge covers it. */
 const GAP = 14;
 
-// A small puddle that grows out of a drop on the edge facing its anchor, with a satellite bead joined to it by a neck.
-// The drop and the bead sit at the arrow offset, so after a shift along the edge the tail still points at the anchor.
 /** Describes exactly one focusable child; shows on hover and keyboard focus, hides on leave, blur, a press or Escape. */
 export const Tooltip = R.forwardRef<HTMLSpanElement, TooltipProps>(function Tooltip(p, ref) {
   const st = R.useState(false);
   const open = !p.disabled && (p.open != null ? !!p.open : st[0]);
   const pr = useLatest(p), openRef = useLatest(open);
-  const id = useIdSafe('ga-tip') + '-tip';
+  const id = R.useId() + '-tip';
   const wrap = R.useRef<HTMLSpanElement>(null), host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
   const arrowEl = R.useRef<HTMLSpanElement>(null), timer = R.useRef<any>(0);
-  // byUser: opened by hover or focus (counts toward warm-up); counted: holds a place in warmth.open; pressed: focus came from a press.
   const byUser = R.useRef(false), counted = R.useRef(false), pressed = R.useRef(false);
   const fork = useForkRef(wrap, ref);
   const placed = usePlacement(open, wrap, host, { side: p.side || 'top', align: p.align || 'center', gap: GAP, arrow: arrowEl });
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 16, seed: (nextSeed() * 1.9) % 37, spread: new Spring(0, 220, 0.5), side: 'top' as Side, arrow: null as number | null,
       step: (dt: number) => M.spread.step(dt),
@@ -40,7 +34,6 @@ export const Tooltip = R.forwardRef<HTMLSpanElement, TooltipProps>(function Tool
         if (r0 < 0.3) return { prims: [] };
         const s: Side = M.side, along = s === 'top' || s === 'bottom', len = along ? w : hh;
         const lo = Math.min(len / 2, 16), a = M.arrow == null ? len / 2 : Math.max(lo, Math.min(len - lo, M.arrow));
-        // The drop starts on the anchor-facing edge, at the arrow, and its centre travels to the middle as it spreads.
         const sx = along ? a : s === 'left' ? w - r0 : r0, sy = along ? (s === 'top' ? hh - r0 : r0) : a;
         const cx0 = B + sx + (w / 2 - sx) * e1, cy0 = B + sy + (hh / 2 - sy) * e1;
         const hx = r0 + (w / 2 - r0) * e, hy = r0 + (hh / 2 - r0) * Math.min(e, 1.05);
@@ -100,7 +93,6 @@ export const Tooltip = R.forwardRef<HTMLSpanElement, TooltipProps>(function Tool
     if (counted.current) { warmth.open--; warmth.closedAt = Date.now(); }
     if (warmth.current === me) warmth.current = null;
   }, []);
-  // Escape dismisses it wherever focus is (WCAG 1.4.13), not only from the anchor.
   R.useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') request(false); }
@@ -119,7 +111,6 @@ export const Tooltip = R.forwardRef<HTMLSpanElement, TooltipProps>(function Tool
     ref: fork, className: cx('ga-tipwrap', p.className), 'data-state': state, 'data-disabled': p.disabled ? '' : undefined,
     onPointerEnter: chain((e: React.PointerEvent) => { if (hoverPointer(e)) showSoon(); }, p.onPointerEnter),
     onPointerLeave: chain((e: React.PointerEvent) => { if (hoverPointer(e)) hideSoon(); }, p.onPointerLeave),
-    // A press on the anchor hides the tip, and the focus that follows it does not reopen it (keyboard focus does).
     onPointerDown: chain((e: React.PointerEvent) => {
       if (host.current && host.current.contains(e.target as Node)) return;
       pressed.current = true; request(false);

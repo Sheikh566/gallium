@@ -1,0 +1,55 @@
+/* Gallium: Select styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, text-field.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Select (matte field + matte list, one bead under the active option) ---------- */
+.ga-select__anchor { position: relative; }
+.ga-select__trigger {
+  display: flex; align-items: center; gap: 8px; padding-inline: 16px 10px; margin: 0;
+  text-align: start; cursor: pointer; appearance: none; -webkit-appearance: none; -webkit-tap-highlight-color: transparent;
+}
+.ga-select__trigger:disabled { cursor: not-allowed; }
+.ga-select__value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-select__placeholder { color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-select__chevron { display: inline-flex; flex: none; color: var(--ga-ink-muted, var(--ink-muted)); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ga-select__chevron svg { display: block; }
+.ga-select.is-open .ga-select__chevron { transform: rotate(180deg); }
+.ga-select--sm .ga-select__trigger { height: 34px; padding-inline: 12px 6px; font-size: 13px; border-radius: 12px; }
+/* The hidden native <select> that carries the value for forms and validation: invisible, at the field's bottom
+   edge so the browser's "fill in this field" bubble points at the field. */
+.ga-select__native {
+  position: absolute; inset-inline-start: 16px; bottom: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
+  opacity: 0; pointer-events: none;
+}
+/* The panel is the metal host (no overflow); the list inside it scrolls. usePlacement sets left/top, min-width and max-height. */
+.ga-select__panel {
+  position: fixed; top: 0; left: 0; z-index: 20; display: flex; flex-direction: column; box-sizing: border-box;
+  min-width: 160px; padding: 6px; border-radius: 20px; background: var(--ga-ground-raised, var(--ground-raised)); box-shadow: var(--ga-shadow-panel, var(--shadow-panel));
+}
+.ga-select__panel[hidden] { display: none; }
+.ga-select__panel > .ga-metal { z-index: 0; }
+.ga-select__list {
+  position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; max-height: 296px; overflow-y: auto; overscroll-behavior: contain;
+  outline: none; scrollbar-width: thin;
+}
+.ga-select__option {
+  position: relative; display: flex; align-items: center; gap: 10px; height: var(--ga-option-height, 38px); padding: 0 12px 0 14px; border-radius: 14px;
+  font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); white-space: nowrap; cursor: pointer; user-select: none;
+}
+.ga-select--sm .ga-select__option { height: 32px; font-size: 13px; }
+.ga-select__option.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-select__option[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
+.ga-select__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ga-select__hint { font: 400 12px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-select__option.is-active .ga-select__hint { color: var(--ga-ink, var(--ink)); }
+.ga-select__check { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--ga-ink, var(--ink)); }
+.ga-select__check svg { display: block; }
+/* Flat fallback: the active option gets a solid fill instead of the bead. */
+.ga-select__panel.ga-flat .ga-select__option.is-active { background: var(--ga-env-zenith, var(--env-zenith)); }
+@media (prefers-reduced-motion: reduce) {
+  .ga-select__chevron { transition: none; }
+}
+
+} /* @layer gallium.components */

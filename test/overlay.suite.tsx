@@ -1,4 +1,3 @@
-// Tooltip and Popover: ARIA wiring, keyboard, focus, placement API, warm-up, controlled and uncontrolled, in both renderer modes.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,7 +15,6 @@ export function overlaySuite(mode: Mode) {
   describe(`Tooltip (${mode})`, () => {
     afterEach(() => { vi.useRealTimers(); });
 
-    // Fake timers move Date too; jump far ahead so an earlier test's close does not count as warm.
     function coldClock() { vi.useFakeTimers(); vi.setSystemTime(Date.now() + 60_000); }
 
     it('forwards ref and attributes to the wrapper, with data-state and the merged description', async () => {
@@ -75,9 +73,8 @@ export function overlaySuite(mode: Mode) {
       expect(onA).toHaveBeenLastCalledWith(false);
       act(() => { vi.advanceTimersByTime(200); });
       fireEvent.pointerOver(b, { pointerType: 'mouse' });
-      expect(tb).toHaveClass('is-open'); // no delay
+      expect(tb).toHaveClass('is-open');
       fireEvent.pointerOut(b, { pointerType: 'mouse', relatedTarget: document.body });
-      // Cold again after the warm-up window.
       act(() => { vi.advanceTimersByTime(800); });
       fireEvent.pointerOver(a, { pointerType: 'mouse' });
       expect(ta).not.toHaveClass('is-open');
@@ -98,7 +95,7 @@ export function overlaySuite(mode: Mode) {
       fireEvent.pointerOver(a, { pointerType: 'mouse' });
       expect(ta).toHaveClass('is-open');
       fireEvent.pointerOut(a, { pointerType: 'mouse', relatedTarget: document.body });
-      expect(ta).toHaveClass('is-open'); // grace period
+      expect(ta).toHaveClass('is-open');
       fireEvent.pointerOver(b, { pointerType: 'mouse' });
       expect(tb).toHaveClass('is-open');
       expect(ta).not.toHaveClass('is-open');
@@ -115,7 +112,7 @@ export function overlaySuite(mode: Mode) {
       act(() => { btn.focus(); });
       expect(tip).not.toHaveClass('is-open');
       act(() => { btn.blur(); });
-      act(() => { btn.focus(); }); // keyboard focus after the press cleared
+      act(() => { btn.focus(); });
       expect(tip).toHaveClass('is-open');
     });
 
@@ -278,10 +275,10 @@ export function overlaySuite(mode: Mode) {
       render(<Fixture />);
       const trigger = screen.getByRole('button', { name: 'Filter' });
       await user.click(trigger);
-      await user.tab(); // Apply
+      await user.tab();
       expect(screen.getByRole('button', { name: 'Apply' })).toHaveFocus();
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      await user.tab(); // After: outside
+      await user.tab();
       expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
       await hiddenSoon();

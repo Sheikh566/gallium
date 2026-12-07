@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, animating } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, animating } from '../renderer/hooks';
+import { init } from '../renderer/engine';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed } from '../renderer/util';
@@ -8,11 +9,6 @@ import { useModalShell, withTrigger } from './modal';
 import type { DrawerProps } from '../types';
 
 const R = React;
-
-// A matte panel that slides in from an edge, on the same native <dialog> shell as Dialog. Once the panel has arrived,
-// a thread of gallium pours along its inner edge (a short grab handle on a top or bottom drawer); closing drains the
-// thread back to a drop first, then the panel slides away. Only the matte panel moves with a CSS transform: the metal
-// lives in a frame that never moves, so the renderer's springs are the only thing that move it.
 
 const SLIDE_MS = 260, POUR_DELAY_MS = 180;
 
@@ -33,7 +29,7 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
     later(() => { fin.current(); }, RM ? 0 : SLIDE_MS);
   }
   const slideRef = useLatest(slideOut);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 26, rip: [], seed: (nextSeed() * 6.7) % 53, closing: false, across,
       a: new Spring(0, LEAD[0], LEAD[1]), b: new Spring(0, TRAIL[0], TRAIL[1]),
@@ -47,7 +43,6 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
       scene: (w: number, hh: number, B: number) => {
         const e = Math.max(0, M.a.x, M.b.x);
         if (e < 0.01) return { prims: [] };
-        // A capsule along the host's long axis: both ends leave the centre on different springs, so the thread stretches.
         const len = M.across ? hh : w, thick = M.across ? w : hh, r = thick / 2 * Math.min(1, e * 5), half = Math.max(0, len / 2 - thick / 2);
         const c = B + len / 2, o = B + thick / 2, p0 = c - half * Math.max(0, M.a.x), p1 = c + half * Math.max(0, M.b.x);
         const prim = M.across ? [1, o, p0, o, p1, r, 0.95, r, 0, 0.03, 0, 0] : [1, p0, o, p1, o, r, 0.95, r, 0, 0.03, 0, 0];
@@ -70,7 +65,6 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
     M.a.t = M.b.t = 1;
     M.wake && M.wake();
   }
-  // Declared after useMetal, so the renderer has started (or failed to) before this decides whether to wait for a drain.
   R.useEffect(() => {
     clearTimers();
     if (shell.open) {
@@ -78,13 +72,13 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
       // The element was just shown: lay it out in its closed position so the slide in has somewhere to start from.
       const d = shell.ref.current; if (d) void d.offsetWidth;
       setEntered(true);
-      if (animating(liveRef.current)) later(pour, RM ? 0 : POUR_DELAY_MS);
+      const canAnimate = liveRef.current && init();
+      if (canAnimate) later(pour, RM ? 0 : POUR_DELAY_MS);
     } else if (shell.mounted) {
-      if (animating(liveRef.current) && Math.max(M.a.x, M.b.x, M.a.t, M.b.t) > 0.001) { M.closing = true; M.a.t = M.b.t = 0; M.wake && M.wake(); }
+      if (liveRef.current && init() && Math.max(M.a.x, M.b.x, M.a.t, M.b.t) > 0.001) { M.closing = true; M.a.t = M.b.t = 0; M.wake && M.wake(); }
       else { M.closing = false; M.a.snap(0); M.b.snap(0); M.wake && M.wake(); slideOut(); }
     }
   }, [shell.open]);
-  // Without a running renderer (or after losing it mid-drain) there is no drain to wait for.
   R.useEffect(() => {
     if (!shell.open && M.closing && !animating(live)) { M.closing = false; M.a.snap(0); M.b.snap(0); slideOut(); }
   }, [live]);
@@ -106,7 +100,6 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
         p.description ? h('p', { id: ids.desc, className: 'ga-drawer__desc' }, p.description) : null,
         kids ? h('div', {
           id: ids.content, className: 'ga-drawer__content',
-          // A hairline under the head once the content scrolls under it. Set on the element, so scrolling never re-renders.
           onScroll: (e: React.UIEvent<HTMLDivElement>) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
         }, shell.slot(p.children)) : null,
         p.actions ? h('div', { className: 'ga-drawer__actions' }, shell.slot(p.actions)) : null),

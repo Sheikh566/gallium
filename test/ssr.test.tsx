@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Server rendering: importing the library and rendering every component must work without window or document.
 import { describe, it, expect, vi } from 'vitest';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -58,7 +57,7 @@ describe('server rendering', () => {
     );
     for (const cls of ['ga-btn', 'ga-toggle', 'ga-seg', 'ga-slider', 'ga-pool', 'ga-glyph', 'ga-badge', 'ga-field', 'ga-check',
       'ga-radios', 'ga-progress', 'ga-spinner', 'ga-toast', 'ga-dialog', 'ga-menu', 'ga-tip']) expect(html).toContain(cls);
-    expect(html).not.toContain('ga-flat'); // the flat class is decided on the client, after hydration
+    expect(html).not.toContain('ga-flat');
     expect(err).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });

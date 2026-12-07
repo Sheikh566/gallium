@@ -1,0 +1,52 @@
+/* Gallium: Card styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Card (matte) ---------- */
+.ga-card {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0;
+  border: 1px solid var(--ga-hairline, var(--hairline)); border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); background: var(--ga-ground-raised, var(--ground-raised)); color: var(--ga-ink, var(--ink));
+  font: 400 15px/22px var(--ga-font-sans, var(--font-sans));
+}
+.ga-card__media { overflow: hidden; border-start-start-radius: calc(var(--ga-radius-lg, var(--radius-lg, 28px)) - 1px); border-start-end-radius: calc(var(--ga-radius-lg, var(--radius-lg, 28px)) - 1px); }
+.ga-card__media > img, .ga-card__media > video, .ga-card__media > svg { display: block; width: 100%; height: auto; }
+/* minmax(0, 1fr): the content may shrink below its widest child (a wide table scrolls inside it instead). */
+/* Stable hooks: set --ga-card-padding (or -block / -inline) on a card or any ancestor instead of reaching into .ga-card__body. */
+.ga-card__body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  padding-block: var(--ga-card-padding-block, var(--ga-card-padding, 22px)); padding-inline: var(--ga-card-padding-inline, var(--ga-card-padding, 24px));
+}
+.ga-card__title { margin: 0; font: 600 17px/24px var(--ga-font-sans, var(--font-sans)); text-wrap: balance; }
+.ga-card__desc { margin: 0; font: 400 14px/20px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-card__content { margin-top: 6px; }
+.ga-card__content > :first-child { margin-top: 0; }
+.ga-card__content > :last-child { margin-bottom: 0; }
+.ga-card__actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ga-space-3, var(--space-3, 12px)); margin-top: auto; padding: 0 var(--ga-card-padding-inline, var(--ga-card-padding, 24px)) var(--ga-card-padding-block, var(--ga-card-padding, 22px)); }
+/* The title link's hit area stretches over the card; actions and links in the content sit above it. */
+.ga-card__link { color: inherit; text-decoration: none; outline: none; }
+.ga-card__link::after { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); }
+.ga-card__link:focus-visible::after { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset, var(--focus-offset, 3px)); }
+/* Interactive things inside a link card sit above its stretched link. Gallium's absolutely positioned native inputs keep
+   their position and only gain a z-index; no wrapper is lifted, so a Select's fixed panel is not trapped beneath. */
+.ga-card--link .ga-card__content :is(a, button, input, select, textarea, [tabindex]):not(.ga-check__input, .ga-radio__input, .ga-slider__input, .ga-select__native, .ga-vh) { position: relative; z-index: 2; }
+.ga-card--link .ga-card__content :is(.ga-check__input, .ga-radio__input, .ga-slider__input) { z-index: 2; }
+/* Checkbox and radio labels are clickable too; they hold no floating panel, so lifting them traps nothing. */
+.ga-card--link .ga-card__content :is(.ga-check, .ga-radio) { position: relative; z-index: 2; }
+.ga-card--interactive { transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
+/* Press: the card sinks slightly. A press on a control inside the card does not count. */
+.ga-card--interactive:not(.ga-card--link):active:not(:has(:is(a, button, input, select, textarea, label, [tabindex]):active)),
+.ga-card--link:has(.ga-card__link:active) { border-color: var(--ga-edge, var(--edge)); box-shadow: none; transform: scale(0.99); }
+.ga-card--link { cursor: pointer; }
+@media (hover: hover) {
+  .ga-card--interactive:hover { border-color: var(--ga-edge, var(--edge)); box-shadow: var(--ga-shadow-panel, var(--shadow-panel)); }
+  .ga-card--link:hover .ga-card__link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
+.ga-card__accent { position: absolute; z-index: 3; top: 16px; inset-inline-end: 18px; width: 16px; height: 18px; pointer-events: none; }
+.ga-card__accent.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+@media (prefers-reduced-motion: reduce) {
+  .ga-card--interactive { transition: none !important; }
+}
+
+} /* @layer gallium.components */

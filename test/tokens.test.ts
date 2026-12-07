@@ -1,5 +1,4 @@
 // @vitest-environment node
-// tokens.json and tokens.css are both written by hand: every colour token must carry the same value in each theme block.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,12 +7,10 @@ const root = resolve(__dirname, '..');
 const json = JSON.parse(readFileSync(resolve(root, 'dist/tokens.json'), 'utf8'));
 const css = readFileSync(resolve(root, 'dist/tokens.css'), 'utf8');
 
-/** The custom properties declared in the first block that follows `selector`. */
 function block(selector: string): Record<string, string> {
   const at = css.indexOf(selector);
   expect(at, selector).toBeGreaterThanOrEqual(0);
   const open = css.indexOf('{', at);
-  // The media query wraps a second block; take the innermost one that holds declarations.
   const start = css.slice(open + 1).trimStart().startsWith(':root') ? css.indexOf('{', open + 1) : open;
   const body = css.slice(start + 1, css.indexOf('}', start));
   const out: Record<string, string> = {};

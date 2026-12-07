@@ -1,5 +1,3 @@
-// ScrollArea: the viewport, when the bars show, dragging and paging, names and axe, in both renderer modes.
-// jsdom has no layout, so each test that needs overflow gives the viewport and the bars sizes by class name.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import * as React from 'react';
@@ -9,7 +7,6 @@ import type { Mode } from './a11y.suite';
 
 type Box = { clientHeight?: number; clientWidth?: number; scrollHeight?: number; scrollWidth?: number };
 
-/** Sizes by class: a 200 by 100 viewport over content 400 tall (and wide, with wide), and 100px bars. */
 function layout(wide = false) {
   const size = (el: Element): Box => {
     if (el.classList.contains('ga-scroll__viewport')) return { clientHeight: 100, clientWidth: 200, scrollHeight: 400, scrollWidth: wide ? 800 : 200 };
@@ -44,7 +41,6 @@ export function scrollSuite(mode: Mode) {
       expect(vp).toContainElement(screen.getByText('Batch Ga-2026-001'));
       fireEvent.scroll(vp);
       expect(onScroll).toHaveBeenCalledTimes(1);
-      // Nothing overflows in jsdom by default: no bar, and the viewport is not a tab stop.
       expect(parts(container).bar('y')).toBeNull();
       expect(vp).not.toHaveAttribute('tabindex');
     });
@@ -84,7 +80,6 @@ export function scrollSuite(mode: Mode) {
       const auto = render(<ScrollArea type="auto" style={{ height: 100 }}>{rows}</ScrollArea>);
       expect(parts(auto.container).bar('y')).toHaveAttribute('data-state', 'visible');
       vi.restoreAllMocks();
-      // "always" draws a bar even when nothing overflows; "auto" does not.
       const always = render(<ScrollArea type="always">short</ScrollArea>);
       expect(parts(always.container).bar('y')).toHaveAttribute('data-state', 'visible');
       const none = render(<ScrollArea type="auto">short</ScrollArea>);
@@ -96,7 +91,6 @@ export function scrollSuite(mode: Mode) {
       const { container } = render(<ScrollArea style={{ height: 100 }}>{rows}</ScrollArea>);
       const { vp, bar } = parts(container);
       const thumb = bar('y')!.querySelector('.ga-scroll__thumb') as HTMLElement;
-      // A 96px groove (2px clear at each end) showing 100 of 400px: a 24px thumb at the top.
       expect(thumb.style.height).toBe('24px');
       expect(thumb.style.transform).toBe('translateY(2px)');
       vp.scrollTop = 300;
@@ -110,7 +104,6 @@ export function scrollSuite(mode: Mode) {
       const { container } = render(<ScrollArea style={{ height: 100 }} onScroll={onScroll}>{rows}</ScrollArea>);
       const { vp, bar } = parts(container);
       const y = bar('y')!;
-      // The thumb spans 2 to 26px. Each px of thumb travel is 300 / 72 px of content.
       fireEvent.pointerDown(y, { button: 0, pointerId: 1, clientY: 10 });
       fireEvent.pointerMove(y, { pointerId: 1, clientY: 46 });
       expect(vp.scrollTop).toBe(150);
@@ -123,7 +116,6 @@ export function scrollSuite(mode: Mode) {
       (vp as any).scrollBy = by;
       fireEvent.pointerDown(y, { button: 0, pointerId: 2, clientY: 80 });
       expect(by).toHaveBeenCalledWith(expect.objectContaining({ top: 90 }));
-      // A right press does nothing.
       by.mockClear();
       fireEvent.pointerDown(y, { button: 2, pointerId: 3, clientY: 80 });
       expect(by).not.toHaveBeenCalled();

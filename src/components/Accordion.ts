@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, hoverPointer } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, hoverPointer } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
@@ -9,12 +9,9 @@ const R = React;
 
 interface BeadApi { poke?: () => void }
 
-// The open/closed indicator: a small gallium bead at the end of each header. Opening lets it run down into a short
-// drip (a thread and a hanging drop, joined by the smooth union); closing draws the drip back into the bead. Hovering
-// the header jiggles it. One small surface per header.
 function Bead(p: { open: boolean; disabled?: boolean; alloy?: Alloy; api: BeadApi }) {
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 14, open: p.open, rip: [], seed: (nextSeed() * 2.9) % 37,
       drip: new Spring(p.open ? 1 : 0, 190, 0.34),
@@ -63,7 +60,7 @@ export const Accordion = R.forwardRef<HTMLDivElement, AccordionProps>(function A
   const open = clean(ctrl ? p.value : st[0]);
   const level = p.headingLevel && p.headingLevel >= 2 && p.headingLevel <= 6 ? p.headingLevel : 3;
   const alloy = p.alloy || g.alloy;
-  const base = useIdSafe('ga-acc');
+  const base = R.useId();
   const btns = R.useRef<Array<HTMLButtonElement | null>>([]), apis = R.useRef<Record<string, BeadApi>>({});
 
   function toggle(i: number) {
@@ -100,7 +97,6 @@ export const Accordion = R.forwardRef<HTMLDivElement, AccordionProps>(function A
   return h('div', Object.assign(rest, { ref, onKeyDown: chain(onKey, p.onKeyDown), className: cx('ga-acc', p.className) }), items.map((it, i) => {
     const isOpen = open.indexOf(it.value) >= 0, hid = base + '-h-' + i, pid = base + '-p-' + i;
     const api = apis.current[it.value] || (apis.current[it.value] = {});
-    // A single, non-collapsible accordion cannot close its open section: say so with aria-disabled (it stays focusable).
     const locked = isOpen && !multi && !collapsible;
     const state = isOpen ? 'open' : 'closed';
     return h('div', { key: it.value, className: 'ga-acc__item', 'data-state': state, 'data-disabled': it.disabled ? '' : undefined },

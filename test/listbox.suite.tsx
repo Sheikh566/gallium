@@ -1,4 +1,3 @@
-// Menu (trigger, checkable items, groups, typeahead, open state) and Select (APG select-only combobox), in both renderer modes.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -108,7 +107,6 @@ export function listboxSuite(mode: Mode) {
       const metric = screen.getByRole('menuitemradio', { name: 'Metric' }), imp = screen.getByRole('menuitemradio', { name: 'Imperial' });
       expect(metric).toHaveAttribute('aria-checked', 'true');
       expect(imp).toHaveAttribute('aria-checked', 'false');
-      // Keyboard: Space toggles the active radio and the menu stays open.
       await user.keyboard('{End}{ArrowUp}');
       expect(imp).toHaveFocus();
       await user.keyboard(' ');
@@ -117,7 +115,6 @@ export function listboxSuite(mode: Mode) {
       expect(trig).toHaveAttribute('aria-expanded', 'true');
       await user.keyboard('{Enter}');
       expect(trig).toHaveAttribute('aria-expanded', 'true');
-      // An action still closes.
       await user.keyboard('{End}{Enter}');
       await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('reset'));
       expect(trig).toHaveAttribute('aria-expanded', 'false');
@@ -268,7 +265,6 @@ export function listboxSuite(mode: Mode) {
       expect(box).toHaveAttribute('aria-expanded', 'false');
       expect(box).toHaveTextContent('Gilt');
       expect(box).toHaveFocus();
-      // A disabled option does nothing.
       await user.click(box);
       await user.click(screen.getByRole('option', { name: 'Tin' }));
       expect(onChange).toHaveBeenCalledTimes(1);
@@ -358,7 +354,6 @@ export function listboxSuite(mode: Mode) {
       expect(onChange).toHaveBeenLastCalledWith('brass');
       await sleep(600);
       await user.keyboard('t');
-      // Tin is disabled: nothing matches.
       expect(onChange).toHaveBeenCalledTimes(2);
       await sleep(600);
       await user.keyboard('{ArrowDown}');

@@ -1,9 +1,9 @@
 import { useGallium } from '../provider';
 import type { ReactElement } from 'react';
 import * as React from 'react';
-import { h, useConst, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useIdSafe, useForkRef, useFormReset } from '../renderer/hooks';
+import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef, useFormReset } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
-import { cx, localPoint, nextSeed, omit } from '../renderer/util';
+import { cx, localPoint, nextSeed, omit, useInheritedDisabled } from '../renderer/util';
 import type { SliderMark, SliderProps, SliderRangeProps, SliderSingleProps } from '../types';
 
 const R = React;
@@ -20,8 +20,6 @@ function bead() {
   return { lead: new Spring(0, 560, 0.55), trail: new Spring(0, 170, 0.44) };
 }
 
-// One bead trailing a thread back to the start, or (a range) two beads joined by a thread. A native range input (two
-// for a range, overlapping) sits on top, so keyboard, screen-reader and touch behaviour are the platform's own.
 function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): ReactElement {
   const g = useGallium();
   const min = p.min == null ? 0 : p.min, max = p.max == null ? 100 : p.max, step = p.step == null ? 1 : p.step;
@@ -32,16 +30,15 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
   const vals: number[] = range ? (Array.isArray(cur) ? [cur[0], cur[1]] : [cur, cur]) : [Array.isArray(cur) ? cur[0] : cur];
   const fracOf = (v: number) => max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
   const fracs = vals.map(fracOf);
-  const auto = useIdSafe('ga-sl');
+  const auto = R.useId();
   const id = p.id || auto, ids = range ? [id, id + '-2'] : [id], labelId = id + '-label';
   const marks: SliderMark[] = (p.marks || []).map((m) => typeof m === 'number' ? { value: m } : m).filter((m) => m.value >= min && m.value <= max);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const inputs = R.useRef<Array<HTMLInputElement | null>>([]);
   const dflt = useLatest<Val>(p.defaultValue != null ? p.defaultValue : min), bump = R.useState(0)[1];
-  // The first native range input: its .form is the browser's own answer, form attribute and all.
   const first = R.useMemo(() => ({ get current() { return inputs.current[0]; } }), []);
   useFormReset(first, () => { if (!ctrl) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name]);
-  const M = useConst(() => {
+  const M = useModel(() => {
     const M: any = {
       bleed: 18, rip: [], seed: (nextSeed() * 3.9) % 83, r: 11, fracs, n: fracs.length, first: true,
       beads: [bead(), bead()],
@@ -73,12 +70,11 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
           const a = ends[0][0];
           if (a > M.r + 1) prims.push([1, B + M.r * 0.6, y, B + a, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
         } else {
-          // The thread between the two beads.
           const a = Math.min(ends[0][1], ends[1][0]), c = Math.max(ends[0][1], ends[1][0]);
           if (c - a > 1) prims.push([1, B + a, y, B + c, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
         }
         const lo = ends[0][0], hi = ends[M.n - 1][1];
-        return { prims, k: 7, ripples: M.rip, wobble: 0.15, seed: M.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled ? 0.45 : 1 };
+        return { prims, k: 7, ripples: M.rip, wobble: 0.15, seed: M.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M.off ? 0.45 : 1 };
       }
     };
     return M;
@@ -88,15 +84,13 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
     if (M.n !== fracs.length) { M.n = fracs.length; M.first = true; }
     if (M.first || M.fracs.join(',') !== fkey) { M.fracs = fracs; M.aim(); }
   }, [fkey]);
-  const live = useMetal(host, cvs, M, [p.disabled]);
+  const inherited = useInheritedDisabled(first), off = !!p.disabled || inherited;
+  M.off = off;
+  const live = useMetal(host, cvs, M, [off]);
 
-  // Commit tracking for onChangeEnd: the last value emitted, and the last one reported as committed.
   const latest = R.useRef<Val>(cur), committed = R.useRef<Val>(cur), kbd = R.useRef(false), timer = R.useRef<any>(0);
   latest.current = cur;
-  // A value set from outside (a reset button, say) rather than by this input is the new baseline: a later drag back to
-  // the old committed value still reports, and a press that changes nothing does not.
   const emitted = R.useRef<Val>(cur);
-  // (While a change is still waiting to be committed, a value the parent normalized, by clamping say, is not "outside".)
   if (!same(cur, emitted.current)) { if (same(emitted.current, committed.current)) committed.current = cur; emitted.current = cur; }
   function commit() {
     const v = latest.current, q = pr.current;
@@ -114,7 +108,6 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
   }, [range]);
   R.useEffect(() => () => { clearTimeout(timer.current); }, []);
 
-  // Snapping: a drag lands on the nearest mark; a key steps to the next mark in its direction, so it never sticks.
   function snap(nv: number, from: number): number {
     if (!p.snapToMarks || !marks.length) return nv;
     let pool = marks.map((m) => m.value);
@@ -127,7 +120,6 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
     let next: Val;
     if (!range) next = nv;
     else next = i === 0 ? [Math.min(nv, vals[1]), vals[1]] : [vals[0], Math.max(nv, vals[0])];
-    // Thumbs cannot cross: a clamped move that changes nothing is dropped (React puts the input back).
     if (same(next, cur)) return;
     latest.current = next; emitted.current = next;
     if (!ctrl) st[1](next);
@@ -148,7 +140,6 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
   const ai = p['aria-invalid'], bad = !!p.invalid || ai === true || ai === 'true';
   const setFirst = R.useCallback((el: HTMLInputElement | null) => { inputs.current[0] = el; }, []);
   const fork = useForkRef<HTMLInputElement>(setFirst, ref);
-  // With both thumbs together, the one that can still move goes on top.
   const loOnTop = range && fracs[0] > 0.5;
 
   const input = (i: number) => h('input', {
@@ -161,7 +152,7 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
     'aria-valuetext': valueText(vals[i]),
     className: 'ga-slider__input', style: range ? { zIndex: (i === 0) === loOnTop ? 3 : 2 } : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(i, e),
-    onPointerDown: (e: React.PointerEvent) => { kbd.current = false; ripple(e); },
+    onPointerDown: (e: React.PointerEvent) => { kbd.current = false; if (!M.off) ripple(e); },
     onPointerUp: commit,
     onKeyDown: () => { kbd.current = true; },
     onKeyUp: commit
@@ -172,7 +163,7 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
   const groupLabel: Record<string, unknown> = range ? (p.label ? { 'aria-labelledby': cx(labelId, p['aria-labelledby']) } : { 'aria-label': p['aria-label'], 'aria-labelledby': p['aria-labelledby'] }) : {};
   return h('div', Object.assign(rest, range ? { role: 'group' } : {} as Record<string, unknown>, groupLabel, {
     className: cx('ga-slider', range && 'ga-slider--range', marks.some((m) => m.label != null) && 'ga-slider--scaled', bad && 'is-invalid', p.className),
-    'data-disabled': p.disabled ? '' : undefined
+    'data-disabled': off ? '' : undefined
   }),
     p.label ? h('div', { className: 'ga-slider__head' },
       range ? h('span', { id: labelId, className: 'ga-slider__label' }, p.label) : h('label', { htmlFor: id, className: 'ga-slider__label' }, p.label),

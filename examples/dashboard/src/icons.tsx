@@ -1,4 +1,3 @@
-// A small 1.5px-stroke outline icon set, 20px, drawn in currentColor (ink). Gallium ships no UI icons.
 import type { SVGProps } from 'react';
 
 type P = SVGProps<SVGSVGElement>;

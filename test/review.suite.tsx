@@ -1,4 +1,3 @@
-// Regressions for the 0.3.0 review findings (Codex GPT-6.2 Sol and Gemini 4 Neon), in both renderer modes.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -65,7 +64,6 @@ export function reviewSuite(mode: Mode) {
       act(() => { form.reset(); });
       await waitFor(() => expect(new FormData(form).get('m')).toBe('tin'));
       expect(screen.getByRole('combobox')).toHaveTextContent('tin');
-      // Reset again while already at the default: the native select must still hold the value.
       act(() => { form.reset(); });
       await new Promise((r) => setTimeout(r, 20));
       expect(new FormData(form).get('m')).toBe('tin');
@@ -102,7 +100,6 @@ export function reviewSuite(mode: Mode) {
       );
       await user.click(screen.getByRole('button', { name: 'Open' }));
       expect(screen.getByRole('dialog')).toHaveAccessibleName('Filters');
-      // jsdom has no layout, so a display:none button still takes focus there; the disabled one never does.
       expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Off' }));
     });
 
@@ -186,7 +183,6 @@ export function reviewSuite(mode: Mode) {
       await waitFor(() => expect(data()).toEqual(start));
       expect(start).toEqual({ c: null, n: '2.4', r: 'C', t: '', s: 'A', sl: '3', g: ['Mon'] });
       expect(screen.getByRole('checkbox')).not.toBeChecked();
-      // The drawn state, not only the native one: data-state comes from React state.
       expect(container.querySelector('.ga-check')).toHaveAttribute('data-state', 'unchecked');
       expect(screen.getByRole('radio', { name: 'C' }).closest('label')).toHaveAttribute('data-state', 'checked');
       expect(screen.getByRole('spinbutton')).toHaveValue('2.4');
@@ -225,7 +221,6 @@ export function reviewSuite(mode: Mode) {
       );
       const box = screen.getByRole('checkbox') as HTMLInputElement, notes = screen.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement;
       expect(box.indeterminate).toBe(true);
-      // The native reset clears the flag and puts back the textarea's first text, whatever React holds.
       notes.defaultValue = 'stale';
       act(() => { container.querySelector('form')!.reset(); });
       await waitFor(() => expect(box.indeterminate).toBe(true));

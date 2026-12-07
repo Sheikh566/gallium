@@ -1,0 +1,11 @@
+/* Gallium: Spinner styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* ---------- Spinner ---------- */
+.ga-spinner { position: relative; display: inline-block; flex: none; vertical-align: middle; }
+.ga-spinner.ga-flat { border-radius: 50%; border: 3px solid var(--ga-well, var(--well)); border-top-color: var(--ga-env-zenith, var(--env-zenith)); box-sizing: border-box; }
+
+} /* @layer gallium.components */

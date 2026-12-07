@@ -2,20 +2,32 @@
 
 > A React component library (React 18 or later) whose controls are drawn as liquid metal by one shared WebGL2 renderer. Every component works by keyboard and falls back to flat CSS where WebGL2 is missing. Package: `@sheikh566/gallium`. Peer dependency: react >= 18. Dependency: @floating-ui/dom.
 
-Setup: `import '@sheikh566/gallium/tokens.css'; import '@sheikh566/gallium/gallium.css';` (optionally `fonts.css`), then import components by name. The module is marked "use client" and is safe to import during server rendering. The browser script `dist/gallium.js` reads `window.React` and sets `window.Gallium`. `supported()`, `setRoomTracking()` and `refreshTheme()` are also exported.
+Setup: `import '@sheikh566/gallium/tokens.css'; import '@sheikh566/gallium/gallium.css';` (optionally `fonts.css`), then import components by name. Next to Tailwind v4, shadcn/ui or another design system, use `@sheikh566/gallium/tokens.prefixed.css` instead of `tokens.css`: only `--ga-*` properties and `.ga-text-*` classes, so nothing collides. The module is marked "use client" and is safe to import during server rendering. The browser script `dist/gallium.js` reads `window.React` and sets `window.Gallium`. `supported()`, `setRoomTracking()` and `refreshTheme()` are also exported.
+
+Entry points: the root, or one per component in kebab-case (`@sheikh566/gallium/button`, `/text-field`, `/data-table`, `/combobox`, `/date-range-picker`, `/command-palette`, `/app-shell`, `/stat`, `/empty-state`, `/provider`). Matte components without a floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, CommandPalette, AppShell, Stat, EmptyState) pull in no WebGL renderer and no Floating UI. All entry points share one renderer and one WebGL2 context.
+
+Per-component CSS: instead of `gallium.css`, load a token file, `@sheikh566/gallium/css/base.css` once, then `@sheikh566/gallium/css/<kebab-name>.css` per component (`css/text-field.css`, `css/button.css`). Some need others (`select.css`, `combobox.css`, `date-range-picker.css`, `number-input.css`, `textarea.css`, `field.css` need `text-field.css`; `stat.css` needs `skeleton.css`; `data-table.css` needs `checkbox.css`, `pagination.css`, `skeleton.css`); each file's first comment lists them. Do not mix with `gallium.css`.
+
+CSS: every rule is in `@layer gallium.tokens, gallium.components`; unlayered app CSS wins without `!important`. With Tailwind v4 declare `@layer theme, base, gallium, components, utilities;` before `@import "tailwindcss"` and the Gallium files. Themes: `data-theme="light"` or `"dark"` on `<html>` or on any element (regions nest both ways; the metal reflects the nearest `[data-theme]`). Density: `<GalliumProvider density="compact">` drives both the JS context and the CSS (it wraps children in a `display: contents` element with `data-density`); without a provider, `data-density="compact"` on any element tightens the CSS. Public styling hooks: `--ga-control-height`, `--ga-control-padding-inline`, `--ga-seg-height`, `--ga-option-height`, `--ga-field-gap`, `--ga-card-padding` (`-block`, `-inline`), `--ga-table-cell-padding`, `--ga-table-row-height`, `--ga-menu-max-height`, `--ga-shell-header-padding`, `--ga-shell-main-padding`. State hooks: `data-state`, `data-disabled`, `data-invalid`, `.ga-flat` (flat look), `data-ga-painted` (set after the renderer's first frame; before it, metal shows a flat fill, so server-rendered HTML is never blank).
+
+GalliumProvider props: `alloy` ("gallium" | "gilt"), `size` ("sm" | "md" | "lg"), `strings` (Partial<GalliumStrings>: every built-in word in all 42 components, including DataTable `selectAllRows`/`selectRow`/`noResults`/`loadingTable`, Combobox `clearSelection`/`removeItem`/`noOptions`/`selectOption`, DateRangePicker `previousMonth`/`nextMonth`/`chooseDate`/`chooseDateRange`/presets/`clearDate`, CommandPalette `commandPalette`/`searchCommands`/`noCommands`; keep `{n}`, `{item}`, `{date}` placeholders), `mode` ("metal" default | "flat": matte CSS, never starts WebGL; nest a `mode="metal"` provider to bring metal back in one region), `roomTracking` (false: surfaces inside stop following the pointer), `density` ("comfortable" | "compact": read by DataTable and set as `data-density` for the CSS). Providers nest; inner ones override only what they set.
+
+Behaviour worth knowing: toasts raised while a modal Dialog, Drawer or CommandPalette is open render inside that `<dialog>`, so their actions stay clickable. A `<fieldset disabled>` disables and dims the metal controls inside it. Custom rows: `Select` and `Combobox` `renderOption(option, { selected, active })`, `Menu` `renderItem(item, { active, checked })`, `NavList` `renderLink(item, props)`.
 
 Conventions shared by every component:
 - `ref` reaches the native control (input, button, textarea, dialog), otherwise the outer element.
 - Other attributes (`id`, `className`, `style`, `data-*`, `aria-*`, handlers) pass through. Your handlers run alongside the component's.
 - State is exposed as `data-state` and `data-disabled`.
 - Value controls take `name`, `form`, `required` and `invalid`, and submit with a native `<form>`.
-- Collections are passed as data (`options`, `items`, `tabs`, `steps`). There are no compound child components.
+- Collections are passed as data (`options`, `items`, `tabs`, `steps`, `columns`). There are no compound child components.
 - Controlled (`value`/`onChange`, `open`/`onOpenChange`) or uncontrolled (`defaultValue`, `defaultOpen`, `trigger`).
 - `alloy`: "gallium" (default) or "gilt". `size`: "sm" | "md" | "lg" where offered. `GalliumProvider` sets defaults and translatable strings.
 
+Stability: 0.x. Stable under semver: exported components, documented props and defaults, ref targets, provider props and string keys, `toast()`, exported types, entry points (including `css/base.css` and `css/<name>.css`), token names, layer names, the styling and state hooks above, and form-submitted names and formats. Not covered: internal class names and DOM structure, exact metal pixels, token values. Until 1.0, breaking changes ship only in minor releases and are listed in the changelog. Testing: Vitest + axe with and without WebGL2, and a Playwright suite in Chromium, Firefox and WebKit that runs in CI on every push and pull request as a release gate. Road to 1.0: translation pass and browser suite in CI are done; remaining are the API review (started: DataTable `clientSort` deprecated for `manualSort`), the right-to-left audit of older components, and a decision on submenus and a vertical slider.
+
 Design rules: metal only on controls a person touches and on one hero surface. Body copy never sits on metal. Status uses oxides: patina (success), brass (warning), rust (error), always with a word. Labels are two or three words, verb first.
 
-## Components
+## Components (42)
 - [Button](docs/components/Button.md): liquid or quiet; loading, icons, href.
 - [Toggle](docs/components/Toggle.md): on/off switch.
 - [Segmented](docs/components/Segmented.md): one of a few options; a bead moves to the selected one.
@@ -24,11 +36,14 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 - [NumberInput](docs/components/NumberInput.md): spinbutton with Intl formatting.
 - [Checkbox](docs/components/Checkbox.md): native checkbox.
 - [RadioGroup](docs/components/RadioGroup.md): native radios.
-- [Select](docs/components/Select.md): select-only combobox with a listbox.
+- [Select](docs/components/Select.md): select-only combobox with a listbox; `renderOption`.
+- [Combobox](docs/components/combobox.md): type-to-filter list autocomplete; single or `multiple` (tags), `filter={false}` for server search, `clearable`, `renderOption`.
+- [DateRangePicker](docs/components/date-range-picker.md): one date or a range in a calendar; ISO "YYYY-MM-DD" values, `presets`, `min`/`max`, `locale`, `weekStartsOn`.
 - [TextField](docs/components/TextField.md): text input with label, hint, error, prefix, suffix.
 - [Textarea](docs/components/Textarea.md): auto-resize and character count.
 - [Field](docs/components/Field.md): label, hint and error around any one control.
-- [Menu](docs/components/Menu.md): menu button; actions, checkbox and radio items, groups.
+- [Menu](docs/components/Menu.md): menu button; actions, checkbox and radio items, groups, `renderItem`; long menus scroll.
+- [CommandPalette](docs/components/command-palette.md): Cmd+K / Ctrl+K modal search over grouped commands (`items` with `onSelect`).
 - [Popover](docs/components/Popover.md): non-modal anchored panel.
 - [Tooltip](docs/components/Tooltip.md): short description on hover and focus.
 - [Dialog](docs/components/Dialog.md): modal dialog or alertdialog.
@@ -38,14 +53,19 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 - [Progress](docs/components/Progress.md), [Spinner](docs/components/Spinner.md), [Skeleton](docs/components/Skeleton.md): progress and loading states.
 - [Badge](docs/components/Badge.md), [Avatar](docs/components/Avatar.md): status chip; picture or initials.
 - [Tabs](docs/components/Tabs.md), [Accordion](docs/components/Accordion.md), [Card](docs/components/Card.md): tabbed panels, collapsible sections, content container.
-- [NavList](docs/components/NavList.md): the main navigation of an app, for a sidebar, drawer or tab bar.
+- [AppShell](docs/components/app-shell.md): matte app frame, no WebGL; `sidebar`, `sidebarHeader`, `sidebarFooter`, `header`, `mobileNav` (bottom tab bar below 768px), `collapsible` rail (`collapsed`/`defaultCollapsed`/`onCollapsedChange`, `collapseLabel`), skip link (`skipLabel`, `mainId`), `sidebarWidth`, `collapsedWidth`; aside/header/main landmarks; RTL-aware.
+- [NavList](docs/components/NavList.md): the main navigation of an app, for a sidebar, drawer or tab bar; `renderLink` for router links.
+- [DataTable](docs/components/data-table.md): matte native table; sorting (client, or `manualSort` when the server sorts), selection and bulk actions, toolbar, loading, empty state, pagination, pinned column, `virtualize`.
+- [Stat](docs/components/stat.md): matte KPI tile; `label`, `value` (tabular numbers), `delta`, `deltaTone` ("neutral" | "patina" | "brass" | "rust"), `deltaDirection` ("up" | "down" | "flat"), `hint`, `icon`, `chart` (sparkline slot), `loading` (skeletons, aria-busy), `size`; role="group" named by the label.
+- [EmptyState](docs/components/empty-state.md): no data, no results or failed load; `title`, `description`, `icon`, `action`, `secondaryAction`, `tone` ("neutral" | "patina" | "brass" | "rust"; rust adds role="alert" for an error with Retry), `compact`, `headingLevel`.
 - [Breadcrumbs](docs/components/Breadcrumbs.md), [Pagination](docs/components/Pagination.md), [Stepper](docs/components/Stepper.md): navigation and step progress.
 - [ScrollArea](docs/components/ScrollArea.md): a scrolling box with Gallium scrollbars over native scrolling.
 - [Pool](docs/components/Pool.md): hero surface. [Glyph](docs/components/Glyph.md): twelve chrome shapes.
-- [GalliumProvider](docs/components/GalliumProvider.md): defaults and strings.
+- [GalliumProvider](docs/components/GalliumProvider.md): defaults, strings, `mode`, `roomTracking`, `density`.
 
 ## Optional
-- [README](README.md): install, theming tokens, accessibility, browser support, how the renderer works.
+- [README](README.md): install, theming tokens, accessibility, browser support, stability policy and road to 1.0, how the renderer works.
+- [Theming and integration](docs/theming-and-integration.md): scoped themes, CSS layers, Tailwind v4 and shadcn/ui setup, styling hooks, density, flat mode, translations, first paint, entry points, per-component CSS.
 - [Brand book](docs/brand-book.md): principles, colour, type, spacing, motion.
 - [App shell](docs/app-shell.md): a sidebar, top bar and phone layout around a NavList.
 - [Charts](docs/charts.md): `--chart-1` to `--chart-6` series colours and rules for charts drawn with SVG or a chart library beside Gallium.

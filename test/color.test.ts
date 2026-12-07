@@ -8,7 +8,6 @@ const close = (a: unknown, b: number[]) => {
   expect((a as number[]).length).toBe(b.length);
 };
 
-// A stand-in for the 1px canvas that resolves other CSS colours: it knows "rebeccapurple" and hsl(0 100% 50%).
 beforeAll(() => {
   const known: Record<string, number[]> = { rebeccapurple: [102, 51, 153, 255], 'hsl(0 100% 50%)': [255, 0, 0, 255] };
   (HTMLCanvasElement.prototype as any).getContext = function (type: string) {

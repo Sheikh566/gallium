@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallium browser harness</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/gallium.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 15px/22px system-ui, sans-serif; }
+  .fixture { padding: 16px; border-bottom: 1px solid var(--hairline); }
+  .fixture > h2 { margin: 0 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0.02em; color: var(--ink-muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .swatch { padding: 32px; background: var(--ground); color: var(--ink); border-radius: 14px; }
+  .probe-zenith { position: absolute; width: 1px; height: 1px; background: var(--env-zenith); pointer-events: none; opacity: 0; }
+</style>
+<script>
+  window.__gaContexts = [];
+  (function () {
+    var orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type) {
+      var ctx = orig.apply(this, arguments);
+      if (type === 'webgl2' && ctx && window.__gaContexts.indexOf(ctx) < 0) window.__gaContexts.push(ctx);
+      return ctx;
+    };
+  })();
+  window.__errors = [];
+  window.addEventListener('error', function (e) { window.__errors.push(String(e.message)); });
+</script>
+<script src="/node_modules/react/umd/react.production.min.js"></script>
+<script src="/node_modules/react-dom/umd/react-dom.production.min.js"></script>
+<script src="/node_modules/react-dom/umd/react-dom-server-legacy.browser.production.min.js"></script>
+<script src="/dist/gallium.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<div id="ssr-root"></div>
+<script>
+(function () {
+  'use strict';
+  var R = window.React, h = R.createElement, useState = R.useState, Fragment = R.Fragment;
+  var G = window.Gallium;
+  var params = new URLSearchParams(location.search);
+  if (params.get('theme')) document.documentElement.setAttribute('data-theme', params.get('theme'));
+
+  var STATUSES = ['Pouring', 'Sealed', 'Cooling', 'Discarded'];
+  function rows(n) {
+    var out = [];
+    for (var i = 1; i <= n; i++) {
+      out.push({
+        id: 'GA-' + (2600 + i), vessel: 'Crucible ' + ((i % 7) + 1), operator: ['Amira Haddad', 'Jonas Weber', 'Mei Tanaka'][i % 3],
+        mass: Math.round(((i * 37) % 900) + 100) / 100, temp: 29 + (i % 9), status: STATUSES[i % 4], updated: '2026-11-' + String((i % 28) + 1).padStart(2, '0')
+      });
+    }
+    return out;
+  }
+  var COLUMNS = [
+    { key: 'id', header: 'Batch', sortable: true },
+    { key: 'vessel', header: 'Vessel', sortable: true },
+    { key: 'operator', header: 'Operator' },
+    { key: 'mass', header: 'Mass (kg)', align: 'end', sortable: true },
+    { key: 'temp', header: 'Temp (°C)', align: 'end' },
+    { key: 'status', header: 'Status' },
+    { key: 'updated', header: 'Updated' },
+    { key: 'actions', header: 'Actions', headerLabel: 'Actions', pinned: 'end', accessor: function (r) { return h('button', { type: 'button' }, 'Open ' + r.id); } }
+  ];
+  var NAV = [
+    { label: 'Overview', href: '#overview' },
+    { label: 'Batches', href: '#batches', count: 13, countLabel: 'active' },
+    { label: 'Vessels', href: '#vessels' },
+    { label: 'Reports', href: '#reports' },
+    { label: 'Settings', href: '#settings' }
+  ];
+
+  function Buttons() {
+    return h('div', { className: 'row' },
+      h('section', { className: 'swatch', 'data-theme': 'light', 'data-testid': 'swatch-light' }, h(G.Button, { 'data-testid': 'btn-light' }, 'Start pour')),
+      h('section', { className: 'swatch', 'data-theme': 'dark', 'data-testid': 'swatch-dark' }, h(G.Button, { 'data-testid': 'btn-dark' }, 'Start pour')),
+      h('section', { className: 'swatch', 'data-testid': 'swatch-auto' }, h(G.Button, { 'data-testid': 'btn-auto' }, 'Start pour')),
+      h('section', { className: 'swatch', 'data-theme': 'dark' },
+        h('div', { className: 'swatch', 'data-theme': 'light', 'data-testid': 'swatch-nested' }, h(G.Button, { 'data-testid': 'btn-nested' }, 'Start pour'))));
+  }
+
+  function Overlays() {
+    return h(G.Dialog, {
+      trigger: h(G.Button, { 'data-testid': 'open-settings' }, 'Open settings'),
+      title: 'Batch settings', surface: 'matte',
+      actions: function (close) { return h(G.Button, { variant: 'quiet', onClick: close }, 'Done'); }
+    },
+      h(G.Select, { label: 'Crucible', placeholder: 'Choose a crucible', options: ['Glass', 'Steel', 'Graphite', 'Tin'] }),
+      h('div', { style: { marginTop: 16 } },
+        h(G.Popover, { title: 'Pour details', trigger: h(G.Button, { variant: 'quiet', 'data-testid': 'show-details' }, 'Show details') },
+          h('p', null, 'Pour at 32 °C into a dry vessel.'),
+          h('a', { href: '#details' }, 'Read the pour guide'))));
+  }
+
+  function ToastModal() {
+    var s = useState(0), undone = s[0], setUndone = s[1];
+    return h(Fragment, null,
+      h(G.Toaster, null),
+      h('p', null, 'Undo pressed: ', h('output', { 'data-testid': 'undo-count' }, String(undone))),
+      h(G.Dialog, { trigger: h(G.Button, { 'data-testid': 'open-discard' }, 'Open dialog'), title: 'Discard batch?', surface: 'matte' },
+        h('p', null, 'Raise a toast, then press its Undo button while this dialog stays open.'),
+        h(G.Button, {
+          'data-testid': 'trigger-toast',
+          onClick: function () { G.toast('Batch discarded', { duration: 60000, action: { label: 'Undo', onClick: function () { setUndone(function (n) { return n + 1; }); } } }); }
+        }, 'Trigger toast')));
+  }
+
+  function Narrow() {
+    return h('div', { style: { display: 'grid', gap: 16, minWidth: 0 } },
+      h(G.NavList, { 'aria-label': 'Main', value: '#batches', orientation: 'horizontal', layout: 'stacked', items: NAV, 'data-testid': 'narrow-nav' }),
+      h(G.DataTable, { 'data-testid': 'narrow-table', caption: 'Batches', columns: COLUMNS, data: rows(12), stickyHeader: true }));
+  }
+
+  function Rtl() {
+    return h('div', { dir: 'rtl', lang: 'ar', 'data-testid': 'rtl-root', style: { display: 'grid', gap: 16, minWidth: 0 } },
+      h(G.Tabs, {
+        'aria-label': 'Batch stages', 'data-testid': 'rtl-tabs',
+        tabs: [
+          { value: 'melt', label: 'Melt', content: h('p', null, 'Melt panel') },
+          { value: 'pour', label: 'Pour', content: h('p', null, 'Pour panel') },
+          { value: 'cool', label: 'Cool', content: h('p', null, 'Cool panel') }
+        ]
+      }),
+      h(G.Select, { label: 'Vessel', placeholder: 'Choose a vessel', options: ['Glass', 'Steel', 'Graphite'], 'data-testid': 'rtl-select' }),
+      h(G.DataTable, { 'data-testid': 'rtl-table', caption: 'Batches', columns: COLUMNS, data: rows(4) }),
+      h(G.DateRangePicker, { label: 'Pour dates', mode: 'range', locale: 'en', defaultValue: { start: '2026-11-10', end: '2026-11-14' }, 'data-testid': 'rtl-dates' }));
+  }
+
+  function FieldsetFx() {
+    var s = useState(true), off = s[0], setOff = s[1];
+    var c = useState(0), clicks = c[0], setClicks = c[1];
+    return h('div', null,
+      h('button', { type: 'button', 'data-testid': 'toggle-fieldset', onClick: function () { setOff(function (v) { return !v; }); } }, off ? 'Enable controls' : 'Disable controls'),
+      h('output', { 'data-testid': 'fs-clicks', style: { marginInlineStart: 12 } }, String(clicks)),
+      h('form', { onSubmit: function (e) { e.preventDefault(); } },
+        h('fieldset', { disabled: off, 'data-testid': 'fs' },
+          h('legend', null, 'Pour controls'),
+          h('div', { className: 'row' },
+            h(G.Button, { type: 'button', 'data-testid': 'fs-button', onClick: function () { setClicks(function (n) { return n + 1; }); } }, 'Start pour'),
+            h(G.Checkbox, { 'data-testid': 'fs-check' }, 'Auto-calibrate')))));
+  }
+
+  function ContextLoss() {
+    return h('div', { className: 'row' }, h(G.Button, { 'data-testid': 'ctx-btn' }, 'Start pour'), h(G.Toggle, { defaultChecked: true, 'data-testid': 'ctx-toggle' }, 'Auto-calibrate'));
+  }
+
+  function Modes() {
+    return h('div', { style: { display: 'grid', gap: 16 } },
+      h(G.GalliumProvider, { mode: 'flat' },
+        h('div', { className: 'row', 'data-testid': 'flat-region' },
+          h(G.Button, { 'data-testid': 'flat-btn' }, 'Flat button'),
+          h(G.Toggle, { 'data-testid': 'flat-toggle' }, 'Flat toggle'))),
+      h('div', { className: 'row', 'data-density': 'compact', 'data-testid': 'compact-region' }, h(G.Button, { 'data-testid': 'compact-btn' }, 'Compact'), h(G.Button, { variant: 'quiet' }, 'Quiet')),
+      h('div', { className: 'row' }, h(G.Button, { 'data-testid': 'comfortable-btn' }, 'Comfortable')));
+  }
+
+  function NestedMetal() {
+    return h(G.GalliumProvider, { mode: 'flat' },
+      h(G.TextField, { label: 'Batch name', defaultValue: 'Ga-2026-11' }),
+      h(G.GalliumProvider, { mode: 'metal' }, h(G.Button, { 'data-testid': 'nested-metal-btn' }, 'Start pour')));
+  }
+
+  function FlatOnly() {
+    return h(G.GalliumProvider, { mode: 'flat' },
+      h('div', { className: 'row' },
+        h(G.Button, null, 'Start pour'),
+        h(G.Toggle, { defaultChecked: true }, 'Auto-calibrate'),
+        h(G.Segmented, { 'aria-label': 'Alloy', options: ['Gallium', 'Gilt'], defaultValue: 'Gallium' }),
+        h(G.Slider, { label: 'Temperature', defaultValue: 30, min: 20, max: 40 }),
+        h(G.Checkbox, { defaultChecked: true }, 'Sealed')));
+  }
+
+  var FIXTURES = {
+    buttons: Buttons, overlays: Overlays, 'toast-modal': ToastModal, narrow: Narrow, rtl: Rtl, fieldset: FieldsetFx,
+    'context-loss': ContextLoss, modes: Modes, 'nested-metal': NestedMetal, 'flat-only': FlatOnly
+  };
+
+  var wanted = (params.get('fixture') || Object.keys(FIXTURES).concat('first-paint').join(',')).split(',');
+  function App() {
+    return h(Fragment, null, wanted.filter(function (n) { return FIXTURES[n]; }).map(function (n) {
+      return h('section', { key: n, className: 'fixture', 'data-fixture': n, 'aria-label': n }, h('h2', null, n), h(FIXTURES[n]));
+    }));
+  }
+  window.ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+
+  var ssr = document.getElementById('ssr-root');
+  if (wanted.indexOf('first-paint') >= 0) {
+    var el = h('section', { className: 'fixture', 'data-fixture': 'first-paint' }, h('h2', null, 'first-paint'), h(G.Button, { 'data-testid': 'ssr-btn' }, 'Start pour'));
+    ssr.innerHTML = window.ReactDOMServer.renderToString(el);
+    window.__hydrate = function () { window.ReactDOM.hydrateRoot(ssr, el); };
+  }
+  var probe = document.createElement('div');
+  probe.className = 'probe-zenith';
+  probe.setAttribute('data-testid', 'probe-zenith');
+  document.body.appendChild(probe);
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>

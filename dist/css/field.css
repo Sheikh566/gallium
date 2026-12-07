@@ -1,0 +1,9 @@
+/* Gallium: Field styles, generated from dist/gallium.css by scripts/split-css.mjs. Edit gallium.css, not this file.
+   Needs tokens.css (or tokens.prefixed.css) and base.css, text-field.css. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.components {
+
+/* Field has no rules of its own: it is drawn with the classes in the files named above. */
+
+} /* @layer gallium.components */
