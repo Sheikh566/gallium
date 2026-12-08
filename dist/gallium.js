@@ -7769,6 +7769,15 @@ var Gallium = (() => {
             const lead = fwd ? [M2.bx, M2.by] : [M2.ax, M2.ay], trail = fwd ? [M2.ax, M2.ay] : [M2.bx, M2.by];
             for (const s of lead) s.set(LEAD[0], LEAD[1]);
             for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
+            if (main) {
+              if (M2.ax.t !== ax || M2.bx.t !== bx) {
+                M2.ax.snap(ax);
+                M2.bx.snap(bx);
+              }
+            } else if (M2.ay.t !== ay || M2.by.t !== by) {
+              M2.ay.snap(ay);
+              M2.by.snap(by);
+            }
             M2.ax.t = ax;
             M2.ay.t = ay;
             M2.bx.t = bx;
@@ -8615,11 +8624,6 @@ var Gallium = (() => {
     { viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", "aria-hidden": true, focusable: "false" },
     h("path", { d: "M4.5 4.5l7 7M11.5 4.5l-7 7", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
   );
-  var CHECK3 = h(
-    "svg",
-    { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
-    h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
-  );
   function optionText(o) {
     if (o.textValue != null) return o.textValue;
     if (typeof o.label === "string" || typeof o.label === "number") return String(o.label);
@@ -8956,8 +8960,7 @@ var Gallium = (() => {
             }
           }, p.renderOption ? p.renderOption(o, { selected: on, active: act }) : [
             h("span", { key: "l", className: "ga-combo__label" }, o.label),
-            o.hint ? h("span", { key: "h", className: "ga-combo__hint" }, o.hint) : null,
-            h("span", { key: "c", className: "ga-combo__check", "aria-hidden": true }, on ? CHECK3 : null)
+            o.hint ? h("span", { key: "h", className: "ga-combo__hint" }, o.hint) : null
           ]);
         }) : null),
         open && p.loading ? h("div", { className: "ga-combo__loading", role: "status" }, g.strings.loading) : null,

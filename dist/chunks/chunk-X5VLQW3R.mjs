@@ -59,11 +59,6 @@ var CROSS = h(
   { viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", "aria-hidden": true, focusable: "false" },
   h("path", { d: "M4.5 4.5l7 7M11.5 4.5l-7 7", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
 );
-var CHECK = h(
-  "svg",
-  { viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", "aria-hidden": true, focusable: "false" },
-  h("path", { d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" })
-);
 function optionText(o) {
   if (o.textValue != null) return o.textValue;
   if (typeof o.label === "string" || typeof o.label === "number") return String(o.label);
@@ -400,8 +395,7 @@ var Combobox = R.forwardRef(function Combobox2(p, ref) {
           }
         }, p.renderOption ? p.renderOption(o, { selected: on, active: act }) : [
           h("span", { key: "l", className: "ga-combo__label" }, o.label),
-          o.hint ? h("span", { key: "h", className: "ga-combo__hint" }, o.hint) : null,
-          h("span", { key: "c", className: "ga-combo__check", "aria-hidden": true }, on ? CHECK : null)
+          o.hint ? h("span", { key: "h", className: "ga-combo__hint" }, o.hint) : null
         ]);
       }) : null),
       open && p.loading ? h("div", { className: "ga-combo__loading", role: "status" }, g.strings.loading) : null,
@@ -414,4 +408,4 @@ var Combobox = R.forwardRef(function Combobox2(p, ref) {
 export {
   Combobox
 };
-//# sourceMappingURL=chunk-2GSUJ7ZR.mjs.map
+//# sourceMappingURL=chunk-X5VLQW3R.mjs.map

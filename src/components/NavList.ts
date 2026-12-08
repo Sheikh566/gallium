@@ -68,6 +68,8 @@ export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(
           const lead = fwd ? [M.bx, M.by] : [M.ax, M.ay], trail = fwd ? [M.ax, M.ay] : [M.bx, M.by];
           for (const s of lead) s.set(LEAD[0], LEAD[1]);
           for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
+          if (main) { if (M.ax.t !== ax || M.bx.t !== bx) { M.ax.snap(ax); M.bx.snap(bx); } }
+          else if (M.ay.t !== ay || M.by.t !== by) { M.ay.snap(ay); M.by.snap(by); }
           M.ax.t = ax; M.ay.t = ay; M.bx.t = bx; M.by.t = by;
         }
         M.wake && M.wake();

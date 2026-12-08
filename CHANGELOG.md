@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Fixes
+- A horizontal `NavList` that wraps onto two lines no longer drags its metal underline diagonally through the labels when the current item moves to another line. The underline now appears on the new line and slides along it.
+- A clearable `Combobox` keeps its clear button beside the chevron. Before, on a narrow field with a few tags, the button dropped onto a line of its own at the start of the field.
+- A selected `Combobox` option shows one check mark, not two.
+
+Demo page
+- Fields with a prefix, `NumberInput`, `Combobox`, `Toggle` and the command palette no longer show a second focus ring inside the first. The page's own `:focus-visible`, `section` and `h2` rules were unlayered, so they overrode the library: they also drew a stray line at the edge of the screen from the empty `Toaster` and gave `Dialog`, `Drawer` and `Popover` titles the page's display font. Those rules now leave Gallium elements alone.
+- The `DataTable` example no longer runs off the side of a phone screen; it scrolls inside its card.
+
 ## 0.6.2 - 2026-12-08
 
 Performance

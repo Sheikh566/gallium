@@ -13,11 +13,11 @@ const items: NavListItem[] = [
   { label: 'Settings', href: '#settings', icon: <Icon /> }
 ];
 
-function layout(row = false) {
+function layout(row = false, perLine = 4) {
   const idx = (el: HTMLElement) => (el.classList.contains('ga-nav__item') ? Array.prototype.indexOf.call(el.parentElement!.children, el) : -1);
   const box = (el: HTMLElement) => {
     const i = idx(el); if (i < 0) return null;
-    return row ? { l: i * 126, t: 0, w: 120, h: 44 } : { l: 0, t: i * 46, w: 200, h: 40 };
+    return row ? { l: (i % perLine) * 126, t: Math.floor(i / perLine) * 50, w: 120, h: 44 } : { l: 0, t: i * 46, w: 200, h: 40 };
   };
   const spy = (k: 'offsetLeft' | 'offsetTop' | 'offsetWidth' | 'offsetHeight', f: keyof NonNullable<ReturnType<typeof box>>) =>
     vi.spyOn(HTMLElement.prototype, k, 'get').mockImplementation(function (this: HTMLElement) { const b = box(this); return b ? b[f] : 0; });
@@ -127,6 +127,19 @@ export function navSuite(mode: Mode) {
         expect(ax).toBeGreaterThanOrEqual(126);
         expect(bx).toBeLessThanOrEqual(246);
         expect(nav).toHaveAttribute('data-axis', 'row');
+      });
+
+      it('moves to another line of a wrapped row without crossing the labels between them', () => {
+        layout(true, 2);
+        const ui = (value: string) => <NavList aria-label="Main" items={items} value={value} orientation="horizontal" />;
+        const { container, rerender } = render(ui('#overview'));
+        const nav = container.querySelector('nav') as HTMLElement;
+        const first = thread(nav)!;
+        rerender(ui('#settings'));
+        const [, ax, ay, bx, by] = thread(nav)!;
+        expect(ay).toBe(by);
+        expect(ay).toBe(first[2] + 50);
+        expect([ax, bx]).toEqual([first[1], first[3]]);
       });
     }
   });

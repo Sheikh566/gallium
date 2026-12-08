@@ -66,8 +66,6 @@ const CHEVRON = h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, fill: 'n
   h('path', { d: 'M5.5 8l4.5 4.5L14.5 8', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 const CROSS = h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', 'aria-hidden': true, focusable: 'false' },
   h('path', { d: 'M4.5 4.5l7 7M11.5 4.5l-7 7', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }));
-const CHECK = h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, fill: 'none', 'aria-hidden': true, focusable: 'false' },
-  h('path', { d: 'M3.5 8.5l3 3 6-7', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 
 export function optionText(o: ComboboxOption): string {
   if (o.textValue != null) return o.textValue;
@@ -308,8 +306,7 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
           onClick: () => { choose(i); }
         }, p.renderOption ? p.renderOption(o, { selected: on, active: act }) : [
           h('span', { key: 'l', className: 'ga-combo__label' }, o.label),
-          o.hint ? h('span', { key: 'h', className: 'ga-combo__hint' }, o.hint) : null,
-          h('span', { key: 'c', className: 'ga-combo__check', 'aria-hidden': true }, on ? CHECK : null)
+          o.hint ? h('span', { key: 'h', className: 'ga-combo__hint' }, o.hint) : null
         ]);
       }) : null),
       open && p.loading ? h('div', { className: 'ga-combo__loading', role: 'status' }, g.strings.loading) : null,

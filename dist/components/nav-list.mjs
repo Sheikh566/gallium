@@ -1,7 +1,7 @@
 "use client";
 import {
   NavList
-} from "../chunks/chunk-BJZJXJ6V.mjs";
+} from "../chunks/chunk-V7LNLGJT.mjs";
 import "../chunks/chunk-B6YBZJ62.mjs";
 import "../chunks/chunk-DGWLZX2Y.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";

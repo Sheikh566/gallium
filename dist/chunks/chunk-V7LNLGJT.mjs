@@ -117,6 +117,15 @@ var NavList = R.forwardRef(function NavList2(p, ref) {
           const lead = fwd ? [M2.bx, M2.by] : [M2.ax, M2.ay], trail = fwd ? [M2.ax, M2.ay] : [M2.bx, M2.by];
           for (const s of lead) s.set(LEAD[0], LEAD[1]);
           for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
+          if (main) {
+            if (M2.ax.t !== ax || M2.bx.t !== bx) {
+              M2.ax.snap(ax);
+              M2.bx.snap(bx);
+            }
+          } else if (M2.ay.t !== ay || M2.by.t !== by) {
+            M2.ay.snap(ay);
+            M2.by.snap(by);
+          }
           M2.ax.t = ax;
           M2.ay.t = ay;
           M2.bx.t = bx;
@@ -243,4 +252,4 @@ var NavList = R.forwardRef(function NavList2(p, ref) {
 export {
   NavList
 };
-//# sourceMappingURL=chunk-BJZJXJ6V.mjs.map
+//# sourceMappingURL=chunk-V7LNLGJT.mjs.map
