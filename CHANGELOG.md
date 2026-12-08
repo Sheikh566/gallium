@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 - 2026-12-08
 
 Fixes
 - A metal surface that changes while it is off screen no longer shows its old picture when it comes back, and no longer plays the missed animation late. Before, a `Segmented` whose value changed while it was scrolled out of view kept its bead on the old option, then slid it across once you scrolled back. The renderer now asks the browser whether the surface really is hidden, brings its springs to rest and redraws it once, at most four hidden surfaces a frame. A surface that is opening, such as a `Dialog`, still animates as before.
