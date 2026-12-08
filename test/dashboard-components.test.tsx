@@ -173,6 +173,22 @@ describe('DataTable', () => {
     expect(spacers()).toEqual([(98 * 40) + 'px', (88 * 40) + 'px']);
   });
 
+  it('re-renders a virtualized table only when the row window changes', () => {
+    const data = Array.from({ length: 200 }, (_, i) => ({ id: 'r' + i, name: 'Row ' + i, mass: i, status: 'ok' }));
+    let cells = 0;
+    const columns = [{ key: 'name', header: 'Name', accessor: (row: { name: string }) => { cells++; return row.name; } }];
+    render(<DataTable caption="Many" columns={columns} data={data} virtualize={{ rowHeight: 40, overscan: 0, maxHeight: 400 }} />);
+    const sc = document.querySelector('.ga-table-scroll') as HTMLElement;
+    const ids = () => Array.from(document.querySelectorAll('tbody tr[data-row-id]')).map((tr) => tr.getAttribute('data-row-id'));
+    act(() => { sc.scrollTop = 4010; fireEvent.scroll(sc); });
+    expect(ids()).toEqual(Array.from({ length: 11 }, (_, i) => 'r' + (100 + i)));
+    const before = cells;
+    act(() => { sc.scrollTop = 4030; fireEvent.scroll(sc); });
+    expect(cells).toBe(before);
+    act(() => { sc.scrollTop = 4040; fireEvent.scroll(sc); });
+    expect(ids()).toEqual(Array.from({ length: 10 }, (_, i) => 'r' + (101 + i)));
+  });
+
   it('keeps sorting on the client when onSortChange only listens', async () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();

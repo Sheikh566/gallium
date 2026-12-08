@@ -49,9 +49,9 @@ function build(gl: WebGL2RenderingContext): boolean {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil']
+  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil', 'uOrg']
     .forEach((n) => { E.U[n] = gl.getUniformLocation(pr, n); });
-  gl.clearColor(0, 0, 0, 0);
+  gl.enable(gl.SCISSOR_TEST);
   return true;
 }
 
@@ -207,41 +207,95 @@ function frame(now: number): void {
     const it = E.items[i];
     if (!it.visible && !(it.model.pending && it.model.pending())) {
       if (!it.behind) continue;
-      if (spare > 0) { spare--; settle(it.model); draw(it, now); it.behind = false; }
+      if (spare > 0) { spare--; settle(it.model); queue.push(it); it.behind = false; }
       else any = true;
       continue;
     }
     const act = it.model.step ? it.model.step(dt, now) : false;
-    if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { draw(it, now); it.dirty = false; }
+    if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { queue.push(it); it.dirty = false; }
     any = any || act;
   }
+  render(now);
   if (any) wake(); else E.last = 0;
 }
 
-function draw(it: Item, now: number): void {
-  const gl = E.gl!, U = E.U, m = it.model, host = it.host, cv = it.canvas, G = E.cv!;
+interface Slot { it: Item; x: number; y: number; w: number; h: number; W: number; H: number; dpr: number; drawn: boolean }
+
+const ATLAS_WIDTH = 2048, ATLAS_PIXELS = 8000000, SURFACE_PIXELS = 1800000;
+const queue: Item[] = [];
+
+function measure(it: Item): Slot | null {
+  const m = it.model, host = it.host;
   let w = it.w || 0, hh = it.h || 0;
   if (!w || !hh) {
     w = host.offsetWidth; hh = host.offsetHeight;
-    if (!w || !hh) return;
+    if (!w || !hh) return null;
     it.w = w; it.h = hh;
   }
+  if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
+  themeOf(it);
   const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (W * H * dpr * dpr > 1800000) dpr = Math.max(1, Math.sqrt(1800000 / (W * H)));
-  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
-  if (cv.width !== pw || cv.height !== ph) {
-    cv.width = pw; cv.height = ph;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  if (W * H * dpr * dpr > SURFACE_PIXELS) dpr = Math.max(1, Math.sqrt(SURFACE_PIXELS / (W * H)));
+  return { it, x: 0, y: 0, w: Math.round(W * dpr), h: Math.round(H * dpr), W, H, dpr, drawn: false };
+}
+
+function fit(s: Slot): boolean {
+  const it = s.it, cv = it.canvas, B = it.model.bleed || 20;
+  if (cv.width !== s.w || cv.height !== s.h) {
+    cv.width = s.w; cv.height = s.h;
+    cv.style.width = s.W + 'px'; cv.style.height = s.H + 'px';
     cv.style.left = cv.style.top = -B + 'px';
   }
-  if (G.width < pw || G.height < ph) { G.width = Math.max(G.width, pw); G.height = Math.max(G.height, ph); }
-  const sc = m.scene(w, hh, B, now);
+  return !!(it.ctx || (it.ctx = cv.getContext('2d')));
+}
+
+function pack(slots: Slot[], from: number): number {
+  const G = E.cv!, across = Math.max(ATLAS_WIDTH, slots[from].w);
+  let x = 0, y = 0, row = 0, wide = 0, i = from;
+  for (; i < slots.length; i++) {
+    const s = slots[i];
+    if (x > 0 && x + s.w > across) { x = 0; y += row; row = 0; }
+    if (i > from && (s.w > across || (y + s.h) * across > ATLAS_PIXELS)) break;
+    s.x = x; s.y = y;
+    x += s.w; row = Math.max(row, s.h); wide = Math.max(wide, x);
+  }
+  if (G.width < wide) G.width = wide;
+  if (G.height < y + row) G.height = y + row;
+  return i;
+}
+
+function render(now: number): void {
+  const slots: Slot[] = [];
+  for (let i = 0; i < queue.length; i++) { const s = measure(queue[i]); if (s) slots.push(s); }
+  queue.length = 0;
+  for (let i = slots.length - 1; i >= 0; i--) if (!fit(slots[i])) slots.splice(i, 1);
+  const G = E.cv!;
+  for (let from = 0; from < slots.length;) {
+    const to = pack(slots, from);
+    for (let i = from; i < to; i++) paint(slots[i], now);
+    for (let i = from; i < to; i++) {
+      const s = slots[i], ctx = s.it.ctx!;
+      if (!s.drawn) continue;
+      ctx.clearRect(0, 0, s.w, s.h);
+      ctx.drawImage(G, s.x, G.height - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
+    }
+    from = to;
+  }
+  for (let i = 0; i < slots.length; i++) {
+    const host = slots[i].it.host;
+    if (slots[i].drawn && !host.hasAttribute('data-ga-painted')) host.setAttribute('data-ga-painted', '');
+  }
+}
+
+function paint(s: Slot, now: number): void {
+  const gl = E.gl!, U = E.U, it = s.it, m = it.model, W = s.W, H = s.H;
+  const B = m.bleed || 20;
+  const sc = m.scene(it.w!, it.h!, B, now);
   const prims = sc.prims, n = Math.min(prims.length, 8);
-  const ctx = it.ctx || (it.ctx = cv.getContext('2d'));
-  if (!ctx) return;
-  if (!n) { if (!it.empty) { ctx.clearRect(0, 0, cv.width, cv.height); it.empty = true; } return; }
+  if (!n) { if (!it.empty) { it.ctx!.clearRect(0, 0, s.w, s.h); it.empty = true; } return; }
   it.empty = false;
+  s.drawn = true;
   for (let i = 0; i < n; i++) {
     const p = prims[i];
     for (let j = 0; j < 4; j++) { E.bufA[i * 4 + j] = p[j] || 0; E.bufB[i * 4 + j] = p[4 + j] || 0; E.bufC[i * 4 + j] = p[8 + j] || 0; }
@@ -251,11 +305,11 @@ function draw(it: Item, now: number): void {
   for (let r = 0; r < Math.min(rp.length, 6); r++) {
     E.bufR[r * 4] = rp[r].x; E.bufR[r * 4 + 1] = rp[r].y; E.bufR[r * 4 + 2] = (now - rp[r].born) / 1000; E.bufR[r * 4 + 3] = rp[r].amp;
   }
-  if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
   const T = themeOf(it);
-  gl.viewport(0, 0, pw, ph);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1i(U.uN, n);
+  gl.viewport(s.x, s.y, s.w, s.h);
+  gl.scissor(s.x, s.y, s.w, s.h);
+  gl.uniform2f(U.uOrg, s.x, s.y);
+  gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, s.dpr); gl.uniform1i(U.uN, n);
   gl.uniform4fv(U.uA, E.bufA); gl.uniform4fv(U.uB, E.bufB); gl.uniform4fv(U.uC, E.bufC); gl.uniform4fv(U.uR, E.bufR);
   gl.uniform1f(U.uK, sc.k || 8);
   if (it.roomTracking === false) { if (!it.rot) it.rot = [E.yaw.x, E.pitch.x]; }
@@ -263,9 +317,9 @@ function draw(it: Item, now: number): void {
   gl.uniform2f(U.uRot, it.rot ? it.rot[0] : E.yaw.x, it.rot ? it.rot[1] : E.pitch.x);
   gl.uniform3fv(U.uZen, T.zen); gl.uniform3fv(U.uWall, T.wall); gl.uniform3fv(U.uKey, T.key); gl.uniform3fv(U.uWin, T.win);
   gl.uniform3fv(U.uShade, T.shade);
-  let fl = it.floor;
+  let fl = it.floor!;
   if (sc.small) {
-    const tn = sc.tint || 0, base = it.floor;
+    const tn = sc.tint || 0, base = it.floor!;
     fl = T.wall.map((v, k) => { const st = v * (T.dark ? 1.6 : 0.72); return st + (base[k] - st) * tn; });
   }
   else if (sc.studio && T.dark) fl = T.wall.map((v) => v * 2.2);
@@ -277,9 +331,6 @@ function draw(it: Item, now: number): void {
   const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
   gl.uniform1f(U.uCeil, ceil ? (T.dark ? ceil[1] : ceil[0]) : 1);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  ctx.clearRect(0, 0, pw, ph);
-  ctx.drawImage(G, 0, G.height - ph, pw, ph, 0, 0, pw, ph);
-  if (!host.hasAttribute('data-ga-painted')) host.setAttribute('data-ga-painted', '');
 }
 
 export function add(it: Item): void {

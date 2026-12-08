@@ -191,10 +191,12 @@ export const DataTable = R.forwardRef(function DataTable<T>(p: DataTableProps<T>
     const q = pr.current; q.onSelectionChange && q.onSelectionChange(ids);
   }
   const clear = () => { setSelected([]); };
-  const selSet: Record<string, true> = {};
-  selected.forEach((id) => { selSet[id] = true; });
-  const pageIds = rows.map((r) => r.id);
-  const nOn = pageIds.filter((id) => selSet[id]).length;
+  const { selSet, pageIds, nOn } = R.useMemo(() => {
+    const selSet: Record<string, true> = {};
+    selected.forEach((id) => { selSet[id] = true; });
+    const pageIds = rows.map((r) => r.id);
+    return { selSet, pageIds, nOn: pageIds.filter((id) => selSet[id]).length };
+  }, [rows, selected]);
   const all = pageIds.length > 0 && nOn === pageIds.length, some = nOn > 0 && !all;
   function toggleAll(on: boolean) {
     if (on) setSelected(selected.concat(pageIds.filter((id) => !selSet[id])));
@@ -206,7 +208,7 @@ export const DataTable = R.forwardRef(function DataTable<T>(p: DataTableProps<T>
 
   const v = p.virtualize;
   const scroll = R.useRef<HTMLDivElement>(null);
-  const [scrollTop, setScrollTop] = R.useState(0);
+  const [view, setView] = R.useState({ first: 0, partial: false });
   const [viewH, setViewH] = R.useState(0);
   R.useEffect(() => {
     const el = scroll.current; if (!v || !el) return;
@@ -220,8 +222,8 @@ export const DataTable = R.forwardRef(function DataTable<T>(p: DataTableProps<T>
   if (v && !p.loading) {
     const rh = Math.max(1, v.rowHeight), over = v.overscan == null ? 6 : Math.max(0, v.overscan);
     const height = viewH || (v.maxHeight == null ? 480 : v.maxHeight);
-    start = Math.max(0, Math.floor(scrollTop / rh) - over);
-    end = Math.min(rows.length, Math.ceil((scrollTop + height) / rh) + over);
+    start = Math.max(0, view.first - over);
+    end = Math.min(rows.length, view.first + Math.ceil(height / rh) + (view.partial ? 1 : 0) + over);
     padTop = start * rh; padBottom = (rows.length - end) * rh;
   }
 
@@ -327,7 +329,10 @@ export const DataTable = R.forwardRef(function DataTable<T>(p: DataTableProps<T>
     h('div', {
       ref: scroll, className: 'ga-table-scroll', style: scrollStyle,
       tabIndex: v ? 0 : undefined, role: v && name ? 'region' : undefined, 'aria-label': v && name ? name : undefined,
-      onScroll: v ? (e: React.UIEvent<HTMLDivElement>) => { setScrollTop(e.currentTarget.scrollTop); } : undefined
+      onScroll: v ? (e: React.UIEvent<HTMLDivElement>) => {
+        const rows = e.currentTarget.scrollTop / Math.max(1, v.rowHeight), first = Math.floor(rows), partial = rows > first;
+        setView((was) => was.first === first && was.partial === partial ? was : { first, partial });
+      } : undefined
     },
       h('table', {
         className: cx('ga-table', density === 'compact' && 'ga-table--compact', p.stickyHeader && 'ga-table--sticky'),

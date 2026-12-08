@@ -220,7 +220,7 @@ var Gallium = (() => {
     "uniform vec4 uA[8]; uniform vec4 uB[8]; uniform vec4 uC[8];",
     "uniform float uK; uniform vec4 uR[6]; uniform vec2 uRot;",
     "uniform vec3 uZen, uWall, uKey, uWin, uShade, uFloor, uF0;",
-    "uniform vec4 uMisc; uniform vec2 uCtr; uniform float uAlpha; uniform float uCeil;",
+    "uniform vec4 uMisc; uniform vec2 uCtr; uniform float uAlpha; uniform float uCeil; uniform vec2 uOrg;",
     "const float PI=3.14159265;",
     "float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}",
     "float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
@@ -289,7 +289,7 @@ var Gallium = (() => {
     " c=mix(c,uKey*2.2,st);",
     " return c;}",
     "vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}",
-    "void main(){vec2 p=vec2(gl_FragCoord.x/uDpr,uRes.y-gl_FragCoord.y/uDpr);",
+    "void main(){vec2 fc=gl_FragCoord.xy-uOrg;vec2 p=vec2(fc.x/uDpr,uRes.y-fc.y/uDpr);",
     " float d;float h0=heightAt(p,d);",
     " float px=1.0/uDpr;",
     " float sh=0.0;if(d>-px&&uMisc.w>0.0){float ds=scene(p-vec2(0.0,3.0)).x;sh=uMisc.w*(0.62*exp(-max(ds,0.0)/9.0)+0.38*exp(-max(d,0.0)/1.6));}",
@@ -427,10 +427,10 @@ var Gallium = (() => {
     const loc = gl.getAttribLocation(pr, "aP");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil"].forEach((n) => {
+    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil", "uOrg"].forEach((n) => {
       E.U[n] = gl.getUniformLocation(pr, n);
     });
-    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.SCISSOR_TEST);
     return true;
   }
   var statusFns = /* @__PURE__ */ new Set();
@@ -637,58 +637,114 @@ var Gallium = (() => {
         if (spare > 0) {
           spare--;
           settle(it.model);
-          draw(it, now);
+          queue.push(it);
           it.behind = false;
         } else any = true;
         continue;
       }
       const act = it.model.step ? it.model.step(dt, now) : false;
       if (it.visible && (act || it.dirty || room && it.roomTracking !== false)) {
-        draw(it, now);
+        queue.push(it);
         it.dirty = false;
       }
       any = any || act;
     }
+    render(now);
     if (any) wake();
     else E.last = 0;
   }
-  function draw(it, now) {
-    const gl = E.gl, U = E.U, m = it.model, host = it.host, cv = it.canvas, G = E.cv;
+  var ATLAS_WIDTH = 2048;
+  var ATLAS_PIXELS = 8e6;
+  var SURFACE_PIXELS = 18e5;
+  var queue = [];
+  function measure(it) {
+    const m = it.model, host = it.host;
     let w = it.w || 0, hh = it.h || 0;
     if (!w || !hh) {
       w = host.offsetWidth;
       hh = host.offsetHeight;
-      if (!w || !hh) return;
+      if (!w || !hh) return null;
       it.w = w;
       it.h = hh;
     }
+    if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
+    themeOf(it);
     const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (W * H * dpr * dpr > 18e5) dpr = Math.max(1, Math.sqrt(18e5 / (W * H)));
-    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
-    if (cv.width !== pw || cv.height !== ph) {
-      cv.width = pw;
-      cv.height = ph;
-      cv.style.width = W + "px";
-      cv.style.height = H + "px";
+    if (W * H * dpr * dpr > SURFACE_PIXELS) dpr = Math.max(1, Math.sqrt(SURFACE_PIXELS / (W * H)));
+    return { it, x: 0, y: 0, w: Math.round(W * dpr), h: Math.round(H * dpr), W, H, dpr, drawn: false };
+  }
+  function fit(s) {
+    const it = s.it, cv = it.canvas, B = it.model.bleed || 20;
+    if (cv.width !== s.w || cv.height !== s.h) {
+      cv.width = s.w;
+      cv.height = s.h;
+      cv.style.width = s.W + "px";
+      cv.style.height = s.H + "px";
       cv.style.left = cv.style.top = -B + "px";
     }
-    if (G.width < pw || G.height < ph) {
-      G.width = Math.max(G.width, pw);
-      G.height = Math.max(G.height, ph);
+    return !!(it.ctx || (it.ctx = cv.getContext("2d")));
+  }
+  function pack(slots, from) {
+    const G = E.cv, across = Math.max(ATLAS_WIDTH, slots[from].w);
+    let x = 0, y = 0, row = 0, wide = 0, i = from;
+    for (; i < slots.length; i++) {
+      const s = slots[i];
+      if (x > 0 && x + s.w > across) {
+        x = 0;
+        y += row;
+        row = 0;
+      }
+      if (i > from && (s.w > across || (y + s.h) * across > ATLAS_PIXELS)) break;
+      s.x = x;
+      s.y = y;
+      x += s.w;
+      row = Math.max(row, s.h);
+      wide = Math.max(wide, x);
     }
-    const sc = m.scene(w, hh, B, now);
+    if (G.width < wide) G.width = wide;
+    if (G.height < y + row) G.height = y + row;
+    return i;
+  }
+  function render(now) {
+    const slots = [];
+    for (let i = 0; i < queue.length; i++) {
+      const s = measure(queue[i]);
+      if (s) slots.push(s);
+    }
+    queue.length = 0;
+    for (let i = slots.length - 1; i >= 0; i--) if (!fit(slots[i])) slots.splice(i, 1);
+    const G = E.cv;
+    for (let from = 0; from < slots.length; ) {
+      const to = pack(slots, from);
+      for (let i = from; i < to; i++) paint(slots[i], now);
+      for (let i = from; i < to; i++) {
+        const s = slots[i], ctx = s.it.ctx;
+        if (!s.drawn) continue;
+        ctx.clearRect(0, 0, s.w, s.h);
+        ctx.drawImage(G, s.x, G.height - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
+      }
+      from = to;
+    }
+    for (let i = 0; i < slots.length; i++) {
+      const host = slots[i].it.host;
+      if (slots[i].drawn && !host.hasAttribute("data-ga-painted")) host.setAttribute("data-ga-painted", "");
+    }
+  }
+  function paint(s, now) {
+    const gl = E.gl, U = E.U, it = s.it, m = it.model, W = s.W, H = s.H;
+    const B = m.bleed || 20;
+    const sc = m.scene(it.w, it.h, B, now);
     const prims = sc.prims, n = Math.min(prims.length, 8);
-    const ctx = it.ctx || (it.ctx = cv.getContext("2d"));
-    if (!ctx) return;
     if (!n) {
       if (!it.empty) {
-        ctx.clearRect(0, 0, cv.width, cv.height);
+        it.ctx.clearRect(0, 0, s.w, s.h);
         it.empty = true;
       }
       return;
     }
     it.empty = false;
+    s.drawn = true;
     for (let i = 0; i < n; i++) {
       const p = prims[i];
       for (let j = 0; j < 4; j++) {
@@ -705,12 +761,12 @@ var Gallium = (() => {
       E.bufR[r * 4 + 2] = (now - rp[r].born) / 1e3;
       E.bufR[r * 4 + 3] = rp[r].amp;
     }
-    if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
     const T = themeOf(it);
-    gl.viewport(0, 0, pw, ph);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.viewport(s.x, s.y, s.w, s.h);
+    gl.scissor(s.x, s.y, s.w, s.h);
+    gl.uniform2f(U.uOrg, s.x, s.y);
     gl.uniform2f(U.uRes, W, H);
-    gl.uniform1f(U.uDpr, dpr);
+    gl.uniform1f(U.uDpr, s.dpr);
     gl.uniform1i(U.uN, n);
     gl.uniform4fv(U.uA, E.bufA);
     gl.uniform4fv(U.uB, E.bufB);
@@ -742,9 +798,6 @@ var Gallium = (() => {
     const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
     gl.uniform1f(U.uCeil, ceil ? T.dark ? ceil[1] : ceil[0] : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    ctx.clearRect(0, 0, pw, ph);
-    ctx.drawImage(G, 0, G.height - ph, pw, ph, 0, 0, pw, ph);
-    if (!host.hasAttribute("data-ga-painted")) host.setAttribute("data-ga-painted", "");
   }
   function add(it) {
     E.items.push(it);
@@ -6182,7 +6235,7 @@ var Gallium = (() => {
       track: Math.max(0, (y ? bar.clientHeight : bar.clientWidth) - 2 * PAD2)
     };
   }
-  function measure(vp, bar, axis, rtl, d = dims(vp, bar, axis)) {
+  function measure2(vp, bar, axis, rtl, d = dims(vp, bar, axis)) {
     const { size: size3, total, track } = d;
     const max2 = Math.max(0, total - size3), raw = axis === "y" ? vp.scrollTop : vp.scrollLeft;
     const len3 = max2 > 0 && total > 0 ? Math.min(track, Math.max(MIN, track * size3 / total)) : track;
@@ -6277,7 +6330,7 @@ var Gallium = (() => {
       if (!vp || !bar) return;
       let d = dims(vp, bar, p.axis);
       const sync = () => {
-        M.sync(measure(vp, bar, p.axis, M.rtl, d));
+        M.sync(measure2(vp, bar, p.axis, M.rtl, d));
       };
       const resize = () => {
         M.rtl = !y && getComputedStyle(vp).direction === "rtl";
@@ -6322,7 +6375,7 @@ var Gallium = (() => {
       const vp = p.vp.current, bar = host.current;
       if (!vp || !bar || e.button !== 0) return;
       e.preventDefault();
-      const g = measure(vp, bar, p.axis, M.rtl), pos = at(e);
+      const g = measure2(vp, bar, p.axis, M.rtl), pos = at(e);
       if (pos >= g.start && pos <= g.start + g.len) {
         if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
         drag.current = { id: e.pointerId, from: y ? e.clientY : e.clientX, raw: g.raw, per: g.max / Math.max(1, g.track - g.len) / scale() };
@@ -7085,7 +7138,7 @@ var Gallium = (() => {
   function lengthOf(v) {
     return v == null ? 0 : Array.isArray(v) ? v.join(",").length : String(v).length;
   }
-  function fit(el, maxRows) {
+  function fit2(el, maxRows) {
     const cs = getComputedStyle(el);
     const line = parseFloat(cs.lineHeight) || 22;
     const pad2 = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
@@ -7119,7 +7172,7 @@ var Gallium = (() => {
     useIsoLayoutEffect(() => {
       const el = ta.current;
       if (!el) return;
-      if (p.autoResize) fit(el, maxRows);
+      if (p.autoResize) fit2(el, maxRows);
       else if (wasAuto.current) {
         el.style.height = "";
         el.style.overflowY = "";
@@ -7134,7 +7187,7 @@ var Gallium = (() => {
     }, [p.form, p.name]);
     function onInput(e) {
       if (!ctrl) setTyped(e.target.value.length);
-      if (p.autoResize) fit(e.target, maxRows);
+      if (p.autoResize && !ctrl) fit2(e.target, maxRows);
     }
     const rest = omit(p, ["label", "hint", "error", "invalid", "autoResize", "maxRows", "showCount", "remainingText", "className", "id", "style", "onChange"]);
     const own = p["aria-describedby"];
@@ -8299,12 +8352,14 @@ var Gallium = (() => {
     const clear = () => {
       setSelected([]);
     };
-    const selSet = {};
-    selected.forEach((id) => {
-      selSet[id] = true;
-    });
-    const pageIds = rows.map((r) => r.id);
-    const nOn = pageIds.filter((id) => selSet[id]).length;
+    const { selSet, pageIds, nOn } = R41.useMemo(() => {
+      const selSet2 = {};
+      selected.forEach((id) => {
+        selSet2[id] = true;
+      });
+      const pageIds2 = rows.map((r) => r.id);
+      return { selSet: selSet2, pageIds: pageIds2, nOn: pageIds2.filter((id) => selSet2[id]).length };
+    }, [rows, selected]);
     const all = pageIds.length > 0 && nOn === pageIds.length, some = nOn > 0 && !all;
     function toggleAll(on) {
       if (on) setSelected(selected.concat(pageIds.filter((id) => !selSet[id])));
@@ -8321,17 +8376,17 @@ var Gallium = (() => {
     }
     const v = p.virtualize;
     const scroll = R41.useRef(null);
-    const [scrollTop, setScrollTop] = R41.useState(0);
+    const [view, setView] = R41.useState({ first: 0, partial: false });
     const [viewH, setViewH] = R41.useState(0);
     R41.useEffect(() => {
       const el = scroll.current;
       if (!v || !el) return;
-      const measure2 = () => {
+      const measure3 = () => {
         setViewH(el.clientHeight);
       };
-      measure2();
+      measure3();
       if (typeof ResizeObserver === "undefined") return;
-      const ro = new ResizeObserver(measure2);
+      const ro = new ResizeObserver(measure3);
       ro.observe(el);
       return () => {
         ro.disconnect();
@@ -8341,8 +8396,8 @@ var Gallium = (() => {
     if (v && !p.loading) {
       const rh = Math.max(1, v.rowHeight), over = v.overscan == null ? 6 : Math.max(0, v.overscan);
       const height = viewH || (v.maxHeight == null ? 480 : v.maxHeight);
-      start = Math.max(0, Math.floor(scrollTop / rh) - over);
-      end = Math.min(rows.length, Math.ceil((scrollTop + height) / rh) + over);
+      start = Math.max(0, view.first - over);
+      end = Math.min(rows.length, view.first + Math.ceil(height / rh) + (view.partial ? 1 : 0) + over);
       padTop = start * rh;
       padBottom = (rows.length - end) * rh;
     }
@@ -8495,7 +8550,8 @@ var Gallium = (() => {
           role: v && name ? "region" : void 0,
           "aria-label": v && name ? name : void 0,
           onScroll: v ? (e) => {
-            setScrollTop(e.currentTarget.scrollTop);
+            const rows2 = e.currentTarget.scrollTop / Math.max(1, v.rowHeight), first = Math.floor(rows2), partial = rows2 > first;
+            setView((was) => was.first === first && was.partial === partial ? was : { first, partial });
           } : void 0
         },
         h(
@@ -8989,12 +9045,19 @@ var Gallium = (() => {
     if (typeof v === "string") return isValidISO(v) ? v : null;
     return isValidISO(v.start) ? v.start : null;
   }
+  var formats = /* @__PURE__ */ new Map();
   function fmt(locale, o) {
-    try {
-      return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: "UTC" }, o));
-    } catch (e) {
-      return new Intl.DateTimeFormat(void 0, Object.assign({ timeZone: "UTC" }, o));
+    const key = (locale || "") + JSON.stringify(o);
+    let f = formats.get(key);
+    if (!f) {
+      try {
+        f = new Intl.DateTimeFormat(locale, Object.assign({ timeZone: "UTC" }, o));
+      } catch (e) {
+        f = new Intl.DateTimeFormat(void 0, Object.assign({ timeZone: "UTC" }, o));
+      }
+      formats.set(key, f);
     }
+    return f;
   }
   function builtInPresets(range2, s) {
     const t = todayISO();
@@ -9427,31 +9490,33 @@ var Gallium = (() => {
       c && c(v);
     }
     const f = p.filter;
-    const matched = (p.items || []).filter((it) => f === false || (f ? f(it, query) : matchCommand(it, query)));
-    const groups = [];
-    const byName = {};
-    matched.forEach((it) => {
-      const name2 = it.group || "";
-      if (!byName[name2]) {
-        byName[name2] = { name: name2, items: [] };
-        if (name2) groups.push(byName[name2]);
-        else groups.unshift(byName[name2]);
-      }
-      byName[name2].items.push(it);
-    });
-    const flat = [];
-    groups.forEach((gr) => {
-      gr.items.forEach((it) => {
-        flat.push(it);
+    const { groups, flat, sig } = R44.useMemo(() => {
+      const matched = (p.items || []).filter((it) => f === false || (f ? f(it, query) : matchCommand(it, query)));
+      const groups2 = [];
+      const byName = {};
+      matched.forEach((it) => {
+        const name2 = it.group || "";
+        if (!byName[name2]) {
+          byName[name2] = { name: name2, items: [] };
+          if (name2) groups2.push(byName[name2]);
+          else groups2.unshift(byName[name2]);
+        }
+        byName[name2].items.push(it);
       });
-    });
+      const flat2 = [];
+      groups2.forEach((gr) => {
+        gr.items.forEach((it) => {
+          flat2.push(it);
+        });
+      });
+      return { groups: groups2, flat: flat2, sig: query + "\0" + flat2.map((it) => it.id).join("\0") };
+    }, [p.items, f, query]);
     const ok = (i) => !!flat[i] && !flat[i].disabled;
     function step(from, d) {
       for (let i = from + d; i >= 0 && i < flat.length; i += d) if (ok(i)) return i;
       return ok(from) ? from : -1;
     }
     const first = () => step(-1, 1), last = () => step(flat.length, -1);
-    const sig = query + "\0" + flat.map((it) => it.id).join("\0");
     useIsoLayoutEffect(() => {
       setActive(open ? first() : -1);
     }, [sig, open]);

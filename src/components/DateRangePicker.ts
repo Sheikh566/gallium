@@ -105,8 +105,16 @@ function toSingle(v: DateRange | string | null | undefined): string | null {
   return isValidISO(v.start) ? v.start : null;
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 function fmt(locale: string | undefined, o: Intl.DateTimeFormatOptions) {
-  try { return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: 'UTC' }, o)); } catch (e) { return new Intl.DateTimeFormat(undefined, Object.assign({ timeZone: 'UTC' }, o)); }
+  const key = (locale || '') + JSON.stringify(o);
+  let f = formats.get(key);
+  if (!f) {
+    try { f = new Intl.DateTimeFormat(locale, Object.assign({ timeZone: 'UTC' }, o)); } catch (e) { f = new Intl.DateTimeFormat(undefined, Object.assign({ timeZone: 'UTC' }, o)); }
+    formats.set(key, f);
+  }
+  return f;
 }
 
 function builtInPresets(range: boolean, s: GalliumStrings): DatePreset[] {

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Performance
+- A page with many metal surfaces no longer drops frames while the reflected room follows the pointer. Each surface used to be copied out of the shared WebGL canvas straight after it was drawn, and the browser paid for a full canvas snapshot per copy. The renderer now draws every surface of a frame into one atlas and copies them out together. With 120 surfaces on screen in Chrome on an M1 Pro, a frame went from about 50–65 ms to 16.7 ms, and the first frame after mount from 38 ms to 9 ms. The picture is unchanged, pixel for pixel.
+- A virtualized `DataTable` re-renders only when the window of rows changes, not on every scroll event, and no longer rebuilds its selection lookup on each render.
+- `CommandPalette` filters and groups its items only when `items`, `filter` or the query change, not on every highlight move.
+- `DateRangePicker` reuses its `Intl.DateTimeFormat` objects instead of building up to five on every render.
+- A controlled `Textarea` with `autoResize` measures itself once per keystroke, not twice.
+
 ## 0.6.1 - 2026-12-08
 
 Fixes

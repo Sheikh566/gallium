@@ -92,21 +92,23 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
   }
 
   const f = p.filter;
-  const matched = (p.items || []).filter((it) => f === false || (f ? f(it, query) : matchCommand(it, query)));
-  const groups: Array<{ name: string; items: CommandItem[] }> = [];
-  const byName: Record<string, { name: string; items: CommandItem[] }> = {};
-  matched.forEach((it) => {
-    const name = it.group || '';
-    if (!byName[name]) { byName[name] = { name, items: [] }; if (name) groups.push(byName[name]); else groups.unshift(byName[name]); }
-    byName[name].items.push(it);
-  });
-  const flat: CommandItem[] = [];
-  groups.forEach((gr) => { gr.items.forEach((it) => { flat.push(it); }); });
+  const { groups, flat, sig } = R.useMemo(() => {
+    const matched = (p.items || []).filter((it) => f === false || (f ? f(it, query) : matchCommand(it, query)));
+    const groups: Array<{ name: string; items: CommandItem[] }> = [];
+    const byName: Record<string, { name: string; items: CommandItem[] }> = {};
+    matched.forEach((it) => {
+      const name = it.group || '';
+      if (!byName[name]) { byName[name] = { name, items: [] }; if (name) groups.push(byName[name]); else groups.unshift(byName[name]); }
+      byName[name].items.push(it);
+    });
+    const flat: CommandItem[] = [];
+    groups.forEach((gr) => { gr.items.forEach((it) => { flat.push(it); }); });
+    return { groups, flat, sig: query + '\u0000' + flat.map((it) => it.id).join('\u0000') };
+  }, [p.items, f, query]);
   const ok = (i: number) => !!flat[i] && !flat[i].disabled;
   function step(from: number, d: number) { for (let i = from + d; i >= 0 && i < flat.length; i += d) if (ok(i)) return i; return ok(from) ? from : -1; }
   const first = () => step(-1, 1), last = () => step(flat.length, -1);
 
-  const sig = query + '\u0000' + flat.map((it) => it.id).join('\u0000');
   useIsoLayoutEffect(() => { setActive(open ? first() : -1); }, [sig, open]);
 
   useIsoLayoutEffect(() => {

@@ -56,7 +56,7 @@ export const Textarea = R.forwardRef<HTMLTextAreaElement, TextareaProps>(functio
   }, [p.form, p.name]);
   function onInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     if (!ctrl) setTyped(e.target.value.length);
-    if (p.autoResize) fit(e.target, maxRows);
+    if (p.autoResize && !ctrl) fit(e.target, maxRows);
   }
   const rest = omit(p, ['label', 'hint', 'error', 'invalid', 'autoResize', 'maxRows', 'showCount', 'remainingText', 'className', 'id', 'style', 'onChange']);
   const own = p['aria-describedby'];
