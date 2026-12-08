@@ -530,12 +530,12 @@ import '@sheikh566/gallium/gallium.css';
         h(M.Pool, { droplets: 5, seed: 21, alloy: 'gilt', style: { width: 'min(260px, 100%)' } }, h('div', { className: 'text-label' }, 'Gilt alloy'), h('div', { className: 'text-title', style: { marginTop: 6 } }, 'Batch sealed'))));
   }
   // Small outline icons for the NavList card, 20px in ink.
-  function icon(d) { return h('svg', { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: d })); }
+  function navIcon(d) { return h('svg', { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: d })); }
   var navIcons = {
-    overview: icon('M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z'),
-    batches: icon('M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4'),
-    vessels: icon('M7 2h6M8 2v6l-5 9h14l-5-9V2'),
-    settings: icon('M3 5h14M3 10h14M3 15h14M7 3v4M13 8v4M9 13v4')
+    overview: navIcon('M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z'),
+    batches: navIcon('M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4'),
+    vessels: navIcon('M7 2h6M8 2v6l-5 9h14l-5-9V2'),
+    settings: navIcon('M3 5h14M3 10h14M3 15h14M7 3v4M13 8v4M9 13v4')
   };
   function Navigation() {
     var cur = React.useState('batches');

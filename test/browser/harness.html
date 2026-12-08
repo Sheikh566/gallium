@@ -168,6 +168,8 @@
       h('div', { className: 'row' },
         h(G.Button, null, 'Start pour'),
         h(G.Toggle, { defaultChecked: true }, 'Auto-calibrate'),
+        h(G.Spinner, { label: 'Pouring' }),
+        h(G.Progress, { label: 'Filling', value: 50 }),
         h(G.Segmented, { 'aria-label': 'Alloy', options: ['Gallium', 'Gilt'], defaultValue: 'Gallium' }),
         h(G.Slider, { label: 'Temperature', defaultValue: 30, min: 20, max: 40 }),
         h(G.Checkbox, { defaultChecked: true }, 'Sealed')));

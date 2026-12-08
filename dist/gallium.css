@@ -50,6 +50,13 @@
   transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ga-toggle.is-on .ga-toggle__track { background-color: var(--ga-gilt, var(--gilt)); }
+.ga-toggle__track.ga-flat::after {
+  content: ""; position: absolute; top: 4px; inset-inline-start: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px var(--ga-edge, var(--edge)), 0 1px 2px #00000033;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ga-toggle.is-on .ga-toggle__track.ga-flat::after { transform: translateX(24px); }
+.ga-toggle.is-on:dir(rtl) .ga-toggle__track.ga-flat::after { transform: translateX(-24px); }
 .ga-toggle:focus-visible { outline: none; }
 .ga-toggle:focus-visible .ga-toggle__track { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset, var(--focus-offset, 3px)); }
 .ga-toggle:disabled { cursor: not-allowed; opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
@@ -164,7 +171,7 @@
 .ga-glyph.ga-flat, .ga-badge__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ga-toggle__track, .ga-seg__opt { transition: none; }
+  .ga-toggle__track, .ga-toggle__track.ga-flat::after, .ga-seg__opt { transition: none; }
 }
 .ga-slider__rail.ga-flat .ga-slider__ring { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
 
@@ -185,6 +192,10 @@
 .ga-check.is-disabled { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
 .ga-check.is-invalid .ga-check__box { box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1.5px var(--ga-rust, var(--rust)); }
 .ga-check__box:is(.ga-flat, :not([data-ga-painted])).is-on { background: var(--ga-env-zenith, var(--env-zenith)); }
+.ga-check__box.ga-flat.is-on::after {
+  content: ""; position: absolute; left: 8.5px; top: 4.5px; width: 5px; height: 10px; border: solid var(--ga-ink, var(--ink)); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.ga-check[data-state="indeterminate"] .ga-check__box.ga-flat::after { left: 6px; top: 11px; width: 12px; height: 2px; border: 0; border-radius: 1px; background: var(--ga-ink, var(--ink)); transform: none; }
 
 /* ---------- RadioGroup ---------- */
 .ga-radios { position: relative; display: grid; gap: 12px; align-content: start; justify-items: start; }
@@ -213,13 +224,20 @@
   background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge));
 }
 .ga-progress__rail.ga-flat .ga-progress__groove::after {
-  content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--ga-env-zenith, var(--env-zenith));
+  content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--ga-ink, var(--ink));
   width: calc((100% - 6px) * var(--ga-p, 0));
 }
+.ga-progress[data-state="indeterminate"] .ga-progress__rail.ga-flat .ga-progress__groove::after { width: 32%; animation: ga-progress-sweep 1.4s ease-in-out infinite alternate; }
+@keyframes ga-progress-sweep { from { left: 3px; } to { left: calc(68% - 3px); } }
 
 /* ---------- Spinner ---------- */
 .ga-spinner { position: relative; display: inline-block; flex: none; vertical-align: middle; }
-.ga-spinner.ga-flat { border-radius: 50%; border: 3px solid var(--ga-well, var(--well)); border-top-color: var(--ga-env-zenith, var(--env-zenith)); box-sizing: border-box; }
+.ga-spinner.ga-flat { border-radius: 50%; border: 3px solid var(--ga-well, var(--well)); border-top-color: var(--ga-ink, var(--ink)); box-sizing: border-box; animation: ga-spin 0.8s linear infinite; }
+@keyframes ga-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ga-spinner.ga-flat { animation-duration: 2.4s; }
+  .ga-progress[data-state="indeterminate"] .ga-progress__rail.ga-flat .ga-progress__groove::after { animation: none; left: 34%; }
+}
 
 /* ---------- Toast ---------- */
 .ga-toast {

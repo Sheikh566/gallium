@@ -21,7 +21,7 @@
 .ga-seg:is(.ga-flat, :not([data-ga-painted])) .is-selected { background: var(--ga-env-zenith, var(--env-zenith)); }
 .ga-glyph.ga-flat, .ga-badge__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) {
-  .ga-toggle__track, .ga-seg__opt { transition: none; }
+  .ga-toggle__track, .ga-toggle__track.ga-flat::after, .ga-seg__opt { transition: none; }
 }
 .ga-slider__rail.ga-flat .ga-slider__ring { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
 

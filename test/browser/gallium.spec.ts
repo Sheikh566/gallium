@@ -414,6 +414,27 @@ test.describe('flat mode and density', () => {
     expect(await page.evaluate(() => (window as any).__gaContexts.length)).toBe(0);
   });
 
+  test('flat controls show their state without metal: a knob that moves, a tick, a turning spinner, a filled bar', async ({ page }) => {
+    await load(page, 'flat-only');
+    const toggle = page.getByRole('switch', { name: 'Auto-calibrate' });
+    const knob = () => toggle.locator('.ga-toggle__track').evaluate((el) => {
+      const s = getComputedStyle(el, '::after');
+      return { width: s.width, x: new DOMMatrix(s.transform).m41 };
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await knob()).toEqual({ width: '24px', x: 24 });
+    await toggle.click();
+    expect(await knob()).toEqual({ width: '24px', x: 0 });
+    const tick = await page.locator('.ga-check__box').evaluate((el) => getComputedStyle(el, '::after').borderBottomWidth);
+    expect(tick).toBe('2px');
+    expect(await page.locator('.ga-spinner').evaluate((el) => getComputedStyle(el).animationName)).toBe('ga-spin');
+    const bar = await page.locator('.ga-progress__groove').evaluate((el) => {
+      const s = getComputedStyle(el, '::after'), track = getComputedStyle(el);
+      return { filled: parseFloat(s.width) > 20, contrast: s.backgroundColor !== track.backgroundColor };
+    });
+    expect(bar).toEqual({ filled: true, contrast: true });
+  });
+
   test('data-density="compact" shrinks controls inside it', async ({ page }) => {
     await load(page, 'modes');
     const compact = await page.getByTestId('compact-btn').evaluate((el) => el.getBoundingClientRect().height);

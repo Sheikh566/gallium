@@ -15,8 +15,13 @@
   background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge));
 }
 .ga-progress__rail.ga-flat .ga-progress__groove::after {
-  content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--ga-env-zenith, var(--env-zenith));
+  content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--ga-ink, var(--ink));
   width: calc((100% - 6px) * var(--ga-p, 0));
+}
+.ga-progress[data-state="indeterminate"] .ga-progress__rail.ga-flat .ga-progress__groove::after { width: 32%; animation: ga-progress-sweep 1.4s ease-in-out infinite alternate; }
+@keyframes ga-progress-sweep { from { left: 3px; } to { left: calc(68% - 3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ga-progress[data-state="indeterminate"] .ga-progress__rail.ga-flat .ga-progress__groove::after { animation: none; left: 34%; }
 }
 
 } /* @layer gallium.components */

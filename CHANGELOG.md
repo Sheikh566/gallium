@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Flat mode
+- Toggle draws its knob, which slides when the switch flips. It had only the track, so on and off differed by colour alone.
+- A checked Checkbox draws its tick, and an indeterminate one its dash.
+- Spinner turns, with an `ink` arc. It was a still ring with an arc too faint to see.
+- Progress fills in `ink` so the bar stands out from its groove, and an indeterminate bar sweeps.
+
+Demo page
+- The round icon buttons show their icons again. Two helpers shared a name, and the second one dropped the icon's size.
+
 ## 0.6.3 - 2026-12-08
 
 NavList

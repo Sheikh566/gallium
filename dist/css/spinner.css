@@ -6,6 +6,10 @@
 
 /* ---------- Spinner ---------- */
 .ga-spinner { position: relative; display: inline-block; flex: none; vertical-align: middle; }
-.ga-spinner.ga-flat { border-radius: 50%; border: 3px solid var(--ga-well, var(--well)); border-top-color: var(--ga-env-zenith, var(--env-zenith)); box-sizing: border-box; }
+.ga-spinner.ga-flat { border-radius: 50%; border: 3px solid var(--ga-well, var(--well)); border-top-color: var(--ga-ink, var(--ink)); box-sizing: border-box; animation: ga-spin 0.8s linear infinite; }
+@keyframes ga-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ga-spinner.ga-flat { animation-duration: 2.4s; }
+}
 
 } /* @layer gallium.components */
