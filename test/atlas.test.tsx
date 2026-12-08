@@ -5,7 +5,7 @@ import { useMetal, useModel, metalCanvas } from '../src/renderer/hooks';
 import type { Model } from '../src/renderer/types';
 
 type Rect = [number, number, number, number];
-const log: Array<{ op: 'paint' | 'copy'; rect: Rect }> = [];
+const log: Array<{ op: 'paint' | 'snapshot' | 'copy'; rect: Rect }> = [];
 let shared: HTMLCanvasElement | null = null;
 
 function recorder(handlers: Record<string, (...a: any[]) => unknown>): any {
@@ -32,8 +32,10 @@ function recorder(handlers: Record<string, (...a: any[]) => unknown>): any {
   }
   if (type === '2d') {
     return recorder({
-      drawImage: (_src: unknown, sx: number, sy: number, sw: number, sh: number) => {
-        log.push({ op: 'copy', rect: [sx, shared!.height - sy - sh, sw, sh] });
+      drawImage: (src: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number) => {
+        if (src === shared) { log.push({ op: 'snapshot', rect: [sx, shared.height - sy - sh, sw, sh] }); return; }
+        const taken = log.filter((e) => e.op === 'snapshot').pop()!.rect;
+        log.push({ op: 'copy', rect: [sx, taken[1] + taken[3] - sy - sh, sw, sh] });
       }
     });
   }
@@ -54,14 +56,19 @@ function Surface(p: { w: number; h: number }) {
 const overlap = (a: Rect, b: Rect) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
 describe('surface atlas', () => {
-  it('paints every surface of a frame before copying any of them out', async () => {
+  it('paints every surface of a frame, reads the WebGL canvas once, then copies each surface out', async () => {
     const sizes = [[80, 40], [200, 60], [48, 48], [900, 300], [1600, 80], [120, 36]];
     render(<>{sizes.map(([w, h], i) => <Surface key={i} w={w} h={h} />)}</>);
     await waitFor(() => { expect(log.filter((e) => e.op === 'copy').length).toBe(sizes.length); });
-    expect(log.map((e) => e.op)).toEqual([...sizes.map(() => 'paint'), ...sizes.map(() => 'copy')]);
+    expect(log.map((e) => e.op)).toEqual([...sizes.map(() => 'paint'), 'snapshot', ...sizes.map(() => 'copy')]);
     const painted = log.filter((e) => e.op === 'paint').map((e) => e.rect);
     const copied = log.filter((e) => e.op === 'copy').map((e) => e.rect);
     expect(copied).toEqual(painted);
+    const taken = log.find((e) => e.op === 'snapshot')!.rect;
+    painted.forEach((r) => {
+      expect(r[0] + r[2]).toBeLessThanOrEqual(taken[0] + taken[2]);
+      expect(r[1] + r[3]).toBeLessThanOrEqual(taken[1] + taken[3]);
+    });
     painted.forEach((a, i) => {
       expect([a[2], a[3]]).toEqual([sizes[i][0] + 40, sizes[i][1] + 40]);
       expect(a[0] + a[2]).toBeLessThanOrEqual(shared!.width);

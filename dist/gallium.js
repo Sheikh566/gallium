@@ -685,6 +685,8 @@ var Gallium = (() => {
     }
     return !!(it.ctx || (it.ctx = cv.getContext("2d")));
   }
+  var SHRINK_AFTER = 30;
+  var roomy = 0;
   function pack(slots, from) {
     const G = E.cv, across = Math.max(ATLAS_WIDTH, slots[from].w);
     let x = 0, y = 0, row = 0, wide = 0, i = from;
@@ -702,9 +704,25 @@ var Gallium = (() => {
       row = Math.max(row, s.h);
       wide = Math.max(wide, x);
     }
-    if (G.width < wide) G.width = wide;
-    if (G.height < y + row) G.height = y + row;
+    const tall = y + row;
+    roomy = 2 * wide * tall < G.width * G.height ? roomy + 1 : 0;
+    if (G.width < wide || G.height < tall || roomy > SHRINK_AFTER) {
+      G.width = Math.max(wide, roomy > SHRINK_AFTER ? 0 : G.width);
+      G.height = Math.max(tall, roomy > SHRINK_AFTER ? 0 : G.height);
+      roomy = 0;
+    }
     return i;
+  }
+  var stage = null;
+  function snapshot(G, wide, tall) {
+    if (!stage) stage = document.createElement("canvas").getContext("2d");
+    if (!stage) return null;
+    const cv = stage.canvas;
+    if (cv.width < wide) cv.width = wide;
+    if (cv.height < tall) cv.height = tall;
+    stage.globalCompositeOperation = "copy";
+    stage.drawImage(G, 0, G.height - tall, wide, tall, 0, 0, wide, tall);
+    return cv;
   }
   function render(now) {
     const slots = [];
@@ -717,12 +735,21 @@ var Gallium = (() => {
     const G = E.cv;
     for (let from = 0; from < slots.length; ) {
       const to = pack(slots, from);
-      for (let i = from; i < to; i++) paint(slots[i], now);
+      let wide = 0, tall = 0;
+      for (let i = from; i < to; i++) {
+        const s = slots[i];
+        paint(s, now);
+        if (s.drawn) {
+          wide = Math.max(wide, s.x + s.w);
+          tall = Math.max(tall, s.y + s.h);
+        }
+      }
+      const still = wide && tall ? snapshot(G, wide, tall) : null;
       for (let i = from; i < to; i++) {
         const s = slots[i], ctx = s.it.ctx;
-        if (!s.drawn) continue;
+        if (!s.drawn || !still) continue;
         ctx.clearRect(0, 0, s.w, s.h);
-        ctx.drawImage(G, s.x, G.height - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
+        ctx.drawImage(still, s.x, tall - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
       }
       from = to;
     }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Performance
+- Firefox no longer stutters. Firefox reads the whole WebGL canvas back every time a surface is copied out of it, and 0.6.2 made that canvas larger, so a page of metal surfaces fell to a few frames a second. The renderer now reads the canvas once per frame and copies each surface from that, and shrinks the canvas again once frames stop needing the room. On an M1 Pro the demo page in Firefox takes 8 to 12 ms a frame, down from about 32 ms on 0.6.1. Chrome is unchanged, and the picture is the same pixel for pixel in both.
+
 Fixes
 - A horizontal `NavList` that wraps onto two lines no longer drags its metal underline diagonally through the labels when the current item moves to another line. The underline now appears on the new line and slides along it.
 - A clearable `Combobox` keeps its clear button beside the chevron. Before, on a narrow field with a few tags, the button dropped onto a line of its own at the start of the field.
