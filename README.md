@@ -7,7 +7,7 @@
 
 **[Live demo →](https://sheikh566.github.io/gallium/)** · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
 
-[![Gallium components reacting to the pointer: the reflected room turns, a segmented bead runs between options, toggles switch and a slider thumb is dragged](demo/hero.gif)](https://sheikh566.github.io/gallium/)
+[![One silver drop becomes a button, then rolls into a toggle, stretches across a segmented control, draws a checkbox and fills a progress bar, before the Night components and the npm install line](demo/hero.webp)](https://sheikh566.github.io/gallium/)
 
 **Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 42 components, from buttons and toggles to a data table, a date range picker, a command palette and an app shell. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing, and a whole app or any part of it can switch to a flat, matte look with one prop.
 
