@@ -137,7 +137,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | Component | What it does |
 | --- | --- |
 | [`AppShell`](docs/components/app-shell.md) | The matte frame of a dashboard: a skip link, a sidebar that collapses to a rail, a sticky top bar, the main landmark and a bottom tab bar on phones. Right-to-left ready, no WebGL. |
-| [`NavList`](docs/components/NavList.md) | The main navigation: links in a sidebar, drawer or tab bar. A metal thread lies in the current page's well and runs to the next. Works with any router through `renderLink`. |
+| [`NavList`](docs/components/NavList.md) | The main navigation: links in a sidebar, drawer or tab bar. A metal pill covers the current page and slides to the next. Works with any router through `renderLink`. |
 | [`DataTable`](docs/components/data-table.md) | A matte table on a native `<table>`: sortable columns, row selection with bulk actions, a toolbar, loading and empty states, pagination, a pinned actions column and windowing for long lists. |
 | [`Stat`](docs/components/stat.md) | A KPI tile: a label, a figure in tabular numbers, a delta with an oxide tone and an arrow, a hint, an icon and a sparkline slot. `loading` skeletons, three sizes, tightens with compact density. |
 | [`EmptyState`](docs/components/empty-state.md) | A placeholder for no data, no results or a failed load: a heading, a description, an icon and up to two actions. `tone="rust"` announces an error as an alert, next to its Retry. |

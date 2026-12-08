@@ -23,11 +23,13 @@ function layout(row = false, perLine = 4) {
     vi.spyOn(HTMLElement.prototype, k, 'get').mockImplementation(function (this: HTMLElement) { const b = box(this); return b ? b[f] : 0; });
   spy('offsetLeft', 'l'); spy('offsetTop', 't'); spy('offsetWidth', 'w'); spy('offsetHeight', 'h');
 }
-function thread(nav: HTMLElement): number[] | null {
+function pill(nav: HTMLElement): { l: number; t: number; r: number; b: number } | null {
   const it = (nav as any).__gaItem;
   if (!it) return null;
   const prims = it.model.scene(400, 300, 0).prims as number[][];
-  return prims.length ? prims[0] : null;
+  if (!prims.length) return null;
+  const [, x, y, hw, hh] = prims[0];
+  return { l: x - hw, t: y - hh, r: x + hw, b: y + hh };
 }
 
 export function navSuite(mode: Mode) {
@@ -100,46 +102,58 @@ export function navSuite(mode: Mode) {
       expect(screen.getByRole('link', { name: 'Batches 13 active' })).toBeInTheDocument();
     });
 
-    it(mode === 'webgl' ? 'draws a thread in the current well, and none when no item is current' : 'shows the flat marker instead of metal', () => {
+    it(mode === 'webgl' ? 'covers the current item with a metal pill, and draws none when no item is current' : 'fills the current item instead of drawing metal', () => {
       layout();
       const { container, rerender } = render(<NavList aria-label="Main" items={items} value="#vessels" />);
       const nav = container.querySelector('nav') as HTMLElement;
       if (mode === 'flat') { expect(nav).toHaveClass('ga-flat'); return; }
-      const t = thread(nav)!;
-      expect(t).not.toBeNull();
-      const [, ax, ay, bx, by] = t;
-      expect(ax).toBe(bx);
-      expect(ay).toBeGreaterThanOrEqual(92);
-      expect(by).toBeLessThanOrEqual(132);
+      expect(pill(nav)).toEqual({ l: 0, t: 92, r: 200, b: 132 });
       expect(nav).toHaveAttribute('data-axis', 'column');
       rerender(<NavList aria-label="Main" items={items} value="#nowhere" />);
-      expect(thread(nav)).toBeNull();
+      expect(pill(nav)).toBeNull();
     });
 
     if (mode === 'webgl') {
-      it('lies along the bottom of the well when the items sit in a row', () => {
+      it('covers the current item when the items sit in a row', () => {
         layout(true);
         const { container } = render(<NavList aria-label="Main" items={items} value="#batches" orientation="horizontal" />);
         const nav = container.querySelector('nav') as HTMLElement;
-        const [, ax, ay, bx, by] = thread(nav)!;
-        expect(ay).toBe(by);
-        expect(ay).toBeGreaterThan(30);
-        expect(ax).toBeGreaterThanOrEqual(126);
-        expect(bx).toBeLessThanOrEqual(246);
+        expect(pill(nav)).toEqual({ l: 126, t: 0, r: 246, b: 44 });
         expect(nav).toHaveAttribute('data-axis', 'row');
       });
 
-      it('moves to another line of a wrapped row without crossing the labels between them', () => {
+      it('slides along the list from the old item toward the new one', () => {
+        layout();
+        const ui = (value: string) => <NavList aria-label="Main" items={items} value={value} />;
+        const { container, rerender } = render(ui('#overview'));
+        const nav = container.querySelector('nav') as HTMLElement;
+        rerender(ui('#settings'));
+        expect(pill(nav)).toEqual({ l: 0, t: 0, r: 200, b: 40 });
+        const model = (nav as any).__gaItem.model;
+        expect([model.a.t, model.b.t]).toEqual([138, 178]);
+        expect(model.b.k).toBeGreaterThan(model.a.k);
+      });
+
+      it('reaches toward a hovered neighbour, and only on its own line', () => {
+        layout(true, 2);
+        const { container } = render(<NavList aria-label="Main" items={items} value="#overview" orientation="horizontal" />);
+        const nav = container.querySelector('nav') as HTMLElement;
+        const model = (nav as any).__gaItem.model;
+        const links = screen.getAllByRole('link');
+        fireEvent.pointerEnter(links[1], { pointerType: 'mouse' });
+        expect(model.b.t).toBe(126);
+        fireEvent.pointerLeave(links[1]);
+        fireEvent.pointerEnter(links[3], { pointerType: 'mouse' });
+        expect([model.a.t, model.b.t]).toEqual([0, 120]);
+      });
+
+      it('moves to another line of a wrapped row at once, then slides along that line', () => {
         layout(true, 2);
         const ui = (value: string) => <NavList aria-label="Main" items={items} value={value} orientation="horizontal" />;
         const { container, rerender } = render(ui('#overview'));
         const nav = container.querySelector('nav') as HTMLElement;
-        const first = thread(nav)!;
         rerender(ui('#settings'));
-        const [, ax, ay, bx, by] = thread(nav)!;
-        expect(ay).toBe(by);
-        expect(ay).toBe(first[2] + 50);
-        expect([ax, bx]).toEqual([first[1], first[3]]);
+        expect(pill(nav)).toEqual({ l: 0, t: 50, r: 120, b: 94 });
       });
     }
   });

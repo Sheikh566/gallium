@@ -32,7 +32,7 @@ With a router, pass its link component through `renderLink`:
 - `orientation`: `"vertical"` (default) for a sidebar or a drawer, or `"horizontal"` for a row of links.
 - `layout`: with `orientation="horizontal"`, `"inline"` (default) puts each icon beside its label, and `"stacked"` puts it above, as equal-width tabs with the count on the icon's corner.
 - `renderLink(item, props)`: renders each link with your own component. Spread all of `props` onto it: they carry the class, `aria-current`, `data-state` and the pointer handlers the metal needs. The default is a plain `<a>`.
-- `alloy`: `"gallium"` or `"gilt"` for the thread.
+- `alloy`: `"gallium"` or `"gilt"` for the pill.
 - `ref` and other attributes (`id`, `className`, `style`, `data-*`) go on the `nav`.
 
 ## State
@@ -48,8 +48,8 @@ Every item is a native link or button, so Tab moves through them in order and En
 - Keep labels to one or two words. In a narrow sidebar a long label ends in an ellipsis.
 - A disabled item is a link without an `href`: it is skipped by Tab and announced as disabled. Prefer leaving out a destination the person can never use.
 - Put the NavList inside the scrolling sidebar or drawer, never in a scroll area of its own: scrolling inside it would clip the metal.
-- The current item is a matte `well` with its 1px `edge` rim, so it reads without the metal, in forced-colors mode too.
+- The current item's label turns to full `ink`, and without the metal the item is filled with `env-zenith` and a 1px `edge` rim. In forced-colors mode it takes the system highlight.
 - For laying out the sidebar, top bar and phone layout around it, see [App shell](../app-shell.md).
 
 ## Metal
-A short thread of gallium lies in the current item's well: down its start edge in a column, along its bottom in a row. When the current page changes, the end facing the new item runs to it on `spring-lead` and the other follows on `spring-trail`, so the thread stretches and thins, then settles. A mouse or pen over another item pulls the near end up to 10px toward it. Without WebGL2 the thread is a solid `ink` bar.
+A pill of gallium covers the current item. When the current page changes, the edge facing the new item runs to it on a firm spring and the other follows on a softer one, so the pill stretches across the items between, thins, then settles on the new one. In a wrapped row it moves to the new line at once and slides along it. A mouse or pen over a neighbouring item pulls the near edge up to 6px toward it. The pill takes the link's corner radius (`radius-md`). Without WebGL2 the item is a solid `env-zenith` fill.

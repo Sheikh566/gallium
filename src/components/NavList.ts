@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, hoverPointer, useForkRef } from '../renderer/hooks';
-import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
+import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { NavListItem, NavListLinkProps, NavListProps } from '../types';
 
 const R = React;
-const TH = 2.6, INSET = 5, PAD_COL = 10, PAD_ROW = 14, LEAN = 10;
+const LEAN = 6, RADIUS = 14;
+const LEAD: [number, number] = [420, 0.82], TRAIL: [number, number] = [230, 0.78];
 
 const itemKey = (it: NavListItem) => (it.value != null ? it.value : it.href);
 
@@ -27,8 +28,8 @@ export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(
   const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: (nextSeed() * 5.3) % 61, idx: -2, lean: -1, on: false, row: false, rest: 1, rk: '',
-      ax: new Spring(0, LEAD[0], LEAD[1]), ay: new Spring(0, LEAD[0], LEAD[1]),
-      bx: new Spring(0, TRAIL[0], TRAIL[1]), by: new Spring(0, TRAIL[0], TRAIL[1]),
+      near: 0, far: 0, rad: RADIUS,
+      a: new Spring(0, LEAD[0], LEAD[1]), b: new Spring(0, TRAIL[0], TRAIL[1]),
       box: (i: number): number[] | null => {
         const li = lis.current[i]; if (!li || !li.offsetWidth) return null;
         return [li.offsetLeft, li.offsetTop, li.offsetWidth, li.offsetHeight];
@@ -37,59 +38,52 @@ export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(
         const a = M.box(0), b = M.box(1);
         return a && b ? Math.abs(a[1] - b[1]) < 1 : !pr.current.vertical;
       },
-      ends: (i: number): number[] | null => {
+      span: (i: number): number[] | null => {
         const r = M.box(i); if (!r) return null;
-        const [x, y, w, hh] = r;
-        if (M.row) {
-          const cy = y + hh - INSET, l = x + PAD_ROW + TH;
-          return [l, cy, Math.max(l, x + w - PAD_ROW - TH), cy];
-        }
-        const cx0 = M.rtl ? x + w - INSET : x + INSET, t = y + PAD_COL + TH;
-        return [cx0, t, cx0, Math.max(t, y + hh - PAD_COL - TH)];
+        return M.row ? [r[0], r[0] + r[2], r[1], r[1] + r[3]] : [r[1], r[1] + r[3], r[0], r[0] + r[2]];
+      },
+      radius: (i: number): number => {
+        const li = lis.current[i], link = li && li.firstElementChild;
+        const r = link ? parseFloat(getComputedStyle(link).borderTopLeftRadius) : NaN;
+        return r >= 0 ? r : RADIUS;
       },
       measure: (snap: boolean) => {
-        const el = host.current;
-        if (el) { M.rtl = getComputedStyle(el).direction === 'rtl'; M.row = M.isRow(); el.setAttribute('data-axis', M.row ? 'row' : 'column'); }
-        const e = M.idx >= 0 ? M.ends(M.idx) : null;
-        M.on = !!(e && el);
-        if (!e) { M.wake && M.wake(); return; }
-        let [ax, ay, bx, by] = e;
-        const main = M.row ? 0 : 1;
-        M.rest = M.row ? bx - ax : by - ay;
-        const t = M.lean >= 0 && M.lean !== M.idx ? M.ends(M.lean) : null;
-        if (t) {
-          const a = main ? ay : ax, b = main ? by : bx, ta = main ? t[1] : t[0], tb = main ? t[3] : t[2];
-          if (ta > b) { const d = Math.min(LEAN, ta - b); if (main) by += d; else bx += d; }
-          else if (tb < a) { const d = Math.min(LEAN, a - tb); if (main) ay -= d; else ax -= d; }
+        const el = host.current, was = M.row;
+        if (el) { M.row = M.isRow(); el.setAttribute('data-axis', M.row ? 'row' : 'column'); }
+        const s = M.idx >= 0 ? M.span(M.idx) : null;
+        M.on = !!(s && el);
+        if (!s) { M.wake && M.wake(); return; }
+        let [a, b] = s;
+        const turned = was !== M.row || !M.far;
+        M.rest = b - a; M.near = s[2]; M.far = s[3]; M.rad = M.radius(M.idx);
+        const t = M.lean >= 0 && M.lean !== M.idx ? M.span(M.lean) : null;
+        if (t && t[2] < s[3] && t[3] > s[2]) {
+          if (t[0] >= b) b += Math.min(LEAN, t[0] - b);
+          else if (t[1] <= a) a -= Math.min(LEAN, a - t[1]);
         }
-        if (snap) { M.ax.snap(ax); M.ay.snap(ay); M.bx.snap(bx); M.by.snap(by); }
+        if (snap || turned) { M.a.snap(a); M.b.snap(b); }
         else {
-          const fwd = main ? ay + by > M.ay.t + M.by.t : ax + bx > M.ax.t + M.bx.t;
-          const lead = fwd ? [M.bx, M.by] : [M.ax, M.ay], trail = fwd ? [M.ax, M.ay] : [M.bx, M.by];
-          for (const s of lead) s.set(LEAD[0], LEAD[1]);
-          for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
-          if (main) { if (M.ax.t !== ax || M.bx.t !== bx) { M.ax.snap(ax); M.bx.snap(bx); } }
-          else if (M.ay.t !== ay || M.by.t !== by) { M.ay.snap(ay); M.by.snap(by); }
-          M.ax.t = ax; M.ay.t = ay; M.bx.t = bx; M.by.t = by;
+          const fwd = a + b > M.a.t + M.b.t;
+          (fwd ? M.b : M.a).set(LEAD[0], LEAD[1]); (fwd ? M.a : M.b).set(TRAIL[0], TRAIL[1]);
+          M.a.t = a; M.b.t = b;
         }
         M.wake && M.wake();
       },
       setLean: (i: number) => { if (M.lean !== i) { M.lean = i; M.measure(false); } },
       onResize: () => { M.measure(true); },
       step: (dt: number, now: number) => {
-        let moving = false;
-        for (const s of [M.ax, M.ay, M.bx, M.by]) moving = s.step(dt) || moving;
-        return ripplesAlive(M.rip, now) || moving;
+        const a = M.a.step(dt), b = M.b.step(dt);
+        return ripplesAlive(M.rip, now) || a || b;
       },
       scene: (w: number, hh: number, B: number) => {
         if (!M.on) return { prims: [] };
-        const ax = M.ax.x, ay = M.ay.x, bx = M.bx.x, by = M.by.x;
-        const len = Math.hypot(bx - ax, by - ay);
-        const thin = Math.sqrt(Math.min(1, (M.rest + 2 * TH) / Math.max(len + 2 * TH, 1))), rad = TH * Math.max(0.55, thin);
+        const a = M.a.x, b = Math.max(M.b.x, a + 2), len = b - a, half = len / 2, cross = (M.far - M.near) / 2;
+        const thin = Math.sqrt(Math.min(1, M.rest / Math.max(len, 1)));
+        const main = B + a + half, mid = B + M.near + cross, rad = Math.min(M.rad, half, cross);
+        const x = M.row ? main : mid, y = M.row ? mid : main;
         return {
-          prims: [[1, B + ax, B + ay, B + bx, B + by, rad, 0.9, rad, 0, 0, 0, 0]],
-          k: 4, ripples: M.rip, wobble: 0.3, seed: M.seed, shadow: 0.5, small: true, tint: 0.4,
-          center: [B + (ax + bx) / 2, B + (ay + by) / 2], alloy: pr.current.alloy
+          prims: [[0, x, y, M.row ? half : cross, M.row ? cross : half, rad, 0.9 * Math.max(0.6, thin), 12, 0, 0.14, 0, 0]],
+          k: 6, ripples: M.rip, wobble: 0.35, seed: M.seed, sag: 0.0002, shadow: 0.7, center: [x, y], alloy: pr.current.alloy
         };
       }
     };

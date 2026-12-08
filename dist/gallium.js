@@ -7706,11 +7706,10 @@ var Gallium = (() => {
   // src/components/NavList.ts
   var React39 = __toESM(require_react(), 1);
   var R38 = React39;
-  var TH2 = 2.6;
-  var INSET = 5;
-  var PAD_COL = 10;
-  var PAD_ROW = 14;
-  var LEAN2 = 10;
+  var LEAN2 = 6;
+  var RADIUS = 14;
+  var LEAD2 = [420, 0.82];
+  var TRAIL2 = [230, 0.78];
   var itemKey = (it) => it.value != null ? it.value : it.href;
   var NavList = R38.forwardRef(function NavList2(p, ref) {
     const g = useGallium();
@@ -7733,10 +7732,11 @@ var Gallium = (() => {
         row: false,
         rest: 1,
         rk: "",
-        ax: new Spring(0, LEAD[0], LEAD[1]),
-        ay: new Spring(0, LEAD[0], LEAD[1]),
-        bx: new Spring(0, TRAIL[0], TRAIL[1]),
-        by: new Spring(0, TRAIL[0], TRAIL[1]),
+        near: 0,
+        far: 0,
+        rad: RADIUS,
+        a: new Spring(0, LEAD2[0], LEAD2[1]),
+        b: new Spring(0, TRAIL2[0], TRAIL2[1]),
         box: (i) => {
           const li = lis.current[i];
           if (!li || !li.offsetWidth) return null;
@@ -7746,69 +7746,48 @@ var Gallium = (() => {
           const a = M2.box(0), b = M2.box(1);
           return a && b ? Math.abs(a[1] - b[1]) < 1 : !pr.current.vertical;
         },
-        ends: (i) => {
+        span: (i) => {
           const r = M2.box(i);
           if (!r) return null;
-          const [x, y, w, hh] = r;
-          if (M2.row) {
-            const cy = y + hh - INSET, l = x + PAD_ROW + TH2;
-            return [l, cy, Math.max(l, x + w - PAD_ROW - TH2), cy];
-          }
-          const cx0 = M2.rtl ? x + w - INSET : x + INSET, t = y + PAD_COL + TH2;
-          return [cx0, t, cx0, Math.max(t, y + hh - PAD_COL - TH2)];
+          return M2.row ? [r[0], r[0] + r[2], r[1], r[1] + r[3]] : [r[1], r[1] + r[3], r[0], r[0] + r[2]];
+        },
+        radius: (i) => {
+          const li = lis.current[i], link = li && li.firstElementChild;
+          const r = link ? parseFloat(getComputedStyle(link).borderTopLeftRadius) : NaN;
+          return r >= 0 ? r : RADIUS;
         },
         measure: (snap) => {
-          const el = host.current;
+          const el = host.current, was = M2.row;
           if (el) {
-            M2.rtl = getComputedStyle(el).direction === "rtl";
             M2.row = M2.isRow();
             el.setAttribute("data-axis", M2.row ? "row" : "column");
           }
-          const e = M2.idx >= 0 ? M2.ends(M2.idx) : null;
-          M2.on = !!(e && el);
-          if (!e) {
+          const s = M2.idx >= 0 ? M2.span(M2.idx) : null;
+          M2.on = !!(s && el);
+          if (!s) {
             M2.wake && M2.wake();
             return;
           }
-          let [ax, ay, bx, by] = e;
-          const main = M2.row ? 0 : 1;
-          M2.rest = M2.row ? bx - ax : by - ay;
-          const t = M2.lean >= 0 && M2.lean !== M2.idx ? M2.ends(M2.lean) : null;
-          if (t) {
-            const a = main ? ay : ax, b = main ? by : bx, ta = main ? t[1] : t[0], tb = main ? t[3] : t[2];
-            if (ta > b) {
-              const d = Math.min(LEAN2, ta - b);
-              if (main) by += d;
-              else bx += d;
-            } else if (tb < a) {
-              const d = Math.min(LEAN2, a - tb);
-              if (main) ay -= d;
-              else ax -= d;
-            }
+          let [a, b] = s;
+          const turned = was !== M2.row || !M2.far;
+          M2.rest = b - a;
+          M2.near = s[2];
+          M2.far = s[3];
+          M2.rad = M2.radius(M2.idx);
+          const t = M2.lean >= 0 && M2.lean !== M2.idx ? M2.span(M2.lean) : null;
+          if (t && t[2] < s[3] && t[3] > s[2]) {
+            if (t[0] >= b) b += Math.min(LEAN2, t[0] - b);
+            else if (t[1] <= a) a -= Math.min(LEAN2, a - t[1]);
           }
-          if (snap) {
-            M2.ax.snap(ax);
-            M2.ay.snap(ay);
-            M2.bx.snap(bx);
-            M2.by.snap(by);
+          if (snap || turned) {
+            M2.a.snap(a);
+            M2.b.snap(b);
           } else {
-            const fwd = main ? ay + by > M2.ay.t + M2.by.t : ax + bx > M2.ax.t + M2.bx.t;
-            const lead = fwd ? [M2.bx, M2.by] : [M2.ax, M2.ay], trail = fwd ? [M2.ax, M2.ay] : [M2.bx, M2.by];
-            for (const s of lead) s.set(LEAD[0], LEAD[1]);
-            for (const s of trail) s.set(TRAIL[0], TRAIL[1]);
-            if (main) {
-              if (M2.ax.t !== ax || M2.bx.t !== bx) {
-                M2.ax.snap(ax);
-                M2.bx.snap(bx);
-              }
-            } else if (M2.ay.t !== ay || M2.by.t !== by) {
-              M2.ay.snap(ay);
-              M2.by.snap(by);
-            }
-            M2.ax.t = ax;
-            M2.ay.t = ay;
-            M2.bx.t = bx;
-            M2.by.t = by;
+            const fwd = a + b > M2.a.t + M2.b.t;
+            (fwd ? M2.b : M2.a).set(LEAD2[0], LEAD2[1]);
+            (fwd ? M2.a : M2.b).set(TRAIL2[0], TRAIL2[1]);
+            M2.a.t = a;
+            M2.b.t = b;
           }
           M2.wake && M2.wake();
         },
@@ -7822,25 +7801,24 @@ var Gallium = (() => {
           M2.measure(true);
         },
         step: (dt, now) => {
-          let moving = false;
-          for (const s of [M2.ax, M2.ay, M2.bx, M2.by]) moving = s.step(dt) || moving;
-          return ripplesAlive(M2.rip, now) || moving;
+          const a = M2.a.step(dt), b = M2.b.step(dt);
+          return ripplesAlive(M2.rip, now) || a || b;
         },
         scene: (w, hh, B) => {
           if (!M2.on) return { prims: [] };
-          const ax = M2.ax.x, ay = M2.ay.x, bx = M2.bx.x, by = M2.by.x;
-          const len3 = Math.hypot(bx - ax, by - ay);
-          const thin = Math.sqrt(Math.min(1, (M2.rest + 2 * TH2) / Math.max(len3 + 2 * TH2, 1))), rad = TH2 * Math.max(0.55, thin);
+          const a = M2.a.x, b = Math.max(M2.b.x, a + 2), len3 = b - a, half = len3 / 2, cross = (M2.far - M2.near) / 2;
+          const thin = Math.sqrt(Math.min(1, M2.rest / Math.max(len3, 1)));
+          const main = B + a + half, mid = B + M2.near + cross, rad = Math.min(M2.rad, half, cross);
+          const x = M2.row ? main : mid, y = M2.row ? mid : main;
           return {
-            prims: [[1, B + ax, B + ay, B + bx, B + by, rad, 0.9, rad, 0, 0, 0, 0]],
-            k: 4,
+            prims: [[0, x, y, M2.row ? half : cross, M2.row ? cross : half, rad, 0.9 * Math.max(0.6, thin), 12, 0, 0.14, 0, 0]],
+            k: 6,
             ripples: M2.rip,
-            wobble: 0.3,
+            wobble: 0.35,
             seed: M2.seed,
-            shadow: 0.5,
-            small: true,
-            tint: 0.4,
-            center: [B + (ax + bx) / 2, B + (ay + by) / 2],
+            sag: 2e-4,
+            shadow: 0.7,
+            center: [x, y],
             alloy: pr.current.alloy
           };
         }

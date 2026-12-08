@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+NavList
+- Reworked the current-item indicator. A pill of liquid metal now covers the current item and slides to the next, stretching across the items between, in place of the dark well with a thin thread along its edge. The label on it is full `ink` with the liquid halo, and the count sits on a halo chip.
+- The slide uses firmer, better damped springs, so the pill settles without bouncing past the list. Hovering a neighbour pulls the near edge 6px toward it.
+- Links lost the extra padding that made room for the thread: 12px on both sides in a sidebar, and even top and bottom padding in a row.
+- Without WebGL2, and before the first paint, the current item is an `env-zenith` fill with an `edge` rim. The ink bar is gone.
+
 Performance
 - Firefox no longer stutters. Firefox reads the whole WebGL canvas back every time a surface is copied out of it, and 0.6.2 made that canvas larger, so a page of metal surfaces fell to a few frames a second. The renderer now reads the canvas once per frame and copies each surface from that, and shrinks the canvas again once frames stop needing the room. On an M1 Pro the demo page in Firefox takes 8 to 12 ms a frame, down from about 32 ms on 0.6.1. Chrome is unchanged, and the picture is the same pixel for pixel in both.
 
