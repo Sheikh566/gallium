@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2 - 2026-12-08
 
 Performance
 - A page with many metal surfaces no longer drops frames while the reflected room follows the pointer. Each surface used to be copied out of the shared WebGL canvas straight after it was drawn, and the browser paid for a full canvas snapshot per copy. The renderer now draws every surface of a frame into one atlas and copies them out together. With 120 surfaces on screen in Chrome on an M1 Pro, a frame went from about 50–65 ms to 16.7 ms, and the first frame after mount from 38 ms to 9 ms. The picture is unchanged, pixel for pixel.
