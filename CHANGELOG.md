@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.4 - 2026-12-08
 
 Flat mode
 - Toggle draws its knob, which slides when the switch flips. It had only the track, so on and off differed by colour alone.
