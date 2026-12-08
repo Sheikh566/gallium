@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3 - 2026-12-08
 
 NavList
 - Reworked the current-item indicator. A pill of liquid metal now covers the current item and slides to the next, stretching across the items between, in place of the dark well with a thin thread along its edge. The label on it is full `ink` with the liquid halo, and the count sits on a halo chip.
