@@ -197,21 +197,25 @@ export function settle(model: Model): void {
 
 const HIDDEN_DRAWS_PER_FRAME = 4;
 
+const MAX_STEP = 0.05, MAX_EXIT_STEP = 1;
+
 function frame(now: number): void {
   E.raf = 0;
-  const dt = E.last ? Math.min(0.05, (now - E.last) / 1000) : 1 / 60;
+  const elapsed = E.last ? (now - E.last) / 1000 : 1 / 60;
+  const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
   E.last = now;
   let room = E.yaw.step(dt); room = E.pitch.step(dt) || room;
   let any = room, spare = HIDDEN_DRAWS_PER_FRAME;
   for (let i = 0; i < E.items.length; i++) {
     const it = E.items[i];
-    if (!it.visible && !(it.model.pending && it.model.pending())) {
+    const leaving = !!(it.model.pending && it.model.pending());
+    if (!it.visible && !leaving) {
       if (!it.behind) continue;
       if (spare > 0) { spare--; settle(it.model); queue.push(it); it.behind = false; }
       else any = true;
       continue;
     }
-    const act = it.model.step ? it.model.step(dt, now) : false;
+    const act = it.model.step ? it.model.step(leaving ? exitDt : dt, now) : false;
     if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { queue.push(it); it.dirty = false; }
     any = any || act;
   }

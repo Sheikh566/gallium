@@ -623,16 +623,20 @@ var Gallium = (() => {
     for (let i = 0; i < SETTLE_STEPS && model.step(1 / 60, now); i++) ;
   }
   var HIDDEN_DRAWS_PER_FRAME = 4;
+  var MAX_STEP = 0.05;
+  var MAX_EXIT_STEP = 1;
   function frame(now) {
     E.raf = 0;
-    const dt = E.last ? Math.min(0.05, (now - E.last) / 1e3) : 1 / 60;
+    const elapsed = E.last ? (now - E.last) / 1e3 : 1 / 60;
+    const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
     E.last = now;
     let room = E.yaw.step(dt);
     room = E.pitch.step(dt) || room;
     let any = room, spare = HIDDEN_DRAWS_PER_FRAME;
     for (let i = 0; i < E.items.length; i++) {
       const it = E.items[i];
-      if (!it.visible && !(it.model.pending && it.model.pending())) {
+      const leaving = !!(it.model.pending && it.model.pending());
+      if (!it.visible && !leaving) {
         if (!it.behind) continue;
         if (spare > 0) {
           spare--;
@@ -642,7 +646,7 @@ var Gallium = (() => {
         } else any = true;
         continue;
       }
-      const act = it.model.step ? it.model.step(dt, now) : false;
+      const act = it.model.step ? it.model.step(leaving ? exitDt : dt, now) : false;
       if (it.visible && (act || it.dirty || room && it.roomTracking !== false)) {
         queue.push(it);
         it.dirty = false;
