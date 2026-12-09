@@ -1,6 +1,6 @@
 {
   "name": "@sheikh566/gallium",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Liquid-metal React components: every surface is a physically rendered reflective liquid, drawn by one shared WebGL2 renderer.",
   "license": "MIT",
   "repository": {

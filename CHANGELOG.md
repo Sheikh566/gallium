@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.5 - 2026-12-09
 
 Fixes
 - A closing `Dialog`, `Drawer`, `Popover` or `Toast` now leaves in the same time however slow the frames are. Motion advances at most 50 ms a frame, so on a slow renderer, such as software WebGL, the closing ran in slow motion: at 200 ms a frame a dialog stayed open, and modal, for more than five seconds after Escape. A closing surface now follows the clock.
