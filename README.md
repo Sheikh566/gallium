@@ -5,9 +5,9 @@
 [![CI](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml/badge.svg)](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml)
 [![minzipped size](https://img.shields.io/bundlephobia/minzip/@sheikh566/gallium?color=8a8f98)](https://bundlephobia.com/package/@sheikh566/gallium)
 
-**[Live demo →](https://sheikh566.github.io/gallium/)** · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
+**[Live demo →](https://galliumui.dev/)** · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
 
-[![One silver drop becomes a button, then rolls into a toggle, stretches across a segmented control, draws a checkbox and fills a progress bar, before the Night components and the npm install line](demo/hero.webp)](https://sheikh566.github.io/gallium/)
+[![One silver drop becomes a button, then rolls into a toggle, stretches across a segmented control, draws a checkbox and fills a progress bar, before the Night components and the npm install line](demo/hero.webp)](https://galliumui.dev/)
 
 **Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 42 components, from buttons and toggles to a data table, a date range picker, a command palette and an app shell. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing, and a whole app or any part of it can switch to a flat, matte look with one prop.
 

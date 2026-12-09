@@ -1,0 +1,62 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - demo/**
+      - dist/fonts.css
+      - dist/tokens.css
+      - dist/gallium.css
+      - dist/gallium.js
+      - llms.txt
+      - scripts/build-site.mjs
+      - site/**
+      - .github/workflows/site.yml
+  pull_request:
+    paths:
+      - demo/**
+      - dist/fonts.css
+      - dist/tokens.css
+      - dist/gallium.css
+      - dist/gallium.js
+      - llms.txt
+      - scripts/build-site.mjs
+      - site/**
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Check the build
+        run: npm run deploy -- --dry-run
+      - name: Deploy to galliumui.dev
+        if: github.event_name != 'pull_request'
+        run: npm run deploy -- --message "${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Check the live site
+        if: github.event_name != 'pull_request'
+        run: curl --fail --silent --show-error --output /dev/null https://galliumui.dev/

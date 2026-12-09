@@ -2,3 +2,6 @@
 node_modules/
 *.log
 launch/
+site/public/
+site/.cloudflare/
+site/node_modules/

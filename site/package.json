@@ -1,0 +1,11 @@
+{
+  "name": "galliumui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "node ../scripts/build-site.mjs && cf deploy ./public"
+  },
+  "devDependencies": {
+    "cf": "^1.0.0"
+  }
+}
