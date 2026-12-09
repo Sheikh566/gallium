@@ -10,6 +10,7 @@ Custom metal
 - An unknown alloy renders as gallium and warns once in the console.
 - `--studio` picks the reflected room: `loft` (the room Gallium always had, and the default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of every studio except the loft. They have one value for both themes, so a `data-theme` region inside a look keeps the look's accents.
 - Every studio except the loft lights the flat tops with a gradient that slides as the pointer turns the room. The studio sets how bright a face is, and the accents set its hue. Noir, horizon and neon are dark rooms in both themes, so labels there switch to `ink-on-dark` by day too.
+- On a dark ground, small and thin indicators such as a Checkbox tick, a Slider fill and a Tabs thread get a soft overhead light in the studio's hue, so they stay visible in a dark studio at Night. Gallium and gilt in the loft are unchanged.
 - `--meniscus-scale` (0.6 to 1.5, default 1) scales the rim width of every surface. A puddle's rim grows as tall as it grows wide; a Glyph's dome grows with the square root of the scale.
 - `--viscosity` (0.5 to 2, default 1) makes every liquid spring slower or faster. It is read from `:root` only, and the reflected room keeps its own spring.
 - The renderer reads these tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when `data-theme` or `data-look` is added, changed or removed on any element, so a region themed at run time no longer needs `refreshTheme()`.
@@ -27,12 +28,14 @@ Labels
 
 Flat mode
 - Copper, rose, obsidian, bismuth and pearl have a flat fill for each theme (`--<name>-flat`). It shows in flat mode, without WebGL2 and before the first frame. Gallium and gilt keep their grey fill.
+- A surface waiting for its first frame already takes the ink its metal will have. Where that ink would not hold 7:1 on the flat fill, it shows the metal's own flat top at rest, so a dark look does not flicker when the page loads.
 
 Types
 - `Alloy` is `'gallium' | 'gilt' | 'copper' | 'rose' | 'obsidian' | 'bismuth' | 'pearl'` or any other string, so a custom alloy name type-checks.
 
 Docs
 - New guide: [Customizing the metal](docs/customizing-metal.md). Theming and integration, the brand book, GalliumProvider and every component with an `alloy` prop list the new values and tokens.
+- The demo page has a Make it yours section. Pick a look or tune the metal on live components, read the measured label contrast, and copy the CSS.
 
 Changes that can affect existing code
 - The renderer now reads `--alloy`, `--studio`, `--meniscus-scale` and `--viscosity`, plain or with the `--ga-` prefix, and treats any element with `data-look` as a metal scope. An app that uses these names for something else changes the metal. A value that is not an alloy or a studio falls back to gallium or loft, and an unknown alloy warns in the console.

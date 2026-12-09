@@ -148,3 +148,167 @@ test('a [data-theme] region inside a look keeps the look\'s accents, alloy and s
   });
   expect(read).toEqual(['#b04dff', '#b04dff', '#3d8bff', '#3d8bff', 'bismuth', 'bismuth', 'neon', 'neon']);
 });
+
+const INDICATORS = ['check', 'slider', 'tabs'] as const;
+const VISIBLE_CONTRAST = 1.5;
+const VISIBLE_SHARE = 0.35;
+
+async function loadIndicators(page: Page, theme: 'light' | 'dark', ids: string[]) {
+  await page.goto(HARNESS + '?fixture=metals&kit=indicators&theme=' + theme + '&metals=' + ids.join(','));
+  await page.waitForFunction(() => (window as any).__ready === true);
+  if (!(await page.evaluate(() => (window as any).Gallium.supported()))) return false;
+  for (const id of ids) for (const kind of INDICATORS) {
+    await expect(page.getByTestId(kind + '-' + id).locator('[data-ga-painted]').first()).toBeAttached({ timeout: 15_000 });
+  }
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1500);
+  return true;
+}
+
+async function visibleShare(page: Page, testId: string): Promise<number> {
+  const el = page.getByTestId(testId);
+  const lit = (await el.screenshot()).toString('base64');
+  await el.evaluate((n) => n.querySelectorAll('canvas.ga-metal').forEach((c) => { (c as HTMLElement).style.visibility = 'hidden'; }));
+  const bare = (await el.screenshot()).toString('base64');
+  await el.evaluate((n) => n.querySelectorAll('canvas.ga-metal').forEach((c) => { (c as HTMLElement).style.visibility = ''; }));
+  return el.evaluate(async (n, { shots, bar }) => {
+    const decode = async (b64: string) => {
+      const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const x = c.getContext('2d')!; x.drawImage(bmp, 0, 0); return x.getImageData(0, 0, c.width, c.height);
+    };
+    const [a, b] = [await decode(shots[0]), await decode(shots[1])];
+    const lum = (d: Uint8ClampedArray, i: number) => {
+      const f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+    };
+    const box = n.getBoundingClientRect(), s = a.width / box.width;
+    let seen = 0, visible = 0;
+    n.querySelectorAll('canvas.ga-metal').forEach((cv) => {
+      const canvas = cv as HTMLCanvasElement, cr = canvas.getBoundingClientRect(), k = canvas.width / cr.width;
+      const px = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+        if (px[(y * canvas.width + x) * 4 + 3] < 230) continue;
+        const sx = Math.floor((cr.left - box.left + (x + 0.5) / k) * s), sy = Math.floor((cr.top - box.top + (y + 0.5) / k) * s);
+        if (sx < 0 || sy < 0 || sx >= a.width || sy >= a.height) continue;
+        const i = (sy * a.width + sx) * 4, la = lum(a.data, i), lb = lum(b.data, i);
+        seen++;
+        if ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) >= bar) visible++;
+      }
+    });
+    return seen ? visible / seen : 0;
+  }, { shots: [lit, bare], bar: VISIBLE_CONTRAST });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme === 'light' ? 'Daylight' : 'Night'}: a checked tick, a Slider fill and a Tabs thread differ from what is behind them by ${VISIBLE_CONTRAST}:1 over ${VISIBLE_SHARE * 100}% of their area in every look`, async ({ page }) => {
+    const ids = ['default', ...LOOKS];
+    test.skip(!(await loadIndicators(page, theme, ids)), 'needs WebGL2');
+    for (const id of ids) for (const kind of INDICATORS) {
+      const share = await visibleShare(page, kind + '-' + id);
+      test.info().annotations.push({ type: 'visible', description: `${kind}-${id}: ${(share * 100).toFixed(0)}% at ${VISIBLE_CONTRAST}:1 or more` });
+      expect(share, kind + '-' + id).toBeGreaterThanOrEqual(VISIBLE_SHARE);
+    }
+  });
+}
+
+async function holdFrames(page: Page) {
+  await page.addInitScript(() => {
+    const run = window.requestAnimationFrame.bind(window), held: FrameRequestCallback[] = [];
+    let holding = true;
+    (window as any).__releaseFrames = () => { holding = false; held.splice(0).forEach((cb) => run(cb)); };
+    window.requestAnimationFrame = (cb) => { if (!holding) return run(cb); held.push(cb); return 0; };
+  });
+}
+
+interface StandIn { painted: boolean; side: string | null; on: string; fill: string; background: string; ink: string }
+
+function standIn(page: Page, testId: string): Promise<StandIn> {
+  return page.getByTestId(testId).evaluate((el) => {
+    const label = el.querySelector('.ga-btn__label') || el;
+    return {
+      painted: el.hasAttribute('data-ga-painted'), side: el.getAttribute('data-ga-ink'),
+      on: (el as HTMLElement).style.getPropertyValue('--ga-on-metal'), fill: (el as HTMLElement).style.getPropertyValue('--ga-metal-fill'),
+      background: getComputedStyle(el).backgroundColor, ink: getComputedStyle(label).color
+    };
+  });
+}
+
+const rgbOf = (css: string) => (css.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+
+test('while a surface waits for its first metal frame it shows that frame\'s top and ink, so the frame changes neither', async ({ page }) => {
+  await holdFrames(page);
+  const ids = ['look-holo', 'look-forge'];
+  await page.goto(HARNESS + '?fixture=metals&theme=light&metals=' + ids.join(','));
+  await page.waitForFunction(() => (window as any).__ready === true);
+  test.skip(!(await page.evaluate(() => (window as any).Gallium.supported())), 'needs WebGL2');
+  const before: Record<string, StandIn> = {};
+  for (const id of ids) {
+    before[id] = await standIn(page, 'btn-' + id);
+    expect(before[id].painted, id).toBe(false);
+    expect(before[id].side, id + ' ink side before the first frame').toBe('light');
+    expect(before[id].fill, id + ' stand-in fill').not.toBe('');
+  }
+  await page.evaluate(() => (window as any).__releaseFrames());
+  for (const id of ids) await expect(page.getByTestId('btn-' + id)).toHaveAttribute('data-ga-painted', '', { timeout: 15_000 });
+  for (const id of ids) {
+    const after = await standIn(page, 'btn-' + id), want = rgbOf(before[id].background), got = await centre(page, '[data-testid="btn-' + id + '"]');
+    const diff = Math.max(...got.map((g, i) => Math.abs(g - want[i])));
+    test.info().annotations.push({ type: 'stand-in', description: `${id}: stand-in ${before[id].background}, first frame ${got.map((g) => g.toFixed(0)).join(',')} (max ${diff.toFixed(1)}), ink ${before[id].ink} then ${after.ink}` });
+    expect(after.ink, id + ' ink').toBe(before[id].ink);
+    expect(after.side, id + ' ink side').toBe(before[id].side);
+    expect(diff, id + ' stand-in against the painted top').toBeLessThanOrEqual(FLAT_TOP_TOLERANCE);
+  }
+});
+
+test('flat mode and a browser without WebGL2 keep the alloy\'s -flat colour as the fill', async ({ page }) => {
+  await page.goto(HARNESS + '?fixture=metals&theme=light&mode=flat&metals=look-holo');
+  await page.waitForFunction(() => (window as any).__ready === true);
+  const flat = await standIn(page, 'btn-look-holo');
+  const bismuthFlat = await page.getByTestId('scope-look-holo').evaluate((el) => getComputedStyle(el).getPropertyValue('--bismuth-flat').trim());
+  expect(flat.fill).toBe(bismuthFlat);
+
+  const plain = await page.context().newPage();
+  await plain.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl2' ? null : (get as (...a: unknown[]) => RenderingContext | null).call(this, kind, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await plain.goto(HARNESS + '?fixture=metals&theme=light&metals=look-holo');
+  await plain.waitForFunction(() => (window as any).__ready === true);
+  expect(await plain.evaluate(() => (window as any).Gallium.supported())).toBe(false);
+  await expect(plain.getByTestId('btn-look-holo')).toHaveClass(/ga-flat/);
+  expect((await standIn(plain, 'btn-look-holo')).fill).toBe(bismuthFlat);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`the default alloys write nothing on their hosts before or after the first frame (${theme === 'light' ? 'Daylight' : 'Night'})`, async ({ page }) => {
+    await holdFrames(page);
+    const ids = ['default', 'alloy-gilt'];
+    await page.goto(HARNESS + '?fixture=metals&theme=' + theme + '&metals=' + ids.join(','));
+    await page.waitForFunction(() => (window as any).__ready === true);
+    test.skip(!(await page.evaluate(() => (window as any).Gallium.supported())), 'needs WebGL2');
+    const marks = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="btn-"], [data-testid^="pool-"]')]
+      .filter((el) => el.hasAttribute('data-ga-ink') || /--ga-(on-metal|metal-fill)/.test(el.getAttribute('style') || '')).map((el) => el.getAttribute('data-testid')));
+    expect(await marks(), 'before the first frame').toEqual([]);
+    await page.evaluate(() => (window as any).__releaseFrames());
+    for (const id of ids) await expect(page.getByTestId('btn-' + id)).toHaveAttribute('data-ga-painted', '', { timeout: 15_000 });
+    expect(await marks(), 'after the first frame').toEqual([]);
+  });
+}
+
+test('a metal host nested in a marked host has its own ink before its first frame', async ({ page }) => {
+  await holdFrames(page);
+  await page.goto(HARNESS + '?fixture=ink-nested');
+  await page.waitForFunction(() => (window as any).__inkReady === true);
+  test.skip(!(await page.evaluate(() => (window as any).Gallium.supported())), 'needs WebGL2');
+  const btn = page.getByTestId('nested-gallium-btn');
+  await expect(btn).toBeAttached();
+  await expect(page.locator('.ga-dialog__surface--liquid')).toHaveAttribute('data-ga-ink', 'light');
+  expect(await btn.getAttribute('data-ga-painted')).toBeNull();
+  const ink = await page.getByTestId('scope-nested').evaluate((el) => getComputedStyle(el).getPropertyValue('--ink').trim());
+  const label = await btn.locator('.ga-btn__label').evaluate((el) => getComputedStyle(el).color);
+  const want = await page.evaluate((c) => { const d = document.createElement('div'); d.style.color = c; document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; }, ink);
+  expect(label).toBe(want);
+});

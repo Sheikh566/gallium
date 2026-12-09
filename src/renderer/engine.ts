@@ -3,11 +3,13 @@ import { RoomSpring, ROOM, readSprings, readViscosity } from './spring';
 import { VS, FS } from './shaders';
 import { lin, floorColor } from './color';
 import { readThemeFor, scopeRoot, watch, invalidateThemes, onThemeChange, materialOf, type Theme } from './theme';
-import { applyLabel, forgetLabel, metalLabel } from './ink';
+import { applyLabel, forgetLabel, indicatorLamp, metalLabel, NO_LAMP } from './ink';
 import type { Item, Model } from './types';
 
 export { readThemeFor };
 export type { Theme };
+
+export const PAINTED = 'data-ga-painted';
 
 export const E = {
   ok: null as boolean | null,
@@ -48,7 +50,7 @@ function build(gl: WebGL2RenderingContext): boolean {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil', 'uOrg', 'uLook', 'uAcc', 'uAcc2']
+  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil', 'uOrg', 'uLook', 'uAcc', 'uAcc2', 'uLamp']
     .forEach((n) => { E.U[n] = gl.getUniformLocation(pr, n); });
   gl.enable(gl.SCISSOR_TEST);
   return true;
@@ -68,7 +70,7 @@ export function init(): boolean {
     if (!gl || !build(gl)) return false;
     cv.addEventListener('webglcontextlost', (e) => {
       e.preventDefault(); E.ok = false; E.lost = true;
-      E.items.forEach((it) => { it.host.removeAttribute('data-ga-painted'); });
+      E.items.forEach((it) => { it.host.removeAttribute(PAINTED); });
       status();
     });
     cv.addEventListener('webglcontextrestored', () => {
@@ -198,6 +200,15 @@ interface Slot { it: Item; x: number; y: number; w: number; h: number; W: number
 const ATLAS_WIDTH = 2048, ATLAS_PIXELS = 8000000, SURFACE_PIXELS = 1800000;
 const queue: Item[] = [];
 
+function paintedGround(it: Item): number[] {
+  const host = it.host, m = it.model, el = (m.floorEl ? m.floorEl() : host.parentElement || host) || null;
+  if (host.hasAttribute(PAINTED)) return floorColor(el);
+  host.setAttribute(PAINTED, '');
+  const c = floorColor(el);
+  host.removeAttribute(PAINTED);
+  return c;
+}
+
 function measure(it: Item): Slot | null {
   const m = it.model, host = it.host;
   let w = it.w || 0, hh = it.h || 0;
@@ -206,7 +217,7 @@ function measure(it: Item): Slot | null {
     if (!w || !hh) return null;
     it.w = w; it.h = hh;
   }
-  if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
+  if (!it.floor || m.liveFloor) it.floor = lin(paintedGround(it));
   themeOf(it);
   const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -281,7 +292,7 @@ function render(now: number): void {
   }
   for (let i = 0; i < slots.length; i++) {
     const host = slots[i].it.host;
-    if (slots[i].drawn && !host.hasAttribute('data-ga-painted')) host.setAttribute('data-ga-painted', '');
+    if (slots[i].drawn && !host.hasAttribute(PAINTED)) host.setAttribute(PAINTED, '');
   }
 }
 
@@ -323,10 +334,13 @@ function paint(s: Slot, now: number): void {
   gl.uniform3fv(U.uFloor, fl);
   const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null), lift = ceil ? (T.dark ? ceil[1] : ceil[0]) : 1;
   const mat = materialOf(T, sc.alloy || m.alloy || T.alloy);
-  if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift) {
-    it.look = { theme: T, material: mat, ceil: lift };
-    applyLabel(it.host, metalLabel(T, mat, lift, !ceil));
+  const ground = sc.small || sc.indicator ? it.floor! : null;
+  if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift || !sameGround(it.look.ground, ground)) {
+    const lamp = ground ? indicatorLamp(T, mat, lift, ground) : NO_LAMP;
+    it.look = { theme: T, material: mat, ceil: lift, ground, lamp };
+    applyLabel(it.host, metalLabel(T, mat, lift, !ceil, lamp), it);
   }
+  gl.uniform3fv(U.uLamp, it.look.lamp);
   gl.uniform3fv(U.uF0, mat.f0);
   gl.uniform4f(U.uLook, mat.finish, mat.film, T.studio, T.meniscus);
   gl.uniform3fv(U.uAcc, T.accent); gl.uniform3fv(U.uAcc2, T.accent2);
@@ -335,6 +349,11 @@ function paint(s: Slot, now: number): void {
   gl.uniform1f(U.uAlpha, sc.alpha == null ? 1 : sc.alpha);
   gl.uniform1f(U.uCeil, lift);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function sameGround(a: number[] | null, b: number[] | null): boolean {
+  if (!a || !b) return a === b;
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-3;
 }
 
 export function add(it: Item): void {
@@ -347,8 +366,8 @@ export function remove(it: Item): void {
   const i = E.items.indexOf(it); if (i >= 0) E.items.splice(i, 1);
   E.io!.unobserve(it.host); E.ro!.unobserve(it.host); delete it.host.__gaItem;
   if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
-  it.host.removeAttribute('data-ga-painted');
-  forgetLabel(it.host);
+  it.host.removeAttribute(PAINTED);
+  forgetLabel(it.host, it);
 }
 
 /** True when the WebGL2 renderer is running; false means the flat fallback. */

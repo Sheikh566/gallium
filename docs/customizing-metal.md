@@ -4,6 +4,8 @@ CSS tokens set the alloy, finish, film, studio, rim depth and motion of every me
 
 An app that sets none of them renders the same pixels as Gallium did before 0.8.0. A browser test compares the old and new shaders to keep it that way.
 
+To try each setting on live components, open [Make it yours](https://galliumui.dev/#make) on the demo page. It measures the label contrast and writes the CSS for you.
+
 ## Pick a look
 
 A look is a named set of metal tokens. Import `looks.css` after the token file, then put `data-look` on `<html>`:
@@ -20,7 +22,7 @@ import '@sheikh566/gallium/gallium.css';
 
 | Look | Alloy | Studio | What it looks like |
 | --- | --- | --- | --- |
-| `noir` | `obsidian` | `noir` | Rim-lit black chrome with slightly thinner rims. |
+| `noir` | `obsidian` | `noir` | Rim-lit black chrome with slightly thinner rims. On a dark ground its small indicators are lit cold blue. |
 | `holo` | `bismuth` | `neon` | Holographic chrome that shifts through purple, blue and pink. Slightly deeper rims and quicker motion. |
 | `pearl` | `pearl` | `aurora` | Soft pastel pearl with a satin finish. Deep rims and slow, heavy motion. |
 | `forge` | `copper` | `horizon` | Warm copper under a low sun. Deeper rims and slow, heavy motion. |
@@ -76,7 +78,7 @@ Every metal surface without an alloy of its own is now brandium. A component can
 | `--<name>-f0` | Yes | The colour the metal reflects when seen straight on. Fresnel lightens it toward white at grazing angles. |
 | `--<name>-finish` | No, default `0` | From `0` (mirror) to `1` (satin). See [Finish](#finish). |
 | `--<name>-film` | No, default `0` | From `0` (none) to `1` (strong iridescent film). See [Film](#film). |
-| `--<name>-flat` | No | The fill in flat mode and before the first frame. See [Flat mode and first paint](#flat-mode-and-first-paint). |
+| `--<name>-flat` | No | The fill in flat mode and, where the label stays readable on it, before the first frame. See [Flat mode and first paint](#flat-mode-and-first-paint). |
 | `--on-<name>` | No | A fixed label colour on this alloy. See [Labels and contrast](#labels-and-contrast). |
 
 - Any name works once its `--<name>-f0` is defined.
@@ -109,7 +111,7 @@ Seven alloys are built in. Their values are in `tokens.json`.
 | `gilt` | Gold mirror. Keep it for one celebratory action. |
 | `copper` | A near mirror. Light apricot by day in the loft, deep and warm under a dark studio such as horizon. |
 | `rose` | Rose gold, lightly brushed, with a faint warm film. |
-| `obsidian` | Black chrome mirror with a trace of film on the rims. Its flat tops are dark in both themes. |
+| `obsidian` | Black chrome mirror with a trace of film on the rims. Its flat tops are dark in both themes. On a dark ground its small indicators are lit so they stay visible. |
 | `bismuth` | A near mirror with the strongest film: rims cycle through violet, blue and gold, and the flat top changes hue, as the room turns. |
 | `pearl` | Pale satin with a faint pastel film. |
 
@@ -149,6 +151,7 @@ Values outside `0` to `1` are clamped. A missing finish or film counts as `0`.
 
 - Every studio except the loft lights a flat top with a gradient that slides as the pointer turns the room. The studio sets how bright a face is, and the accents set its hue.
 - Noir, horizon and neon are dark rooms in both themes. Labels on every alloy there switch to `ink-on-dark`, by day too.
+- A dark bead on a dark ground would vanish. Small and thin indicators, such as a Checkbox tick, a Slider fill and a Tabs thread, therefore get a soft overhead light in the studio's hue when the ground behind them is dark. The light stays off on a light ground. In the loft only obsidian gets it, so gallium and gilt there are unchanged.
 - `--env-accent` and `--env-accent-2` colour the lights of every studio except the loft, which ignores them. The usage notes in `tokens.json` say where each studio uses them.
 - The accents have one value for both themes, so set them once:
 
@@ -261,12 +264,13 @@ What the 7:1 promise covers:
 
 ## Flat mode and first paint
 
-In flat mode, without WebGL2, and before the renderer draws a surface, the surface shows a flat fill.
+In flat mode and without WebGL2, a surface shows a flat fill. A surface that is waiting for its first frame shows the same fill as a stand-in.
 
 - An alloy with `--<name>-flat` fills with that colour. Copper, rose, obsidian, bismuth and pearl have one for each theme.
 - Gallium and gilt keep the grey `env-zenith` fill they always had. So does any alloy without a `-flat` token.
 - In flat mode the label ink follows the same rule, measured against the flat fill.
-- Once the renderer has lit a surface, it checks the fill against the ink it chose for the metal. When that ink would not hold 7:1 on the fill, as in a dark studio by day, the fill becomes the metal's own flat top at rest. The label then stays readable whenever the flat fill shows.
+- A surface waiting for its first frame already takes the ink its metal will have. When that ink would not hold 7:1 on the flat fill, as in a dark studio by day, the stand-in is the metal's own flat top at rest. The first frame then matches what was shown before it.
+- Server-rendered HTML carries no marks. It shows the grey `env-zenith` fill and the theme's ink until the component mounts.
 
 Give your own alloy a flat colour for each theme, in the same selectors as `tokens.css`:
 

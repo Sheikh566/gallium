@@ -18,6 +18,8 @@ export interface Scene {
   tint?: number;
   studio?: boolean;
   ceiling?: [number, number];
+  /** Marks a thin indicator (a fill, thread, bead or marker) that is not small: on a dark ground it gets the lamp small scenes get. */
+  indicator?: boolean;
 }
 
 export interface Model {
@@ -49,5 +51,5 @@ export interface Item {
   roomTracking?: boolean;
   themeEl?: Element | null;
   rot?: [number, number] | null;
-  look?: { theme: Theme; material: Material; ceil: number };
+  look?: { theme: Theme; material: Material; ceil: number; ground: number[] | null; lamp: [number, number, number] };
 }

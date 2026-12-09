@@ -32,7 +32,7 @@ export const Toggle = R.forwardRef<HTMLButtonElement, ToggleProps>(function Togg
         const thin = 1 / (1 + len / 24 * 0.55);
         return {
           prims: [[1, B + l, y, B + r, y, 12, 1.0 * thin, 12, 0, 0, 0, 0]],
-          k: 6, ripples: M.rip, wobble: 0.25, seed: M.seed, center: [B + (l + r) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M.off ? 0.45 : 1
+          k: 6, ripples: M.rip, wobble: 0.25, seed: M.seed, center: [B + (l + r) / 2, y], shadow: 0.9, indicator: true, alpha: pr.current.disabled || M.off ? 0.45 : 1
         };
       }
     };

@@ -1,4 +1,4 @@
-import { EYE, SATIN_SPREAD, SATIN_WIDTH } from './metal';
+import { EYE, LAMP_REACH, SATIN_SPREAD, SATIN_WIDTH } from './metal';
 
 export const VS = '#version 300 es\nin vec2 aP;void main(){gl_Position=vec4(aP,0.0,1.0);}';
 const loft = (name: string, e: string, mullion: string): string[] => [
@@ -31,7 +31,7 @@ export const FS = [
   'uniform float uK; uniform vec4 uR[6]; uniform vec2 uRot;',
   'uniform vec3 uZen, uWall, uKey, uWin, uShade, uFloor, uF0;',
   'uniform vec4 uMisc; uniform vec2 uCtr; uniform float uAlpha; uniform float uCeil; uniform vec2 uOrg;',
-  'uniform vec4 uLook; uniform vec3 uAcc, uAcc2;',
+  'uniform vec4 uLook; uniform vec3 uAcc, uAcc2, uLamp;',
   'const float PI=3.14159265;',
   'float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}',
   'float gB;',
@@ -121,8 +121,9 @@ export const FS = [
   ' float t=r.x+0.45*r.y;vec3 h=mix(mix(uAcc2,uAcc,ss(-0.45,0.0,t)),uAcc.zyx,ss(0.0,0.45,t));',
   ' c=mix(c,(uShade+withY(h,0.045))*uCeil,ss(0.6,0.9,el));',
   ' return c;}',
-  'vec3 room(vec3 r){gB=uLook.x*' + SATIN_WIDTH.toFixed(3) + '*ss(0.85,0.45,r.z);',
+  'vec3 studio(vec3 r){gB=uLook.x*' + SATIN_WIDTH.toFixed(3) + '*ss(0.85,0.45,r.z);',
   ' if(uLook.z<0.5)return uLook.x>0.0?loftSoft(r):loft(r);if(uLook.z<1.5)return noir(r);if(uLook.z<2.5)return horizon(r);if(uLook.z<3.5)return aurora(r);return neon(r);}',
+  'vec3 room(vec3 r){return studio(r)+uLamp*ss(' + LAMP_REACH[0].toFixed(2) + ',' + LAMP_REACH[1].toFixed(2) + ',r.z);}',
   'vec3 satin(vec3 r){vec3 a=normalize(cross(r,abs(r.z)<0.99?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0)));vec3 b=cross(r,a);',
   ' float q=uLook.x*' + SATIN_SPREAD.toFixed(3) + '*(0.3+1.7*ss(0.85,0.4,r.z));vec3 c=room(r)*2.0;',
   ' for(int i=0;i<8;i++){float t=float(i)*0.785398;c+=room(normalize(r+q*(cos(t)*a+sin(t)*b)));}',

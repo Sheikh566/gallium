@@ -180,16 +180,40 @@
 
   var METALS = ['gallium', 'gilt', 'copper', 'rose', 'obsidian', 'bismuth', 'pearl'].map(function (a) { return { id: 'alloy-' + a, style: { '--alloy': a } }; })
     .concat(['noir', 'horizon', 'aurora', 'neon'].map(function (s) { return { id: 'studio-' + s, style: { '--studio': s } }; }))
-    .concat(['noir', 'holo', 'pearl', 'forge', 'mercury'].map(function (l) { return { id: 'look-' + l, look: l }; }));
+    .concat(['noir', 'holo', 'pearl', 'forge', 'mercury'].map(function (l) { return { id: 'look-' + l, look: l }; }))
+    .concat([{ id: 'default', style: {} }]);
+
+  var STAGES = [{ value: 'a', label: 'Melt', content: 'Melt stage' }, { value: 'b', label: 'Pour', content: 'Pour stage' }, { value: 'c', label: 'Cool', content: 'Cool stage' }];
+  var PAIRS = ['gallium', 'gilt', 'copper', 'rose', 'obsidian', 'bismuth', 'pearl'].reduce(function (all, a) {
+    return all.concat(['loft', 'noir', 'horizon', 'aurora', 'neon'].map(function (s) { return { id: a + '-' + s, style: { '--alloy': a, '--studio': s } }; }));
+  }, []);
+
+  function kit(m) {
+    if (params.get('kit') !== 'indicators') {
+      return [
+        h(G.Button, { key: 'b', 'data-testid': 'btn-' + m.id }, 'Start pour'),
+        h(G.Pool, { key: 'p', 'data-testid': 'pool-' + m.id, droplets: 0, style: { width: 150, height: 90 } }),
+        h(G.Toggle, { key: 't', 'data-testid': 'toggle-' + m.id, defaultChecked: true, 'aria-label': m.id })
+      ];
+    }
+    return [
+      h(G.Checkbox, { key: 'c', 'data-testid': 'check-' + m.id, defaultChecked: true }, 'Sealed'),
+      h(G.Slider, { key: 's', 'data-testid': 'slider-' + m.id, label: 'Temperature', defaultValue: 34, min: 20, max: 40, style: { width: 200 } }),
+      h(G.Tabs, { key: 'g', 'data-testid': 'tabs-' + m.id, 'aria-label': 'Stages', tabs: STAGES, defaultValue: 'b', style: { width: 300 } })
+    ];
+  }
 
   function Metals() {
     var only = params.get('metals'), theme = params.get('theme') || 'light';
-    return h('div', { className: 'row' }, METALS.filter(function (m) { return !only || only.split(',').indexOf(m.id) >= 0; }).map(function (m) {
+    if (params.get('mode') === 'flat') return h(G.GalliumProvider, { mode: 'flat' }, h(MetalsRow, { only: only, theme: theme }));
+    return h(MetalsRow, { only: only, theme: theme });
+  }
+
+  function MetalsRow(props) {
+    var only = props.only, theme = props.theme;
+    return h('div', { className: 'row' }, METALS.concat(PAIRS).filter(function (m) { return only ? only.split(',').indexOf(m.id) >= 0 : m.id.indexOf('-') < 0 || /^(alloy|studio|look)-/.test(m.id); }).map(function (m) {
       return h('section', { key: m.id, className: 'swatch', 'data-theme': theme, 'data-look': m.look, style: m.style, 'data-testid': 'scope-' + m.id },
-        h('div', { className: 'row' },
-          h(G.Button, { 'data-testid': 'btn-' + m.id }, 'Start pour'),
-          h(G.Pool, { 'data-testid': 'pool-' + m.id, droplets: 0, style: { width: 150, height: 90 } }),
-          h(G.Toggle, { 'data-testid': 'toggle-' + m.id, defaultChecked: true, 'aria-label': m.id })));
+        h('div', { className: 'row' }, kit(m)));
     }));
   }
 

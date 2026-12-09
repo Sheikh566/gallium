@@ -211,7 +211,7 @@ toast.promise(save(batch), { loading: 'Saving batch', success: 'Batch saved', er
 
 **One density prop.** `<GalliumProvider density="compact">` drives both the JavaScript context and the CSS: it wraps its children in a `display: contents` element with `data-density="compact"`, so controls inside become 36px, table rows 36px and card padding 16px, without a second attribute and without touching your layout. Outside a provider, `data-density="compact"` on any element does the same for the CSS.
 
-**No blank first paint.** Server-rendered metal shows its flat fill (a solid `--env-zenith` surface with an edge ring and a readable label, or the alloy's `-flat` colour once it mounts) until the renderer draws it. The renderer then sets `data-ga-painted` on the surface. Hydration never shows an empty control.
+**No blank first paint.** Server-rendered metal shows its flat fill (a solid `--env-zenith` surface with an edge ring and a readable label, then, once it mounts, the alloy's `-flat` colour or the metal's own flat top where the label needs it) until the renderer draws it. The renderer then sets `data-ga-painted` on the surface. Hydration never shows an empty control.
 
 **Toasts over modals stay interactive.** While a modal Dialog, Drawer or CommandPalette is open, the Toaster renders inside that `<dialog>`, so a toast's Undo and Dismiss buttons can be pressed without closing the modal.
 

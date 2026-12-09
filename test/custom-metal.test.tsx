@@ -193,6 +193,39 @@ describe('label DOM contract', () => {
     expect(inkState(inner)).toEqual(untouched);
     forgetLabel(inner); forgetLabel(outer); outer.remove();
   });
+
+  it('clears what it wrote when a host stops being metal, and leaves every other inline value', () => {
+    const host = scope({});
+    host.style.setProperty('--own', '1px'); host.style.color = 'red';
+    applyLabel(host, { ink: { side: 'dark', color: rgba('#202a10'), override: rgba('#202a10'), best: 9 }, fill: rgba('#34373e') });
+    forgetLabel(host);
+    expect(inkState(host)).toEqual(untouched);
+    expect(host.style.getPropertyValue('--own')).toBe('1px');
+    expect(host.style.color).toBe('red');
+    host.remove();
+  });
+
+  it('keeps a value someone else set after it, and lets only the latest writer clear the host', () => {
+    const host = scope({}), stale = {}, engine = {};
+    applyLabel(host, light, stale);
+    applyLabel(host, light, engine);
+    forgetLabel(host, stale);
+    expect(inkState(host)).toEqual({ ink: 'light', on: '', fill: '#34373e' });
+    host.style.setProperty(METAL_FILL, '#123456');
+    forgetLabel(host, engine);
+    expect(inkState(host)).toEqual({ ink: null, on: '', fill: '#123456' });
+    host.remove();
+  });
+
+  it('unpins a nested surface when the outer one stops being metal', () => {
+    const outer = scope({}), inner = document.createElement('button');
+    outer.appendChild(inner);
+    applyLabel(inner, natural);
+    applyLabel(outer, light);
+    forgetLabel(outer);
+    expect(inkState(inner)).toEqual(untouched);
+    forgetLabel(inner); outer.remove();
+  });
 });
 
 describe('surfaces', () => {

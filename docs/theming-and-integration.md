@@ -234,7 +234,7 @@ The words Gallium writes itself come from `GalliumStrings`: loading and close la
 
 ## First paint
 
-Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. An alloy with a `--<name>-flat` token fills with that colour instead, once the component mounts in the browser. Once the renderer has lit a surface whose ink would not hold 7:1 on that fill, such as a label in a dark studio by day, the fill becomes the metal's own flat top at rest. There is no blank or transparent control during loading or hydration.
+Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. Once the component mounts in the browser, the surface takes the ink its metal will have, and an alloy with a `--<name>-flat` token fills with that colour. Where that ink would not hold 7:1 on the fill, such as a label in a dark studio by day, the fill is the metal's own flat top at rest, so the first frame matches what was shown before it. There is no blank or transparent control during loading or hydration.
 
 The renderer sets `data-ga-painted` on a surface after its first frame, and removes it if the WebGL context is lost. Style the waiting state with `:not([data-ga-painted])` if you need to:
 

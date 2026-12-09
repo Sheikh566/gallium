@@ -8,6 +8,7 @@ export interface Lighting {
   studio: number;
   ceil: number;
   finish: number;
+  lamp?: Vec3;
 }
 
 export const SATIN_WIDTH = 0.35;
@@ -112,9 +113,26 @@ function neon(L: Lighting, r: Vec3, e: Edge): Vec3 {
 
 const ROOMS = [loft, noir, horizon, aurora, neon];
 
-/** Mirrors the shader's room(): the colour the studio reflects along direction r. */
+const LAMP_HUES: Array<(L: Lighting) => Vec3> = [
+  (L) => L.zen,
+  (L) => mix(L.key, L.accent2, 0.65),
+  (L) => mix(L.accent, L.key, 0.3),
+  (L) => mix(L.accent, L.accent2, 0.5),
+  (L) => mix(L.accent2, L.accent, 0.5)
+];
+
+/** The colour of a studio's lamp at luminance 1: the hue its own flat tops take. */
+export function lampHue(L: Lighting): Vec3 {
+  return withY((LAMP_HUES[L.studio] || LAMP_HUES[0])(L), 1);
+}
+
+/** The elevations over which an indicator's lamp fades in: none of it along the horizon, all of it on the flat top and upper shoulders. */
+export const LAMP_REACH: [number, number] = [0.0, 0.6];
+
+/** Mirrors the shader's room(): the colour the studio reflects along direction r, plus any lamp overhead. */
 export function room(L: Lighting, r: Vec3): Vec3 {
-  return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
+  const c = (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
+  return L.lamp ? add(c, scale(L.lamp, ss(LAMP_REACH[0], LAMP_REACH[1], r[2]))) : c;
 }
 
 const norm = (v: Vec3): Vec3 => scale(v, 1 / Math.hypot(v[0], v[1], v[2]));

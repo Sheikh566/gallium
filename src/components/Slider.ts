@@ -74,7 +74,7 @@ function SliderImpl(p: SliderProps, ref: React.ForwardedRef<HTMLInputElement>): 
           if (c - a > 1) prims.push([1, B + a, y, B + c, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
         }
         const lo = ends[0][0], hi = ends[M.n - 1][1];
-        return { prims, k: 7, ripples: M.rip, wobble: 0.15, seed: M.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M.off ? 0.45 : 1 };
+        return { prims, k: 7, ripples: M.rip, wobble: 0.15, seed: M.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, indicator: true, alpha: pr.current.disabled || M.off ? 0.45 : 1 };
       }
     };
     return M;

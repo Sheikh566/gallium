@@ -337,8 +337,20 @@ var Gallium = (() => {
     return mix(c, scale(add(L.shade, withY(h2, 0.045)), L.ceil), ss(0.6, 0.9, el));
   }
   var ROOMS = [loft, noir, horizon, aurora, neon];
+  var LAMP_HUES = [
+    (L) => L.zen,
+    (L) => mix(L.key, L.accent2, 0.65),
+    (L) => mix(L.accent, L.key, 0.3),
+    (L) => mix(L.accent, L.accent2, 0.5),
+    (L) => mix(L.accent2, L.accent, 0.5)
+  ];
+  function lampHue(L) {
+    return withY((LAMP_HUES[L.studio] || LAMP_HUES[0])(L), 1);
+  }
+  var LAMP_REACH = [0, 0.6];
   function room(L, r) {
-    return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
+    const c = (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
+    return L.lamp ? add(c, scale(L.lamp, ss(LAMP_REACH[0], LAMP_REACH[1], r[2]))) : c;
   }
   var norm = (v) => scale(v, 1 / Math.hypot(v[0], v[1], v[2]));
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -401,7 +413,7 @@ var Gallium = (() => {
     "uniform float uK; uniform vec4 uR[6]; uniform vec2 uRot;",
     "uniform vec3 uZen, uWall, uKey, uWin, uShade, uFloor, uF0;",
     "uniform vec4 uMisc; uniform vec2 uCtr; uniform float uAlpha; uniform float uCeil; uniform vec2 uOrg;",
-    "uniform vec4 uLook; uniform vec3 uAcc, uAcc2;",
+    "uniform vec4 uLook; uniform vec3 uAcc, uAcc2, uLamp;",
     "const float PI=3.14159265;",
     "float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}",
     "float gB;",
@@ -491,8 +503,9 @@ var Gallium = (() => {
     " float t=r.x+0.45*r.y;vec3 h=mix(mix(uAcc2,uAcc,ss(-0.45,0.0,t)),uAcc.zyx,ss(0.0,0.45,t));",
     " c=mix(c,(uShade+withY(h,0.045))*uCeil,ss(0.6,0.9,el));",
     " return c;}",
-    "vec3 room(vec3 r){gB=uLook.x*" + SATIN_WIDTH.toFixed(3) + "*ss(0.85,0.45,r.z);",
+    "vec3 studio(vec3 r){gB=uLook.x*" + SATIN_WIDTH.toFixed(3) + "*ss(0.85,0.45,r.z);",
     " if(uLook.z<0.5)return uLook.x>0.0?loftSoft(r):loft(r);if(uLook.z<1.5)return noir(r);if(uLook.z<2.5)return horizon(r);if(uLook.z<3.5)return aurora(r);return neon(r);}",
+    "vec3 room(vec3 r){return studio(r)+uLamp*ss(" + LAMP_REACH[0].toFixed(2) + "," + LAMP_REACH[1].toFixed(2) + ",r.z);}",
     "vec3 satin(vec3 r){vec3 a=normalize(cross(r,abs(r.z)<0.99?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0)));vec3 b=cross(r,a);",
     " float q=uLook.x*" + SATIN_SPREAD.toFixed(3) + "*(0.3+1.7*ss(0.85,0.4,r.z));vec3 c=room(r)*2.0;",
     " for(int i=0;i<8;i++){float t=float(i)*0.785398;c+=room(normalize(r+q*(cos(t)*a+sin(t)*b)));}",
@@ -695,6 +708,11 @@ var Gallium = (() => {
   var METAL_FILL = "--ga-metal-fill";
   var LABEL_CONTRAST = 7;
   var MIN_CONTRAST = 4.5;
+  var INDICATOR_CONTRAST = 4.5;
+  var NO_LAMP = [0, 0, 0];
+  var DARK_GROUND = 0.06;
+  var LIT_ALLOY = 0.5;
+  var MAX_LAMP = 64;
   var REST_ROTATION = [0.42, -0.18];
   var SAMPLE_ROTATIONS = [[0, 0], REST_ROTATION, [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
   var SAMPLE_OFFSETS = [[0, 0], [-120, 0], [120, 0], [0, -50], [0, 50], [-120, -50], [120, -50], [-120, 50], [120, 50]];
@@ -713,12 +731,49 @@ var Gallium = (() => {
     const b = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0");
     return "#" + b(c[0]) + b(c[1]) + b(c[2]) + (c[3] != null && c[3] < 1 ? b(c[3]) : "");
   }
-  function lighting(T, ceil, finish) {
-    return { zen: T.zen, wall: T.wall, key: T.key, win: T.win, shade: T.shade, floor: T.shade, accent: T.accent, accent2: T.accent2, studio: T.studio, ceil, finish };
+  function lighting(T, ceil, finish, lamp = NO_LAMP) {
+    return { zen: T.zen, wall: T.wall, key: T.key, win: T.win, shade: T.shade, floor: T.shade, accent: T.accent, accent2: T.accent2, studio: T.studio, ceil, finish, lamp };
   }
-  function metalTops(T, m, ceil) {
-    const L = lighting(T, ceil, m.finish);
+  function metalTops(T, m, ceil, lamp = NO_LAMP) {
+    const L = lighting(T, ceil, m.finish, lamp);
     return SAMPLE_ROTATIONS.flatMap((rot) => SAMPLE_OFFSETS.map((at2) => [...flatTop(L, m.f0, m.film, rot, at2), 1]));
+  }
+  var memo = /* @__PURE__ */ new WeakMap();
+  function remember(scope, key, make) {
+    let m = memo.get(scope);
+    if (!m) memo.set(scope, m = /* @__PURE__ */ new Map());
+    if (!m.has(key)) m.set(key, make());
+    return m.get(key);
+  }
+  var linearLuma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  var smooth = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  function indicatorLamp(T, m, ceil, ground2) {
+    return remember(T, "lamp|" + m.f0.join() + "|" + m.finish + "|" + m.film + "|" + ceil + "|" + ground2.map((v) => v.toFixed(4)).join(), () => lampFor(T, m, ceil, ground2));
+  }
+  function lampFor(T, m, ceil, ground2) {
+    const g = linearLuma(ground2), fade = smooth(DARK_GROUND, DARK_GROUND * 0.6, g);
+    if (fade <= 0 || T.studio === 0 && linearLuma(m.f0) >= LIT_ALLOY) return NO_LAMP;
+    const want = INDICATOR_CONTRAST * (g + 0.05) - 0.05, hue = lampHue(lighting(T, ceil, m.finish));
+    const at2 = (s) => [hue[0] * s, hue[1] * s, hue[2] * s];
+    const dimmest = (s) => {
+      const L = lighting(T, ceil, m.finish, at2(s));
+      return Math.min(...SAMPLE_ROTATIONS.map((rot) => luma2([...flatTop(L, m.f0, m.film, rot), 1])));
+    };
+    if (dimmest(0) >= want) return NO_LAMP;
+    let lo = 0, hi = 0.25;
+    while (hi < MAX_LAMP && dimmest(hi) < want) {
+      lo = hi;
+      hi *= 2;
+    }
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (dimmest(mid) < want) lo = mid;
+      else hi = mid;
+    }
+    return at2(hi * fade);
   }
   function chooseInk(T, m, tops) {
     const worst = (ink) => Math.min(...tops.map((t) => contrast(ink, t)));
@@ -730,6 +785,7 @@ var Gallium = (() => {
     if (best < MIN_CONTRAST) warnOnce("ink:" + m.name, 'Gallium: labels on alloy "' + m.name + '" reach only ' + best.toFixed(1) + ":1. Set --on-" + m.name + " or adjust its tokens.");
     return { side: sameColor(color, T.ink) ? null : light ? "light" : "dark", color, override: null, best };
   }
+  var labels = /* @__PURE__ */ new Map();
   function setAttr(el, name, v) {
     if (el.getAttribute(name) === v) return false;
     if (v == null) el.removeAttribute(name);
@@ -743,51 +799,77 @@ var Gallium = (() => {
     else el.style.setProperty(name, v);
     return true;
   }
-  var labels = /* @__PURE__ */ new Map();
-  function write(host, l) {
+  function write(host, e) {
     const parent = host.parentElement, nested = !!(parent && parent.closest(MARKED));
-    const ink = l.ink;
+    const ink = e.label.ink;
     const side = ink ? ink.side || (nested ? polarity(ink.color) : null) : null;
     const on = ink ? ink.override || (nested ? ink.color : null) : null;
+    e.written = { side, on: on ? hex(on) : null, fill: e.label.fill ? hex(e.label.fill) : nested ? "initial" : null };
     let changed = setAttr(host, INK_ATTR, side);
-    changed = setProp(host, ON_METAL, on ? hex(on) : null) || changed;
-    return setProp(host, METAL_FILL, l.fill ? hex(l.fill) : nested ? "initial" : null) || changed;
+    changed = setProp(host, ON_METAL, e.written.on) || changed;
+    return setProp(host, METAL_FILL, e.written.fill) || changed;
   }
-  function applyLabel(host, l) {
-    labels.set(host, l);
-    if (!write(host, l)) return;
+  function rewriteInside(host) {
     labels.forEach((inner, el) => {
       if (el !== host && host.contains(el)) write(el, inner);
     });
   }
-  function forgetLabel(host) {
-    labels.delete(host);
+  function applyLabel(host, l, owner = host) {
+    const e = { label: l, owner, written: { side: null, on: null, fill: null } };
+    labels.set(host, e);
+    if (write(host, e)) rewriteInside(host);
   }
-  function metalLabel(T, m, ceil, labelled) {
+  function forgetLabel(host, owner = host) {
+    const e = labels.get(host);
+    if (!e || e.owner !== owner) return;
+    labels.delete(host);
+    const w = e.written;
+    let changed = false;
+    if (w.side != null && host.getAttribute(INK_ATTR) === w.side) {
+      host.removeAttribute(INK_ATTR);
+      changed = true;
+    }
+    if (w.on != null && host.style.getPropertyValue(ON_METAL).trim() === w.on) {
+      host.style.removeProperty(ON_METAL);
+      changed = true;
+    }
+    if (w.fill != null && host.style.getPropertyValue(METAL_FILL).trim() === w.fill) {
+      host.style.removeProperty(METAL_FILL);
+      changed = true;
+    }
+    if (changed) rewriteInside(host);
+  }
+  function metalLabel(T, m, ceil, labelled, lamp = NO_LAMP) {
     if (!labelled) return { ink: null, fill: m.flat };
-    const ink = chooseInk(T, m, metalTops(T, m, ceil));
+    return remember(T, "label|" + m.name + "|" + ceil + "|" + lamp.join(), () => labelFor(T, m, ceil, lamp));
+  }
+  function labelFor(T, m, ceil, lamp) {
+    const ink = chooseInk(T, m, metalTops(T, m, ceil, lamp));
     if (contrast(ink.color, m.flat || T.zenith) >= LABEL_CONTRAST) return { ink, fill: m.flat };
-    return { ink, fill: [...flatTop(lighting(T, ceil, m.finish), m.f0, m.film, REST_ROTATION), 1] };
+    return { ink, fill: [...flatTop(lighting(T, ceil, m.finish, lamp), m.f0, m.film, REST_ROTATION), 1] };
   }
   function flatLabel(T, m) {
     return { ink: chooseInk(T, m, [m.flat || T.zenith]), fill: m.flat };
   }
-  function trackFlat(host, alloy) {
+  function trackStandIn(host, alloy, awaiting) {
+    const owner = {};
     const apply = () => {
+      if (awaiting && !awaiting()) return;
       const root = scopeRoot(host);
       watch(root);
-      const T = readThemeFor(root);
-      applyLabel(host, flatLabel(T, materialOf(T, alloy || T.alloy)));
+      const T = readThemeFor(root), m = materialOf(T, alloy || T.alloy);
+      applyLabel(host, awaiting ? metalLabel(T, m, 1, true) : flatLabel(T, m), owner);
     };
     apply();
     const off = onThemeChange(apply);
     return () => {
       off();
-      forgetLabel(host);
+      forgetLabel(host, owner);
     };
   }
 
   // src/renderer/engine.ts
+  var PAINTED = "data-ga-painted";
   var E = {
     ok: null,
     lost: false,
@@ -847,7 +929,7 @@ var Gallium = (() => {
     const loc = gl.getAttribLocation(pr, "aP");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil", "uOrg", "uLook", "uAcc", "uAcc2"].forEach((n) => {
+    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil", "uOrg", "uLook", "uAcc", "uAcc2", "uLamp"].forEach((n) => {
       E.U[n] = gl.getUniformLocation(pr, n);
     });
     gl.enable(gl.SCISSOR_TEST);
@@ -876,7 +958,7 @@ var Gallium = (() => {
         E.ok = false;
         E.lost = true;
         E.items.forEach((it) => {
-          it.host.removeAttribute("data-ga-painted");
+          it.host.removeAttribute(PAINTED);
         });
         status();
       });
@@ -1053,6 +1135,14 @@ var Gallium = (() => {
   var ATLAS_PIXELS = 8e6;
   var SURFACE_PIXELS = 18e5;
   var queue = [];
+  function paintedGround(it) {
+    const host = it.host, m = it.model, el = (m.floorEl ? m.floorEl() : host.parentElement || host) || null;
+    if (host.hasAttribute(PAINTED)) return floorColor(el);
+    host.setAttribute(PAINTED, "");
+    const c = floorColor(el);
+    host.removeAttribute(PAINTED);
+    return c;
+  }
   function measure(it) {
     const m = it.model, host = it.host;
     let w = it.w || 0, hh = it.h || 0;
@@ -1063,7 +1153,7 @@ var Gallium = (() => {
       it.w = w;
       it.h = hh;
     }
-    if (!it.floor || m.liveFloor) it.floor = lin(floorColor((m.floorEl ? m.floorEl() : host.parentElement || host) || null));
+    if (!it.floor || m.liveFloor) it.floor = lin(paintedGround(it));
     themeOf(it);
     const B = m.bleed || 20, W = w + 2 * B, H = hh + 2 * B;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1151,7 +1241,7 @@ var Gallium = (() => {
     }
     for (let i = 0; i < slots.length; i++) {
       const host = slots[i].it.host;
-      if (slots[i].drawn && !host.hasAttribute("data-ga-painted")) host.setAttribute("data-ga-painted", "");
+      if (slots[i].drawn && !host.hasAttribute(PAINTED)) host.setAttribute(PAINTED, "");
     }
   }
   function paint(s, now) {
@@ -1216,10 +1306,13 @@ var Gallium = (() => {
     gl.uniform3fv(U.uFloor, fl);
     const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null), lift = ceil ? T.dark ? ceil[1] : ceil[0] : 1;
     const mat = materialOf(T, sc.alloy || m.alloy || T.alloy);
-    if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift) {
-      it.look = { theme: T, material: mat, ceil: lift };
-      applyLabel(it.host, metalLabel(T, mat, lift, !ceil));
+    const ground2 = sc.small || sc.indicator ? it.floor : null;
+    if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift || !sameGround(it.look.ground, ground2)) {
+      const lamp = ground2 ? indicatorLamp(T, mat, lift, ground2) : NO_LAMP;
+      it.look = { theme: T, material: mat, ceil: lift, ground: ground2, lamp };
+      applyLabel(it.host, metalLabel(T, mat, lift, !ceil, lamp), it);
     }
+    gl.uniform3fv(U.uLamp, it.look.lamp);
     gl.uniform3fv(U.uF0, mat.f0);
     gl.uniform4f(U.uLook, mat.finish, mat.film, T.studio, T.meniscus);
     gl.uniform3fv(U.uAcc, T.accent);
@@ -1229,6 +1322,10 @@ var Gallium = (() => {
     gl.uniform1f(U.uAlpha, sc.alpha == null ? 1 : sc.alpha);
     gl.uniform1f(U.uCeil, lift);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function sameGround(a, b) {
+    if (!a || !b) return a === b;
+    return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-3;
   }
   function add2(it) {
     E.items.push(it);
@@ -1251,8 +1348,8 @@ var Gallium = (() => {
     E.ro.unobserve(it.host);
     delete it.host.__gaItem;
     if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
-    it.host.removeAttribute("data-ga-painted");
-    forgetLabel(it.host);
+    it.host.removeAttribute(PAINTED);
+    forgetLabel(it.host, it);
   }
   function supported() {
     return !!init();
@@ -1464,10 +1561,11 @@ var Gallium = (() => {
       if (host && canvas) bind(host, canvas);
     });
     const matte = isFlat || !live && !E.lost;
-    R3.useEffect(() => {
+    useIsoLayoutEffect(() => {
       const host = hostRef.current;
-      if (!matte || !host) return;
-      return trackFlat(host, model.alloy);
+      if (!host) return;
+      if (matte) return trackStandIn(host, model.alloy, null);
+      if (init()) return trackStandIn(host, model.alloy, () => !!E.ok && !host.hasAttribute(PAINTED));
     }, [matte, model.alloy]);
     R3.useEffect(() => {
       const it = item.current;
@@ -1872,6 +1970,7 @@ var Gallium = (() => {
             seed: M2.seed,
             center: [B + (l + r) / 2, y],
             shadow: 0.9,
+            indicator: true,
             alpha: pr.current.disabled || M2.off ? 0.45 : 1
           };
         }
@@ -2258,7 +2357,7 @@ var Gallium = (() => {
             if (c - a > 1) prims.push([1, B + a, y, B + c, y, 3.2, 0.95, 3.2, 0, 0, 0, 0]);
           }
           const lo = ends[0][0], hi = ends[M2.n - 1][1];
-          return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, alpha: pr.current.disabled || M2.off ? 0.45 : 1 };
+          return { prims, k: 7, ripples: M2.rip, wobble: 0.15, seed: M2.seed, center: [B + (lo + hi) / 2, y], shadow: 0.9, indicator: true, alpha: pr.current.disabled || M2.off ? 0.45 : 1 };
         }
       };
       return M2;
@@ -8664,6 +8763,7 @@ var Gallium = (() => {
             seed: M2.seed,
             center: [ex, ey],
             shadow: 0.75,
+            indicator: true,
             alpha: 1
           };
         }

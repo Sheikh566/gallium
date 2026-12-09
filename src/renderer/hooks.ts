@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { E, init, wake, touch, settle, add, remove, onStatus } from './engine';
+import { E, PAINTED, init, wake, touch, settle, add, remove, onStatus } from './engine';
 import { RM, onMotionChange } from './motion';
 import { readSprings } from './spring';
-import { trackFlat } from './ink';
+import { trackStandIn } from './ink';
 import type { Item, Model } from './types';
 import { useGallium } from '../provider';
-import { h, useLatest } from './domHooks';
+import { h, useIsoLayoutEffect, useLatest } from './domHooks';
 
 export { h, useIsoLayoutEffect, useLatest, useFormReset, useForkRef, hoverPointer } from './domHooks';
 
@@ -58,10 +58,11 @@ export function useMetal(
     if (host && canvas) bind(host, canvas);
   });
   const matte = isFlat || (!live && !E.lost);
-  R.useEffect(() => {
+  useIsoLayoutEffect(() => {
     const host = hostRef.current;
-    if (!matte || !host) return;
-    return trackFlat(host, model.alloy);
+    if (!host) return;
+    if (matte) return trackStandIn(host, model.alloy, null);
+    if (init()) return trackStandIn(host, model.alloy, () => !!E.ok && !host.hasAttribute(PAINTED));
   }, [matte, model.alloy]);
   R.useEffect(() => {
     const it = item.current;
