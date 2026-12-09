@@ -25,7 +25,7 @@
   /* Layout: one 1120px column; hero splits type and a live metal still life; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --gutter: 24px; --rule: var(--hairline); }
   @media (max-width: 520px) { :root { --gutter: 16px; } }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scrollbar-color: var(--ink-muted) var(--ground); }
   html, body { overflow-x: clip; } /* metal canvases bleed past their boxes for shadows and droplets; never let that widen the page */
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
