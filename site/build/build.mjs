@@ -4,6 +4,7 @@ import { buildDashboard, dashboardUrl } from './dashboard.mjs';
 import { createCodeHighlighter } from './highlight.mjs';
 import { buildHomepage, writeOutput } from './homepage.mjs';
 import { createLinkResolver, rewriteMarkdownLinks } from './links.mjs';
+import { liveLink } from './live.mjs';
 import { indexLine, llmsFull, llmsIndex } from './llms.mjs';
 import { assertNoBareTags, assertUniqueIds, isReservedId } from './checks.mjs';
 import { describeText, renderMarkdown, splitTitle } from './markdown.mjs';
@@ -94,6 +95,7 @@ async function build() {
       prev: i > 0 ? step(pages[i - 1]) : { title: 'Docs', url: landing.url },
       next: i < pages.length - 1 ? step(pages[i + 1]) : null,
       version,
+      live: page.kind === 'component' ? liveLink(page.title) : null,
     });
     assertUniqueIds(html, page.url);
     assertNoBareTags(page.markdownBody, page.mdUrl);

@@ -208,11 +208,11 @@ function pager(prev, next) {
   return `<nav class="pager" aria-label="Previous and next page">${cell(prev, 'prev')}${cell(next, 'next')}</nav>`;
 }
 
-function articleHeader({ kind, title, mdUrl }, ledeHtml) {
+function articleHeader({ kind, title, mdUrl, live }, ledeHtml) {
   const imp = importLine(kind, title);
   const lede = ledeHtml ? `<p class="lede">${ledeHtml}</p>` : '';
   const importRow = imp
-    ? `<div class="doc-import">${codeBlock('', `<pre><code class="language-js">${esc(imp)}</code></pre>`, { line: true })}<a class="live" href="/#components">See it live</a></div>`
+    ? `<div class="doc-import">${codeBlock('', `<pre><code class="language-js">${esc(imp)}</code></pre>`, { line: true })}${live ? `<a class="live" href="${esc(live.url)}">${esc(live.label)}</a>` : ''}</div>`
     : '';
   return `<header class="doc-head">
   <div class="doc-title"><h1>${esc(title)}</h1>${pageActions(kind, mdUrl)}</div>

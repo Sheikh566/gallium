@@ -71,6 +71,8 @@
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--ground-raised); border-radius: 22px; padding: 22px 24px 24px; box-shadow: var(--shadow-panel); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 18px; min-width: 0; }
   .card.wide { grid-column: 1 / -1; }
+  .card { scroll-margin-top: 96px; }
+  .card.is-linked { outline: 2px solid var(--focus); outline-offset: 4px; }
   /* Gallery header: the title on the left, the Surface and Density switches on the right. */
   .gallery-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
   .gallery-head h2 { margin: 0; }
@@ -310,7 +312,8 @@ import '@sheikh566/gallium/gallium.css';
     h(M.Button, { size: 'lg', onClick: function () { go('components'); } }, 'Browse components'),
     h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('use'); } }, 'Install')));
 
-  function Spec(p) { return h('div', { className: 'card' + (p.wide ? ' wide' : '') + (p.cls ? ' ' + p.cls : '') }, h('h4', { className: 'name' }, p.name, p.meta ? h('span', null, p.meta) : null), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
+  function specId(name) { return 'c-' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(); }
+  function Spec(p) { return h('div', { id: specId(p.name), className: 'card' + (p.wide ? ' wide' : '') + (p.cls ? ' ' + p.cls : '') }, h('h4', { className: 'name' }, p.name, p.meta ? h('span', null, p.meta) : null), h('div', { className: 'stage' + (p.stageClass ? ' ' + p.stageClass : ''), style: p.stage }, p.children)); }
   var plus = icon('M10 4v12M4 10h12'), check = icon('M5 10.5l3.2 3.2L15 6.8'), cross = icon('M5.5 5.5l9 9M14.5 5.5l-9 9');
   function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
@@ -473,6 +476,12 @@ import '@sheikh566/gallium/gallium.css';
         h('div', { className: 'skel' }, h(M.Skeleton, { variant: 'circle', width: 48 }), h(M.Skeleton, { lines: 3 }))),
       h(Spec, { name: 'Badge', stageClass: 'badges' },
         h(M.Badge, null, 'Idle'), h(M.Badge, { tone: 'patina' }, 'Sealed'), h(M.Badge, { tone: 'brass' }, 'Settling'), h(M.Badge, { tone: 'rust' }, 'Leak')),
+      h(Spec, { name: 'Stat', meta: 'delta · hint' },
+        h('div', { className: 'fill col' },
+          h(M.Stat, { label: 'Poured today', value: '412 kg', delta: '+8.4 %', deltaTone: 'patina', deltaDirection: 'up', hint: 'vs yesterday' }),
+          h(M.Stat, { label: 'Scrap rate', value: '2.1 %', delta: '+0.4 pt', deltaTone: 'rust', deltaDirection: 'up', hint: 'vs yesterday' }))),
+      h(Spec, { name: 'EmptyState' },
+        h('div', { className: 'fill' }, h(M.EmptyState, { icon: plus, title: 'No batches yet', description: 'Start a pour from a vessel to open the first batch of the shift.', action: h(M.Button, { size: 'sm' }, 'New batch') }))),
       h(Spec, { name: 'Avatar', meta: 'initials · status' },
         h('div', { className: 'avatars' },
           h(M.Avatar, { alt: 'Mira Okafor', status: 'online', size: 'lg' }), h(M.Avatar, { alt: 'Tomas Reyes', status: 'away', size: 'lg' }),
@@ -550,6 +559,20 @@ import '@sheikh566/gallium/gallium.css';
   mount('glyph-row', h(React.Fragment, null, ['sparkle', 'twinkle', 'star', 'burst', 'heart', 'petals', 'trefoil', 'chevron', 'blob', 'knot', 'ring', 'drop'].map(function (s, i) {
     return h('figure', { key: s }, h(M.Glyph, { shape: s, size: 84, seed: i + 3, label: s }), h('figcaption', null, s));
   })));
+
+  function showLinkedSpec() {
+    var id = location.hash.slice(1), tries = 0;
+    if (id.indexOf('c-') !== 0) return;
+    (function find() {
+      var card = document.getElementById(id);
+      if (!card) { if (++tries < 120) requestAnimationFrame(find); return; }
+      document.querySelectorAll('.card.is-linked').forEach(function (c) { c.classList.remove('is-linked'); });
+      card.classList.add('is-linked');
+      card.scrollIntoView({ block: 'start' });
+    })();
+  }
+  showLinkedSpec();
+  window.addEventListener('hashchange', showLinkedSpec);
 
   document.querySelectorAll('.copy').forEach(function (slot) {
     ReactDOM.createRoot(slot).render(h(function () {
