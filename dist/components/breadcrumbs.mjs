@@ -1,8 +1,8 @@
 "use client";
 import {
   Breadcrumbs
-} from "../chunks/chunk-GRA6FQCD.mjs";
-import "../chunks/chunk-I4LJLY42.mjs";
+} from "../chunks/chunk-YLMPHTJB.mjs";
+import "../chunks/chunk-6BJRADJ7.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";
 export {
   Breadcrumbs

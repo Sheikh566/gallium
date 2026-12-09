@@ -1598,11 +1598,21 @@ var Gallium = (() => {
 
   // src/components/Spinner.ts
   var React5 = __toESM(require_react(), 1);
+
+  // src/components/surfaceAlloy.ts
+  function useSurfaceAlloy(own, ...surfaces) {
+    const fallback = useGallium().alloy;
+    const alloy = own || fallback;
+    for (const surface of surfaces) surface.alloy = alloy;
+    return alloy;
+  }
+
+  // src/components/Spinner.ts
   var R4 = React5;
   var Spinner = R4.forwardRef(function Spinner2(p, ref) {
     const g = useGallium();
     const size3 = p.size || 40;
-    const host = R4.useRef(null), cvs = R4.useRef(null), pr = useLatest(p);
+    const host = R4.useRef(null), cvs = R4.useRef(null);
     const M = useModel(() => ({
       bleed: 10,
       seed: nextSeed() * 9.1 % 53,
@@ -1615,11 +1625,11 @@ var Gallium = (() => {
           const x = c + Math.cos(a) * orb, y = d + Math.sin(a) * orb;
           prims.push([1, x, y, x, y, r, 1, r, 0, 0, 0, 0]);
         }
-        return { prims, k: 5.5 * s, seed: 0, center: [c, d], shadow: 0.6, alloy: pr.current.alloy || M.alloy, small: true };
+        return { prims, k: 5.5 * s, seed: 0, center: [c, d], shadow: 0.6, small: true };
       }
     }));
-    M.alloy = g.alloy;
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy]);
     const fork = useForkRef(host, ref);
     return h("span", Object.assign(omit(p, ["size", "label", "alloy", "className", "style"]), {
       ref: fork,
@@ -1675,7 +1685,7 @@ var Gallium = (() => {
     );
     const tag = link ? "a" : "button";
     const size3 = p.size || g.size || "md";
-    return { g, link, busy, off, dim, inert, attrs, label, tag, size: size3, alloy: p.alloy || g.alloy };
+    return { g, link, busy, off, dim, inert, attrs, label, tag, size: size3 };
   }
   function QuietButton({ p, fref }) {
     const host = R5.useRef(null), fork = useForkRef(host, fref);
@@ -1687,7 +1697,6 @@ var Gallium = (() => {
   }
   function MetalButton({ p, fref }) {
     const host = R5.useRef(null), cvs = R5.useRef(null), pr = useLatest(p);
-    const g = useGallium();
     const M = useModel(() => {
       const M2 = {
         bleed: 22,
@@ -1697,7 +1706,6 @@ var Gallium = (() => {
         seed: nextSeed() * 13.7 % 97,
         busy: false,
         nextPulse: 0,
-        alloy: void 0,
         step: (dt, now) => {
           const a = M2.spread.step(dt), b = M2.swell.step(dt);
           let d = false;
@@ -1724,14 +1732,13 @@ var Gallium = (() => {
             seed: M2.seed,
             sag: 22e-5,
             center: [x, y],
-            alpha: dim,
-            alloy: q.alloy || M2.alloy
+            alpha: dim
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const busy = !!p.loading;
     if (M.busy !== busy) {
       M.busy = busy;
@@ -1744,7 +1751,7 @@ var Gallium = (() => {
     }
     const inherited = useInheritedDisabled(host);
     M.off = inherited && p.href == null;
-    const live = useMetal(host, cvs, M, [p.disabled, M.off, p.alloy || g.alloy, p.shape, busy]);
+    const live = useMetal(host, cvs, M, [p.disabled, M.off, alloy, p.shape, busy]);
     const rm = useReducedMotion();
     const s = useShell(p, live && !rm, inherited);
     const fork = useForkRef(host, fref);
@@ -2408,7 +2415,6 @@ var Gallium = (() => {
   var R9 = React10;
   var PULL = 9;
   var Pool = R9.forwardRef(function Pool2(p, ref) {
-    const g = useGallium();
     const host = R9.useRef(null), cvs = R9.useRef(null), pr = useLatest(p);
     const M = useModel(() => {
       const auto = nextSeed() * 101 + 7;
@@ -2486,7 +2492,7 @@ var Gallium = (() => {
             const x = B + d.x + d.dx.x, y = B + d.y + d.dy.x;
             prims.push([1, x, y, x, y, d.r, 1, d.r, 0, 0, 0, 0]);
           });
-          return { prims, k: 10, ripples: M2.rip, wobble: 1.5, seed: M2.seed, sag: 6e-5, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M2.alloy };
+          return { prims, k: 10, ripples: M2.rip, wobble: 1.5, seed: M2.seed, sag: 6e-5, center: [B + w / 2, B + hh / 2] };
         }
       };
       M2.fit();
@@ -2496,8 +2502,8 @@ var Gallium = (() => {
       M.drops = null;
       M.fit();
     }, [p.seed, p.droplets]);
-    M.alloy = g.alloy;
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.seed, p.droplets]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy, p.seed, p.droplets]);
     const fork = useForkRef(host, ref);
     const rest = omit(p, ["children", "className", "droplets", "alloy", "seed", "as", "onPointerDown"]);
     return h(p.as || "div", Object.assign(rest, {
@@ -2625,7 +2631,6 @@ var Gallium = (() => {
   // src/components/Glyph.ts
   var R10 = React11;
   var Glyph = R10.forwardRef(function Glyph2(p, ref) {
-    const gal = useGallium();
     const host = R10.useRef(null), cvs = R10.useRef(null), pr = useLatest(p);
     const size3 = p.size || 64;
     const M = useModel(() => {
@@ -2647,13 +2652,13 @@ var Gallium = (() => {
             c[2] += cy0;
             return c;
           });
-          return { prims, k: g.k, ripples: M2.rip, wobble: 0, seed: q.seed != null ? q.seed : M2.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M2.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
+          return { prims, k: g.k, ripples: M2.rip, wobble: 0, seed: q.seed != null ? q.seed : M2.seed, center: [B + w / 2, B + hh / 2], shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
         }
       };
       return M2;
     });
-    M.alloy = gal.alloy;
-    const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, p.alloy || gal.alloy, p.seed]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, alloy, p.seed]);
     const fork = useForkRef(host, ref);
     const rest = omit(p, ["shape", "size", "points", "rotate", "alloy", "seed", "label", "className", "style", "onPointerEnter", "onPointerLeave", "onPointerDown"]);
     const label = p.label;
@@ -3020,11 +3025,10 @@ var Gallium = (() => {
   var React16 = __toESM(require_react(), 1);
   var R15 = React16;
   var Progress = R15.forwardRef(function Progress2(p, ref) {
-    const g = useGallium();
     const max2 = p.max == null ? 100 : p.max;
     const indet = p.value == null;
     const frac = indet ? 0 : Math.max(0, Math.min(1, p.value / max2));
-    const host = R15.useRef(null), cvs = R15.useRef(null), groove = R15.useRef(null), pr = useLatest(p);
+    const host = R15.useRef(null), cvs = R15.useRef(null), groove = R15.useRef(null);
     const M = useModel(() => {
       const M2 = {
         bleed: 14,
@@ -3038,7 +3042,7 @@ var Gallium = (() => {
           return a || M2.indet && !RM;
         },
         scene: (w, hh, B, now) => {
-          const y = B + hh / 2, base = { k: 7, seed: M2.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy || M2.alloy };
+          const y = B + hh / 2, base = { k: 7, seed: M2.seed, shadow: 0.5, small: true, center: [B + w / 2, y] };
           if (M2.indet) {
             const t = RM ? 0.35 : now / 1e3, prims = [];
             for (let i = 0; i < 3; i++) {
@@ -3066,8 +3070,8 @@ var Gallium = (() => {
       M.fill.t = frac;
       M.wake && M.wake();
     }
-    M.alloy = g.alloy;
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy]);
     const pct = Math.round(frac * 100);
     const labelId = R15.useId() + "-l";
     const shown = indet ? null : p.format ? p.format(p.value) : pct + "%";
@@ -3211,14 +3215,13 @@ var Gallium = (() => {
             wobble: 0.8,
             seed: M2.seed,
             sag: 2e-4,
-            center: [B + w / 2, y],
-            alloy: pr.current.alloy || M2.alloy
+            center: [B + w / 2, y]
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     if (M.open !== open) {
       M.open = open;
       if (open) {
@@ -3244,7 +3247,7 @@ var Gallium = (() => {
         M.wake && M.wake();
       }
     }, [tone3]);
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const live = useMetal(host, cvs, M, [alloy]);
     R16.useEffect(() => {
       if (!open && !M.fired && !animating(live)) {
         M.fired = true;
@@ -3532,8 +3535,7 @@ var Gallium = (() => {
     );
   }
   function LiquidDialog(p) {
-    const g = useGallium();
-    const host = R18.useRef(null), cvs = R18.useRef(null), pr = useLatest(p);
+    const host = R18.useRef(null), cvs = R18.useRef(null);
     const shell = useModalShell(p, p.fref, true);
     const fin = useLatest(shell.finish);
     const M = useModel(() => {
@@ -3566,14 +3568,13 @@ var Gallium = (() => {
             wobble: 1.3,
             seed: M2.seed,
             sag: 5e-5,
-            center: [cx0, cy0],
-            alloy: pr.current.alloy || M2.alloy
+            center: [cx0, cy0]
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     if (M.open !== shell.open) {
       M.open = shell.open;
       M.closing = !shell.open && shell.mounted;
@@ -3588,7 +3589,7 @@ var Gallium = (() => {
         M.wake && M.wake();
       }
     }, [shell.open]);
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.size, p.width]);
+    const live = useMetal(host, cvs, M, [alloy, p.size, p.width]);
     R18.useEffect(() => {
       if (!shell.open && shell.mounted && !animating(live)) {
         M.closing = false;
@@ -5266,12 +5267,12 @@ var Gallium = (() => {
           if (b - t < 4) return { prims: [] };
           const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
           const rest2 = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest2 / Math.max(hy, 1)));
-          return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M2.alloy };
+          return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7 };
         }
       };
       return M2;
     });
-    M.alloy = p.alloy || g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const placed = usePlacement(open, trig, host, { side: p.side || "bottom", align: p.align === "end" ? "end" : "start", gap: 10, fitHeight: true });
     useIsoLayoutEffect(() => {
       if (!open) {
@@ -5331,7 +5332,7 @@ var Gallium = (() => {
       pending.current = null;
       if (f) f();
     }, [open]);
-    const live = useMetal(host, cvs, M, [M.alloy]);
+    const live = useMetal(host, cvs, M, [alloy]);
     function enabled(i) {
       const it = items[i];
       return isRow(it) && !it.disabled;
@@ -5738,7 +5739,7 @@ var Gallium = (() => {
     const open = p.open !== void 0 ? !!p.open : st[0];
     const [shown, setShown] = R22.useState(open);
     const vis = open || shown;
-    const pr = useLatest(p), openRef = useLatest(open), alloy = useLatest(p.alloy || g.alloy);
+    const pr = useLatest(p), openRef = useLatest(open);
     const baseId = R22.useId(), panelId = p.id || baseId + "-panel", titleId = baseId + "-title";
     const trig = R22.useRef(null), host = R22.useRef(null), cvs = R22.useRef(null);
     const arrowEl = R22.useRef(null), wasOpen = R22.useRef(open);
@@ -5783,14 +5784,14 @@ var Gallium = (() => {
             center: [bx, by],
             shadow: 0.6,
             small: true,
-            tint: 0.35,
-            alloy: alloy.current
+            tint: 0.35
           };
         }
       };
       return M2;
     });
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy]);
     function request(v) {
       if (v === openRef.current) return;
       if (pr.current.open === void 0) {
@@ -6026,12 +6027,12 @@ var Gallium = (() => {
           if (gr < 0.02 || b - t < 4) return { prims: [] };
           const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M2.x1 - M2.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
           const rest2 = (rows.current[M2.idx] ? rows.current[M2.idx].offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest2 / Math.max(hy, 1)));
-          return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M2.alloy };
+          return { prims: [[0, B + (M2.x0 + M2.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M2.rip, seed: M2.seed, center: [B + w / 2, cy], shadow: 0.7 };
         }
       };
       return M2;
     });
-    M.alloy = p.alloy || g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const placed = usePlacement(open, btn, host, { side: p.side || "bottom", align: "start", gap: 6, matchWidth: true, fitHeight: true });
     useIsoLayoutEffect(() => {
       if (!open) {
@@ -6060,7 +6061,7 @@ var Gallium = (() => {
         document.removeEventListener("pointerdown", onDoc);
       };
     }, [open]);
-    const live = useMetal(host, cvs, M, [M.alloy]);
+    const live = useMetal(host, cvs, M, [alloy]);
     R23.useEffect(() => {
       if (p.disabled && open) setOpen(false);
     }, [p.disabled]);
@@ -6542,10 +6543,8 @@ var Gallium = (() => {
     const val = ctrl ? p.value : st[0];
     const sel = tabs.findIndex((t) => t.value === val);
     const stop = sel >= 0 && !tabs[sel].disabled ? sel : firstOn;
-    const alloy = p.alloy || g.alloy;
     const base = R25.useId();
     const host = R25.useRef(null), cvs = R25.useRef(null), btns = R25.useRef([]);
-    const pr = useLatest({ alloy });
     const M = useModel(() => {
       const M2 = {
         bleed: 16,
@@ -6622,8 +6621,7 @@ var Gallium = (() => {
             shadow: 0.5,
             small: true,
             tint: 0.4,
-            center: [B + (l + r) / 2, y],
-            alloy: pr.current.alloy
+            center: [B + (l + r) / 2, y]
           };
         }
       };
@@ -6640,6 +6638,7 @@ var Gallium = (() => {
       if (M.rk && rk !== M.rk) M.measure(false);
       M.rk = rk;
     });
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const live = useMetal(host, cvs, M, [alloy]);
     function choose(i) {
       const t = tabs[i];
@@ -6834,7 +6833,6 @@ var Gallium = (() => {
             seed: M2.seed,
             shadow: 0.6,
             small: true,
-            alloy: pr.current.alloy,
             alpha: M2.O.x,
             center: y ? [B + c, B + (lo + hi) / 2] : [B + (lo + hi) / 2, B + c]
           };
@@ -6842,7 +6840,8 @@ var Gallium = (() => {
       };
       return M2;
     });
-    const live = useMetal(host, cvs, M, [p.alloy]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy]);
     useIsoLayoutEffect(() => {
       const vp = p.vp.current, bar = host.current;
       if (!vp || !bar) return;
@@ -7073,9 +7072,8 @@ var Gallium = (() => {
     const firstOn = opts.findIndex((o) => !o.disabled);
     const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
     const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
-    const alloy = p.alloy || g.alloy;
     const host = R27.useRef(null), cvs = R27.useRef(null), btns = R27.useRef([]);
-    const pr = useLatest({ alloy, disabled: !!p.disabled });
+    const pr = useLatest({ disabled: !!p.disabled });
     const dflt = useLatest(p.defaultValue), bump = R27.useState(0)[1];
     useFormReset(host, () => {
       if (!ctrl) st[1](clean(dflt.current));
@@ -7125,7 +7123,6 @@ var Gallium = (() => {
             sag: 2e-4,
             center: [B + w / 2, B + hh / 2],
             shadow: 0.8,
-            alloy: pr.current.alloy,
             alpha: pr.current.disabled ? 0.45 : 1
           };
         }
@@ -7155,6 +7152,7 @@ var Gallium = (() => {
         M.wake && M.wake();
       }
     });
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const live = useMetal(host, cvs, M, [alloy, p.disabled]);
     function toggle(i) {
       const o = opts[i];
@@ -7263,8 +7261,7 @@ var Gallium = (() => {
             shadow: 0.5,
             small: true,
             center: [x, top + 6 * e],
-            alpha: pr.current.disabled ? 0.45 : 1,
-            alloy: pr.current.alloy
+            alpha: pr.current.disabled ? 0.45 : 1
           };
         }
       };
@@ -7284,7 +7281,8 @@ var Gallium = (() => {
         M.wake && M.wake();
       }
     };
-    const live = useMetal(host, cvs, M, [p.disabled, p.alloy]);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [p.disabled, alloy]);
     return h("span", { ref: host, className: cx("ga-acc__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
   var Accordion = R28.forwardRef(function Accordion2(p, ref) {
@@ -7398,7 +7396,7 @@ var Gallium = (() => {
     const side = p.side || "end", across = side === "start" || side === "end";
     const shell = useModalShell(p, ref, true);
     const host = R29.useRef(null), cvs = R29.useRef(null), panel = R29.useRef(null);
-    const pr = useLatest(p), fin = useLatest(shell.finish), openRef = useLatest(shell.open);
+    const fin = useLatest(shell.finish), openRef = useLatest(shell.open);
     const [entered, setEntered] = R29.useState(false);
     const timers = R29.useRef([]);
     function later(fn, ms) {
@@ -7452,16 +7450,15 @@ var Gallium = (() => {
             center: [B + w / 2, B + hh / 2],
             shadow: 0.7,
             small: true,
-            tint: 0.5,
-            alloy: pr.current.alloy || M2.alloy
+            tint: 0.5
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     M.across = across;
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy, side, p.size], true);
+    const live = useMetal(host, cvs, M, [alloy, side, p.size], true);
     const liveRef = useLatest(live);
     function pour() {
       if (!openRef.current) return;
@@ -7597,25 +7594,19 @@ var Gallium = (() => {
   var React32 = __toESM(require_react(), 1);
   var R31 = React32;
   function Accent(p) {
-    const host = R31.useRef(null), cvs = R31.useRef(null), pr = useLatest(p);
+    const host = R31.useRef(null), cvs = R31.useRef(null);
     const M = useModel(() => ({
       bleed: 12,
       seed: nextSeed() * 8.3 % 59,
       floorEl: () => host.current && host.current.parentElement,
       scene: (w, hh, B) => {
         const s = Math.min(w, hh), x = B + w / 2, y = B + hh / 2;
-        return {
-          prims: [[6, x, y + s * 0.08, s * 0.25, s * 0.07, s * 0.46, 0.85, -s * 0.4, 0, 0, 0, 0]],
-          k: 2,
-          center: [x, y],
-          shadow: 0.7,
-          small: true,
-          tint: 0.5,
-          alloy: pr.current.alloy
-        };
+        const drop = [6, x, y + s * 0.08, s * 0.25, s * 0.07, s * 0.46, 0.85, -s * 0.4, 0, 0, 0, 0];
+        return { prims: [drop], k: 2, center: [x, y], shadow: 0.7, small: true, tint: 0.5 };
       }
     }));
-    const live = useMetal(host, cvs, M, [p.alloy], true);
+    const alloy = useSurfaceAlloy(p.alloy, M);
+    const live = useMetal(host, cvs, M, [alloy], true);
     return h("span", { ref: host, className: cx("ga-card__accent", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs));
   }
   var Card = R31.forwardRef(function Card2(p, ref) {
@@ -8209,15 +8200,13 @@ var Gallium = (() => {
   var TRAIL2 = [230, 0.78];
   var itemKey = (it) => it.value != null ? it.value : it.href;
   var NavList = R38.forwardRef(function NavList2(p, ref) {
-    const g = useGallium();
     const items = p.items || [];
     const sel = p.value == null ? -1 : items.findIndex((it) => itemKey(it) === p.value);
-    const alloy = p.alloy || g.alloy;
     const vertical = p.orientation !== "horizontal";
     const stacked = !vertical && p.layout === "stacked";
     const host = R38.useRef(null), cvs = R38.useRef(null), lis = R38.useRef([]);
     const setHost = useForkRef(host, ref);
-    const pr = useLatest({ alloy, vertical });
+    const pr = useLatest({ vertical });
     const M = useModel(() => {
       const M2 = {
         bleed: 16,
@@ -8315,8 +8304,7 @@ var Gallium = (() => {
             seed: M2.seed,
             sag: 2e-4,
             shadow: 0.7,
-            center: [x, y],
-            alloy: pr.current.alloy
+            center: [x, y]
           };
         }
       };
@@ -8333,6 +8321,7 @@ var Gallium = (() => {
       if (M.rk && rk !== M.rk) M.measure(false);
       M.rk = rk;
     });
+    const alloy = useSurfaceAlloy(p.alloy, M);
     const live = useMetal(host, cvs, M, [alloy]);
     function ripple(e) {
       if (!host.current) return;
@@ -8434,7 +8423,7 @@ var Gallium = (() => {
     const st = R39.useState(p.defaultPage || 1);
     const page = Math.max(1, Math.min(count || 1, ctrl ? p.page : st[0]));
     const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
-    const host = R39.useRef(null), cvs = R39.useRef(null), cur = R39.useRef(null), pr = useLatest(p);
+    const host = R39.useRef(null), cvs = R39.useRef(null), cur = R39.useRef(null);
     const M = useModel(() => {
       const M2 = {
         bleed: 16,
@@ -8501,14 +8490,13 @@ var Gallium = (() => {
             seed: M2.seed,
             sag: 2e-4,
             center: [B + (l + r) / 2, B + M2.cy],
-            shadow: 0.8,
-            alloy: pr.current.alloy || M2.alloy
+            shadow: 0.8
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     useIsoLayoutEffect(() => {
       const first = M.page < 0;
       if (M.page !== page || first) {
@@ -8516,7 +8504,7 @@ var Gallium = (() => {
         M.measure(first);
       }
     });
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const live = useMetal(host, cvs, M, [alloy]);
     function go(n) {
       if (n < 1 || n > count || n === page) return;
       if (!ctrl) st[1](n);
@@ -8613,7 +8601,7 @@ var Gallium = (() => {
     const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
     const vertical = p.orientation === "vertical";
     const done = current >= n;
-    const host = R40.useRef(null), cvs = R40.useRef(null), marks = R40.useRef([]), pr = useLatest(p);
+    const host = R40.useRef(null), cvs = R40.useRef(null), marks = R40.useRef([]);
     const M = useModel(() => {
       const M2 = {
         bleed: 20,
@@ -8676,14 +8664,13 @@ var Gallium = (() => {
             seed: M2.seed,
             center: [ex, ey],
             shadow: 0.75,
-            alpha: 1,
-            alloy: pr.current.alloy || M2.alloy
+            alpha: 1
           };
         }
       };
       return M2;
     });
-    M.alloy = g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, M);
     useIsoLayoutEffect(() => {
       const first = M.cur < 0;
       const target = done ? n - 1 : current, bead2 = !done;
@@ -8698,7 +8685,7 @@ var Gallium = (() => {
     useIsoLayoutEffect(() => {
       if (M.cur >= 0) M.measure(true);
     }, [vertical, n]);
-    const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+    const live = useMetal(host, cvs, M, [alloy]);
     const completedLabel = p.completedLabel || g.strings.completed;
     const check = h(
       "svg",
@@ -9171,8 +9158,7 @@ var Gallium = (() => {
             ripples: rip,
             seed,
             center: [B + w / 2, cy],
-            shadow: 0.7,
-            alloy: M.alloy
+            shadow: 0.7
           };
         }
       };
@@ -9254,7 +9240,7 @@ var Gallium = (() => {
     const cvs = R42.useRef(null);
     const pr = useLatest(p);
     const bead2 = useRowBead(panel, list2);
-    bead2.alloy = p.alloy || g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, bead2);
     const typed = inCtrl ? p.inputValue || "" : query;
     const shownText = inCtrl ? typed : multi ? query : dirty ? query : selectedOpt ? optionText(selectedOpt) : value;
     const filtering = multi || inCtrl ? typed !== "" : dirty && typed !== "";
@@ -9375,7 +9361,7 @@ var Gallium = (() => {
       if (!open) bead2.hide();
       else bead2.follow(active >= 0 ? active : null, rows.current[active] || null);
     });
-    const live = useMetal(panel, cvs, bead2, [bead2.alloy]);
+    const live = useMetal(panel, cvs, bead2, [alloy]);
     const seek = R42.useRef(false);
     useIsoLayoutEffect(() => {
       if (seek.current) {
@@ -9662,7 +9648,7 @@ var Gallium = (() => {
           if (br > 1) bands.forEach((bn) => {
             prims.push([1, B + bn.x0, B + bn.y, B + bn.x1, B + bn.y, br, 0.8, br, 0, 0, 0, 0]);
           });
-          return { prims, k: 5, ripples: rip, seed, center: [B + w / 2, B + hh / 2], shadow: 0.7, alloy: M.alloy };
+          return { prims, k: 5, ripples: rip, seed, center: [B + w / 2, B + hh / 2], shadow: 0.7 };
         }
       };
       return M;
@@ -9814,7 +9800,7 @@ var Gallium = (() => {
     const grid = R43.useRef(null), moved = R43.useRef(false), pr = useLatest(p);
     const calRef = R43.useRef(null), cvs = R43.useRef(null), shownMonth = R43.useRef("");
     const beads = useDayBeads(calRef);
-    beads.alloy = p.alloy || g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, beads);
     usePlacement(open, btn, panel, { side: "bottom", align: "start", gap: 6 });
     function disabledDay(d) {
       return !inBounds(d);
@@ -9936,7 +9922,7 @@ var Gallium = (() => {
       }
       beads.aim([dayEl(endA), dayEl(range2 ? endB : endA)], spans, snap);
     });
-    const live = useMetal(calRef, cvs, beads, [beads.alloy]);
+    const live = useMetal(calRef, cvs, beads, [alloy]);
     R43.useEffect(() => {
       if (!open) return;
       function onDoc(e) {
@@ -10211,7 +10197,7 @@ var Gallium = (() => {
     const rows = R44.useRef({}), returnTo = R44.useRef(null), down = R44.useRef(false);
     const surface = R44.useRef(null), cvs = R44.useRef(null);
     const bead2 = useRowBead(surface, list2);
-    bead2.alloy = p.alloy || g.alloy;
+    const alloy = useSurfaceAlloy(p.alloy, bead2);
     const setOpen = R44.useCallback((v) => {
       if (v === openRef.current) return;
       const q = pr.current;
@@ -10328,7 +10314,7 @@ var Gallium = (() => {
       if (!open) bead2.hide();
       else bead2.follow(activeItem ? activeItem.id : null, activeItem ? rows.current[activeItem.id] : null);
     });
-    const live = useMetal(surface, cvs, bead2, [bead2.alloy]);
+    const live = useMetal(surface, cvs, bead2, [alloy]);
     function run(it) {
       if (!it || it.disabled) return;
       setOpen(false);

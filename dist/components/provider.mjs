@@ -2,7 +2,7 @@
 import {
   GalliumProvider,
   useGallium
-} from "../chunks/chunk-I4LJLY42.mjs";
+} from "../chunks/chunk-6BJRADJ7.mjs";
 export {
   GalliumProvider,
   useGallium

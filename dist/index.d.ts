@@ -13,7 +13,11 @@ interface FormControlProps {
 }
 type Div = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children'>;
 type Span = Omit<HTMLAttributes<HTMLSpanElement>, 'onChange' | 'children'>;
-type Alloy = 'gallium' | 'gilt';
+/**
+ * A metal: one of the seven built-in alloys, or any name your tokens define with --<name>-f0 (plus optional
+ * --<name>-finish, --<name>-film, --<name>-flat and --on-<name>). A name with no --<name>-f0 renders as gallium.
+ */
+type Alloy = 'gallium' | 'gilt' | 'copper' | 'rose' | 'obsidian' | 'bismuth' | 'pearl' | (string & {});
 /**
  * Button attributes, plus the link attributes used when href is set (the Button then renders an <a>). Handlers are
  * typed for a <button>; with href they receive the <a>.
@@ -27,7 +31,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Pick<Reac
     size?: 'sm' | 'md' | 'lg';
     /** "circle" makes an icon button; give it aria-label. */
     shape?: 'pill' | 'rect' | 'circle';
-    /** Default "gallium", or the provider's alloy. */
+    /** The puddle's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /** Shows that it is working: aria-busy, a pulse in the puddle (or a Spinner), clicks blocked, still focusable. */
     loading?: boolean;
@@ -109,6 +113,7 @@ interface PoolProps extends HTMLAttributes<HTMLElement> {
     children: ReactNode;
     /** Stray droplets around the rim, 0–6. Default 3. */
     droplets?: number;
+    /** The pool's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /** Fixes the droplet layout and rim shape. */
     seed?: number;
@@ -122,6 +127,7 @@ interface GlyphProps extends Span {
     points?: number;
     /** Radians. */
     rotate?: number;
+    /** The glyph's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     seed?: number;
     /** Accessible name. Without it the glyph is decorative. */
@@ -208,6 +214,7 @@ interface ProgressProps extends Div {
     max?: number;
     label?: ReactNode;
     format?: (value: number) => string;
+    /** The bar's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface SpinnerProps extends Span {
@@ -215,6 +222,7 @@ interface SpinnerProps extends Span {
     size?: number;
     /** Accessible name, default "Loading" (or the provider's strings.loading). */
     label?: string;
+    /** The droplets' alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 /** Status of a toast. Success, warning and error show an oxide dot (patina, brass, rust); loading shows a Spinner. */
@@ -236,6 +244,7 @@ interface ToastProps extends Div {
     tone?: ToastTone;
     /** Show the close button (when onDismiss is set). Default true. */
     dismissible?: boolean;
+    /** The puddle's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 /** Options for toast(), toast.success() and the rest. */
@@ -262,6 +271,7 @@ interface ToasterProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
     max?: number;
     /** px between toasts. Default 12. */
     gap?: number;
+    /** The alloy of every toast inside. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 /** Content that may close its own modal: a node, or a function that receives close(). */
@@ -289,6 +299,7 @@ interface ModalProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'title' | '
     actions?: ModalSlot;
     /** False stops a backdrop click from closing it. */
     dismissible?: boolean;
+    /** The alloy of the liquid surface (Dialog) or the edge thread (Drawer). Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface DialogProps extends ModalProps {
@@ -339,6 +350,7 @@ interface CardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
     interactive?: boolean;
     /** One small decorative gallium drop in the top corner. Keep it for the card that matters. */
     accent?: boolean;
+    /** The accent drop's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface MenuRowBase {
@@ -389,7 +401,7 @@ interface MenuProps extends Div {
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean) => void;
-    /** The bead's alloy. */
+    /** The bead's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /**
      * Renders the content of an item row (actions and checkable items) in place of the default check, icon, label and
@@ -426,7 +438,7 @@ interface SelectProps extends Omit<Div, 'placeholder'>, FormControlProps {
     size?: 'sm' | 'md';
     /** Which side the list opens on. It flips when there is no room. Default "bottom". */
     side?: 'bottom' | 'top';
-    /** The bead's alloy. */
+    /** The bead's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /**
      * Renders the content of an option row in place of the default label, hint and check mark (two-line options,
@@ -478,7 +490,7 @@ interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'c
     gap?: number;
     /** Shows a close button (named by the provider's strings.close). Default false. */
     showClose?: boolean;
-    /** Alloy of the bead. */
+    /** The bead's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface TabItem {
@@ -503,6 +515,7 @@ interface ScrollAreaProps extends Div {
     hideDelay?: number;
     /** The scrolling element, for scrollTo() and the scroll position. ref reaches the outer element. */
     viewportRef?: Ref<HTMLDivElement>;
+    /** The bars' alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /** Names the scrolling area. With it (or aria-labelledby) the viewport becomes a region landmark. */
     'aria-label'?: string;
@@ -522,6 +535,7 @@ interface TabsProps extends Div {
     size?: 'sm' | 'md';
     /** Keep every panel's content mounted (hidden) instead of rendering only the selected one. Default false. */
     keepMounted?: boolean;
+    /** The thread's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface ToggleGroupOption {
@@ -541,6 +555,7 @@ interface ToggleGroupProps extends Div, Pick<FormControlProps, 'name' | 'form'> 
     'aria-label': string;
     size?: 'sm' | 'md';
     disabled?: boolean;
+    /** The alloy of the pressed puddles. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface AccordionItem {
@@ -562,6 +577,7 @@ interface AccordionProps extends Div {
     onChange?: (values: string[]) => void;
     /** The heading level wrapping each header button. Default 3. */
     headingLevel?: 2 | 3 | 4 | 5 | 6;
+    /** The beads' alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 /** ref and other input attributes (placeholder, autoFocus, readOnly, disabled, onBlur...) reach the <input>; className and style go on the field. */
@@ -678,6 +694,7 @@ interface NavListProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
     /** Renders an item's link with your router's link component, for example
      *  `(item, props) => <Link to={props.href} {...props} />`. Default: a plain <a>. */
     renderLink?: (item: NavListItem, props: NavListLinkProps) => ReactElement;
+    /** The bead's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'children'> {
@@ -701,6 +718,7 @@ interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange' |
     pageLabel?: (page: number) => string;
     /** Names the landmark. Default "Pagination". */
     'aria-label'?: string;
+    /** The bead's alloy. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 interface StepperStep {
@@ -716,6 +734,7 @@ interface StepperProps extends Div {
     onStepClick?: (index: number) => void;
     /** Read after a completed step's label. Default "completed". */
     completedLabel?: string;
+    /** The alloy of the thread and bead. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 
@@ -1050,7 +1069,7 @@ interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' 
     /** Replaces the hint; turns the border and note rust. */
     error?: ReactNode;
     placeholder?: string;
-    /** The metal of the bead under the active option. Default: the provider's alloy. */
+    /** The alloy of the bead under the active option. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /** The input's id. */
     id?: string;
@@ -1102,7 +1121,7 @@ interface DateRangePickerBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 
      */
     name?: string;
     form?: string;
-    /** The metal of the beads on the picked days. Default: the provider's alloy. */
+    /** The alloy of the beads on the picked days. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
     /** The trigger's id. */
     id?: string;
@@ -1167,7 +1186,7 @@ interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'c
     /** Which items match. Default: every word of the query appears in the label, description, keywords or group. false shows every item (server-side search). */
     filter?: ((item: CommandItem, query: string) => boolean) | false;
     footer?: ReactNode;
-    /** The metal of the bead under the active command. Default: the provider's alloy. */
+    /** The alloy of the bead under the active command. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
     alloy?: Alloy;
 }
 /**
@@ -1340,6 +1359,11 @@ interface GalliumStrings {
     invalidNumber: string;
 }
 interface GalliumDefaults {
+    /**
+     * The alloy of every component inside that takes an alloy prop, when it sets none. Any built-in alloy, or one your
+     * tokens define with --<name>-f0. Without it, those components and the ones with no alloy prop (Toggle, Slider,
+     * Checkbox and the rest) follow the scope's --alloy, else gallium.
+     */
     alloy?: Alloy;
     size?: 'sm' | 'md' | 'lg';
     strings?: Partial<GalliumStrings>;

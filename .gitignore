@@ -5,3 +5,4 @@ launch/
 site/public/
 site/.cloudflare/
 site/node_modules/
+test-results/
