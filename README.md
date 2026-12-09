@@ -377,7 +377,7 @@ Until 1.0, breaking changes ship only in minor releases (`0.x.0`) and are listed
 
 1. API review of all 42 components for consistent names, with deprecations (not removals) shipped in one last `0.x` release. Started: DataTable's `clientSort` is deprecated in favour of `manualSort`.
 2. ~~The browser suite green in Chromium, Firefox and WebKit, including forced colours, right-to-left and the phone viewport, and wired into CI.~~ Done: CI runs it in all three engines on every push and pull request, as a release gate.
-3. A right-to-left and translation pass over every component. Translation is nearly done: built-in words come from `GalliumProvider` strings, except AppShell's three labels and NumberInput's `invalidMessage`, which are props. The right-to-left audit of the older components remains.
+3. A right-to-left and translation pass over every component. Translation is done: every built-in word comes from `GalliumProvider` strings. The right-to-left audit of the older components remains.
 4. Submenus and a vertical slider, or a written decision to leave them for after 1.0.
 5. Then `1.0.0`, with the API above frozen under semver.
 

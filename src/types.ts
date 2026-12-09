@@ -597,7 +597,7 @@ export interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElem
   incrementLabel?: string;
   /** The − button's accessible name. Default "Decrease". */
   decrementLabel?: string;
-  /** The validation message while the text holds no valid number ("abc", "12e3"). Default "Enter a valid number". */
+  /** The validation message while the text holds no valid number ("abc", "12e3"). Default the provider's strings.invalidNumber, "Enter a valid number". */
   invalidMessage?: string;
 }
 

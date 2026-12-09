@@ -72,6 +72,12 @@ export interface GalliumStrings {
   commandPalette: string;
   searchCommands: string;
   noCommands: string;
+  /** AppShell. Defaults "Skip to main content", "Sidebar", "Toggle sidebar". */
+  skipToMain: string;
+  sidebar: string;
+  toggleSidebar: string;
+  /** NumberInput, while the text is not a number. Default "Enter a valid number". */
+  invalidNumber: string;
 }
 
 export function fill(s: string, n: number): string {
@@ -125,7 +131,8 @@ const STRINGS: GalliumStrings = {
   chooseStartDate: 'Choose a start date', chooseEndDate: 'Choose an end date', datePresets: 'Presets',
   presetToday: 'Today', presetYesterday: 'Yesterday', presetLast7Days: 'Last 7 days', presetLast30Days: 'Last 30 days',
   presetThisMonth: 'This month', clearDate: 'Clear', dateTooEarly: 'Choose {date} or later.', dateTooLate: 'Choose {date} or earlier.',
-  commandPalette: 'Command palette', searchCommands: 'Type a command or search…', noCommands: 'No matching commands'
+  commandPalette: 'Command palette', searchCommands: 'Type a command or search…', noCommands: 'No matching commands',
+  skipToMain: 'Skip to main content', sidebar: 'Sidebar', toggleSidebar: 'Toggle sidebar', invalidNumber: 'Enter a valid number'
 };
 const Ctx = R.createContext<Resolved>({ strings: STRINGS, mode: 'metal', roomTracking: true, density: 'comfortable' });
 

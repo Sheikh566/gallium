@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { h } from '../renderer/domHooks';
 import { cx, omit } from '../renderer/util';
+import { useGallium } from '../provider';
 
 const R = React;
 
@@ -12,7 +13,7 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
   sidebarHeader?: ReactNode;
   /** Pinned to the bottom of the sidebar (an account, settings). */
   sidebarFooter?: ReactNode;
-  /** The sidebar landmark's accessible name. Default 'Sidebar'. */
+  /** The sidebar landmark's accessible name. Default the provider's strings.sidebar, "Sidebar". */
   sidebarLabel?: string;
   /** The top bar: breadcrumbs, a search or command trigger, an account menu. */
   header?: ReactNode;
@@ -23,9 +24,9 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
   collapsed?: boolean;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** The collapse toggle's accessible name. Default 'Toggle sidebar'. */
+  /** The collapse toggle's accessible name. Default the provider's strings.toggleSidebar, "Toggle sidebar". */
   collapseLabel?: string;
-  /** The skip link's text. Default 'Skip to main content'. */
+  /** The skip link's text. Default the provider's strings.skipToMain, "Skip to main content". */
   skipLabel?: string;
   /** The id of the main landmark, the skip link's target. Default 'ga-main'. */
   mainId?: string;
@@ -49,6 +50,7 @@ function Chevron(): React.ReactElement {
  * No metal and no WebGL: the metal belongs to the controls inside it. ref reaches the root element.
  */
 export const AppShell = R.forwardRef<HTMLDivElement, AppShellProps>(function AppShell(p, ref) {
+  const strings = useGallium().strings;
   const ctrl = p.collapsed !== undefined;
   const [own, setOwn] = R.useState(!!p.defaultCollapsed);
   const collapsible = !!p.collapsible;
@@ -75,11 +77,11 @@ export const AppShell = R.forwardRef<HTMLDivElement, AppShellProps>(function App
     'className', 'style']);
 
   const toggleBtn = collapsible ? h('button', {
-    type: 'button', className: 'ga-shell__collapse', 'aria-label': p.collapseLabel || 'Toggle sidebar',
+    type: 'button', className: 'ga-shell__collapse', 'aria-label': p.collapseLabel || strings.toggleSidebar,
     'aria-expanded': !collapsed, 'aria-controls': sideId, onClick: toggle
   }, h(Chevron)) : null;
 
-  const aside = hasSidebar ? h('aside', { id: sideId, className: 'ga-shell__sidebar', 'aria-label': p.sidebarLabel || 'Sidebar' },
+  const aside = hasSidebar ? h('aside', { id: sideId, className: 'ga-shell__sidebar', 'aria-label': p.sidebarLabel || strings.sidebar },
     p.sidebarHeader != null || toggleBtn ? h('div', { className: 'ga-shell__sidebar-header' },
       p.sidebarHeader != null ? h('div', { className: 'ga-shell__brand' }, p.sidebarHeader) : null, toggleBtn) : null,
     h('div', { className: 'ga-shell__sidebar-body' }, p.sidebar),
@@ -91,7 +93,7 @@ export const AppShell = R.forwardRef<HTMLDivElement, AppShellProps>(function App
     'data-collapsed': collapsed ? '' : undefined
   }),
     h('a', { className: 'ga-shell__skip', href: '#' + mainId, onClick: () => { if (mainRef.current) mainRef.current.focus(); } },
-      p.skipLabel || 'Skip to main content'),
+      p.skipLabel || strings.skipToMain),
     aside,
     h('div', { className: 'ga-shell__body' },
       p.header != null ? h('header', { className: 'ga-shell__header' }, p.header) : null,

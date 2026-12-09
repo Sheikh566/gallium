@@ -23,7 +23,7 @@ NumberInput is a matte field for a number, with − and + buttons and spinbutton
 - `locale`: a BCP 47 tag for formatting and parsing. Default the browser's. Pass it when you render on the server, so server and browser format alike.
 - `name`, `form`: submit the raw number ("1234.5") in a hidden input. Text that is typed but not yet committed is what submits.
 - `incrementLabel`, `decrementLabel`: the buttons' names. Default the provider's strings, "Increase" and "Decrease".
-- `invalidMessage`: the validation message while the text is not a number. Default "Enter a valid number".
+- `invalidMessage`: the validation message while the text is not a number. Default the provider's string, "Enter a valid number".
 - `ref` and other input attributes (`placeholder`, `readOnly`, `disabled`, `autoFocus`, `onBlur`, `aria-*`) reach the `<input>`. `className` and `style` go on the field.
 
 ## Formatting

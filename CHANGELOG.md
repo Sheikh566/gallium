@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Translation
+- `GalliumProvider` `strings` gains `skipToMain`, `sidebar` and `toggleSidebar` for `AppShell`, and `invalidNumber` for `NumberInput`. These were the last built-in words outside the provider. The components' own props (`skipLabel`, `sidebarLabel`, `collapseLabel`, `invalidMessage`) still win.
+
 Metal
 - `Combobox` and `CommandPalette` draw a gallium bead under the active option or command, as `Select` and `Menu` do. It slides between rows on springs.
 - `DateRangePicker` draws a bead on each picked day and joins the two ends of a range with metal. While the second end is being picked, its bead follows the pointer or the arrow keys.

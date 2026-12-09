@@ -141,7 +141,7 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
 
   const shown = draft !== null ? draft : fmt(value);
   const raw = malformed ? null : current();
-  const invalidMsg = p.invalidMessage || 'Enter a valid number';
+  const invalidMsg = p.invalidMessage || g.strings.invalidNumber;
   useIsoLayoutEffect(() => {
     const el = inp.current;
     if (el && el.setCustomValidity) el.setCustomValidity(malformed ? invalidMsg : '');

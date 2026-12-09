@@ -1,7 +1,8 @@
 "use client";
 import {
   AppShell
-} from "../chunks/chunk-I4LRK6U5.mjs";
+} from "../chunks/chunk-LBGE2VMV.mjs";
+import "../chunks/chunk-I4LJLY42.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";
 export {
   AppShell

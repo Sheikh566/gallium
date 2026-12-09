@@ -589,7 +589,7 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
     incrementLabel?: string;
     /** The − button's accessible name. Default "Decrease". */
     decrementLabel?: string;
-    /** The validation message while the text holds no valid number ("abc", "12e3"). Default "Enter a valid number". */
+    /** The validation message while the text holds no valid number ("abc", "12e3"). Default the provider's strings.invalidNumber, "Enter a valid number". */
     invalidMessage?: string;
 }
 interface SkeletonProps extends Div {
@@ -1184,7 +1184,7 @@ interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
     sidebarHeader?: ReactNode;
     /** Pinned to the bottom of the sidebar (an account, settings). */
     sidebarFooter?: ReactNode;
-    /** The sidebar landmark's accessible name. Default 'Sidebar'. */
+    /** The sidebar landmark's accessible name. Default the provider's strings.sidebar, "Sidebar". */
     sidebarLabel?: string;
     /** The top bar: breadcrumbs, a search or command trigger, an account menu. */
     header?: ReactNode;
@@ -1195,9 +1195,9 @@ interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
     collapsed?: boolean;
     defaultCollapsed?: boolean;
     onCollapsedChange?: (collapsed: boolean) => void;
-    /** The collapse toggle's accessible name. Default 'Toggle sidebar'. */
+    /** The collapse toggle's accessible name. Default the provider's strings.toggleSidebar, "Toggle sidebar". */
     collapseLabel?: string;
-    /** The skip link's text. Default 'Skip to main content'. */
+    /** The skip link's text. Default the provider's strings.skipToMain, "Skip to main content". */
     skipLabel?: string;
     /** The id of the main landmark, the skip link's target. Default 'ga-main'. */
     mainId?: string;
@@ -1332,6 +1332,12 @@ interface GalliumStrings {
     commandPalette: string;
     searchCommands: string;
     noCommands: string;
+    /** AppShell. Defaults "Skip to main content", "Sidebar", "Toggle sidebar". */
+    skipToMain: string;
+    sidebar: string;
+    toggleSidebar: string;
+    /** NumberInput, while the text is not a number. Default "Enter a valid number". */
+    invalidNumber: string;
 }
 interface GalliumDefaults {
     alloy?: Alloy;

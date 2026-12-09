@@ -49,7 +49,7 @@ const [collapsed, setCollapsed] = useState(() => localStorage.getItem('rail') ==
 | `sidebar` | `ReactNode` | | The sidebar's body, usually a vertical [NavList](NavList.md). Without `sidebar`, `sidebarHeader` and `sidebarFooter`, the shell is one column. |
 | `sidebarHeader` | `ReactNode` | | Pinned to the top of the sidebar, such as a brand. The collapse toggle sits beside it. |
 | `sidebarFooter` | `ReactNode` | | Pinned to the bottom of the sidebar, such as an account or the current shift. |
-| `sidebarLabel` | `string` | `"Sidebar"` | Names the sidebar's `<aside>` landmark. |
+| `sidebarLabel` | `string` | `"Sidebar"` | Names the sidebar's `<aside>` landmark. This and the two labels below default to the provider's `strings`. |
 | `header` | `ReactNode` | | The top bar: breadcrumbs, a search or command trigger, account and notification menus. Rendered in a sticky `<header>`. |
 | `mobileNav` | `ReactNode` | | A bottom tab bar shown instead of the sidebar below 768px, usually a horizontal, stacked NavList. Without it, the sidebar stacks above the page on phones. |
 | `collapsible` | `boolean` | `false` | Shows a toggle that collapses the sidebar to a rail on wide screens. |

@@ -6,6 +6,8 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { AppShell } from '../src/components/AppShell';
+import { NumberInput } from '../src/components/NumberInput';
+import { GalliumProvider } from '../src/provider';
 import { Stat } from '../src/components/Stat';
 import { EmptyState } from '../src/components/EmptyState';
 import { expectNoAxeViolations } from './a11y.suite';
@@ -117,6 +119,28 @@ describe('AppShell', () => {
     expect(root).toHaveAttribute('data-density', 'compact');
     expect(root.style.color).toBe('red');
     expect(root.style.getPropertyValue('--ga-shell-sidebar-width')).toBe('248px');
+  });
+});
+
+describe('provider strings', () => {
+  const FR = { skipToMain: 'Aller au contenu', sidebar: 'Barre latérale', toggleSidebar: 'Replier la barre latérale', invalidNumber: 'Saisissez un nombre' };
+
+  it('translates the AppShell labels, and a prop still wins', () => {
+    const { unmount } = render(<GalliumProvider strings={FR}><AppShell collapsible sidebar={<Nav />}><p>Body</p></AppShell></GalliumProvider>);
+    expect(screen.getByRole('link', { name: 'Aller au contenu' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Barre latérale' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Replier la barre latérale' })).toBeInTheDocument();
+    unmount();
+    render(<GalliumProvider strings={FR}><AppShell sidebar={<Nav />} sidebarLabel="Atelier"><p>Body</p></AppShell></GalliumProvider>);
+    expect(screen.getByRole('complementary', { name: 'Atelier' })).toBeInTheDocument();
+  });
+
+  it('translates the NumberInput message for text that is not a number', async () => {
+    const user = userEvent.setup();
+    render(<GalliumProvider strings={FR}><NumberInput label="Masse" /></GalliumProvider>);
+    const field = screen.getByRole('spinbutton') as HTMLInputElement;
+    await user.type(field, 'abc');
+    expect(field.validationMessage).toBe('Saisissez un nombre');
   });
 });
 

@@ -927,7 +927,11 @@ var Gallium = (() => {
     dateTooLate: "Choose {date} or earlier.",
     commandPalette: "Command palette",
     searchCommands: "Type a command or search\u2026",
-    noCommands: "No matching commands"
+    noCommands: "No matching commands",
+    skipToMain: "Skip to main content",
+    sidebar: "Sidebar",
+    toggleSidebar: "Toggle sidebar",
+    invalidNumber: "Enter a valid number"
   };
   var Ctx = R.createContext({ strings: STRINGS, mode: "metal", roomTracking: true, density: "comfortable" });
   function GalliumProvider(p) {
@@ -7529,7 +7533,7 @@ var Gallium = (() => {
     }
     const shown = draft !== null ? draft : fmt2(value);
     const raw = malformed ? null : current();
-    const invalidMsg = p.invalidMessage || "Enter a valid number";
+    const invalidMsg = p.invalidMessage || g.strings.invalidNumber;
     useIsoLayoutEffect(() => {
       const el = inp.current;
       if (el && el.setCustomValidity) el.setCustomValidity(malformed ? invalidMsg : "");
@@ -10064,6 +10068,7 @@ var Gallium = (() => {
     );
   }
   var AppShell = R45.forwardRef(function AppShell2(p, ref) {
+    const strings = useGallium().strings;
     const ctrl = p.collapsed !== void 0;
     const [own, setOwn] = R45.useState(!!p.defaultCollapsed);
     const collapsible = !!p.collapsible;
@@ -10105,14 +10110,14 @@ var Gallium = (() => {
     const toggleBtn = collapsible ? h("button", {
       type: "button",
       className: "ga-shell__collapse",
-      "aria-label": p.collapseLabel || "Toggle sidebar",
+      "aria-label": p.collapseLabel || strings.toggleSidebar,
       "aria-expanded": !collapsed,
       "aria-controls": sideId,
       onClick: toggle
     }, h(Chevron)) : null;
     const aside = hasSidebar ? h(
       "aside",
-      { id: sideId, className: "ga-shell__sidebar", "aria-label": p.sidebarLabel || "Sidebar" },
+      { id: sideId, className: "ga-shell__sidebar", "aria-label": p.sidebarLabel || strings.sidebar },
       p.sidebarHeader != null || toggleBtn ? h(
         "div",
         { className: "ga-shell__sidebar-header" },
@@ -10135,7 +10140,7 @@ var Gallium = (() => {
         { className: "ga-shell__skip", href: "#" + mainId, onClick: () => {
           if (mainRef.current) mainRef.current.focus();
         } },
-        p.skipLabel || "Skip to main content"
+        p.skipLabel || strings.skipToMain
       ),
       aside,
       h(

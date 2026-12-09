@@ -43,8 +43,10 @@ Props on a component always win. Providers nest: an inner one overrides only wha
 | `presetToday`, `presetYesterday`, `presetLast7Days`, `presetLast30Days`, `presetThisMonth` | "Today", "Yesterday", "Last 7 days", "Last 30 days", "This month" | DateRangePicker built-in presets |
 | `dateTooEarly`, `dateTooLate` | "Choose {date} or later.", "Choose {date} or earlier." | DateRangePicker validation |
 | `commandPalette`, `searchCommands`, `noCommands` | "Command palette", "Type a command or search…", "No matching commands" | CommandPalette name, placeholder and empty message |
+| `skipToMain`, `sidebar`, `toggleSidebar` | "Skip to main content", "Sidebar", "Toggle sidebar" | AppShell skip link, sidebar landmark and collapse toggle |
+| `invalidNumber` | "Enter a valid number" | NumberInput, while the text is not a number |
 
-Keep the `{n}`, `{item}` and `{date}` placeholders in your translations. AppShell's labels (`skipLabel`, `collapseLabel`, `sidebarLabel`) and NumberInput's `invalidMessage` are props on those components.
+Keep the `{n}`, `{item}` and `{date}` placeholders in your translations.
 
 ## Conventions every component follows
 - `ref` reaches the focusable native control where there is one (a button, input, select or textarea), otherwise the outer element.
