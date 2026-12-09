@@ -195,6 +195,26 @@ describe('with the renderer', () => {
     expect(b).toHaveAttribute('data-ga-painted');
   });
 
+  it('a frame already queued when the context is lost does not mark surfaces painted again', async () => {
+    render(<Button>Queued</Button>);
+    const b = screen.getByRole('button', { name: 'Queued' });
+    await wait(50);
+    expect(b).toHaveAttribute('data-ga-painted');
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 40, clientY: 40 }));
+      E.cv!.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    });
+    expect(E.raf).not.toBe(0);
+    await wait(50);
+    expect(b).not.toHaveAttribute('data-ga-painted');
+    expect(b).toHaveClass('ga-flat');
+
+    act(() => { E.cv!.dispatchEvent(new Event('webglcontextrestored')); });
+    await wait(50);
+    expect(b).toHaveAttribute('data-ga-painted');
+  });
+
   it('a surface inside a scoped [data-theme] reads that container\'s tokens', async () => {
     const zen = (hex: string) => lin(parseColor(hex, [0, 0, 0, 1]));
     render(

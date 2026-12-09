@@ -201,6 +201,7 @@ const MAX_STEP = 0.05, MAX_EXIT_STEP = 1;
 
 function frame(now: number): void {
   E.raf = 0;
+  if (!E.ok) { E.last = 0; return; }
   const elapsed = E.last ? (now - E.last) / 1000 : 1 / 60;
   const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
   E.last = now;

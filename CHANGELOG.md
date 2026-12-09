@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Fixes
+- When the WebGL2 context is lost, a frame that was already queued no longer runs. It used to draw with the lost context and set `data-ga-painted` on surfaces again; the flat fallback still showed, but the attribute was wrong until the context came back.
+
 ## 0.6.5 - 2026-12-09
 
 Fixes
