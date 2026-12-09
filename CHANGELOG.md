@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 - 2026-12-09
+## 0.8.0 - 2026-12-10
 
 Custom metal
 - CSS tokens now set the metal: its alloy, finish, film, studio, rim depth and motion. An app that sets none of them renders the same pixels as 0.7.0. A browser test compares the old and new shaders to keep it so.
