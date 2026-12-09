@@ -11,6 +11,7 @@ on:
       - docs/**
       - CHANGELOG.md
       - package.json
+      - package-lock.json
       - site/**
       - .github/workflows/site.yml
   pull_request:
@@ -22,6 +23,7 @@ on:
       - docs/**
       - CHANGELOG.md
       - package.json
+      - package-lock.json
       - site/**
       - .github/workflows/site.yml
   workflow_dispatch:
@@ -50,7 +52,11 @@ jobs:
           cache-dependency-path: |
             site/package-lock.json
             examples/dashboard/package-lock.json
+            package-lock.json
       - run: npm ci
+      - name: Install the library's runtime dependencies, which the dashboard links to
+        run: npm ci --omit=dev --ignore-scripts
+        working-directory: .
       - name: Install the dashboard example
         run: npm ci
         working-directory: examples/dashboard
