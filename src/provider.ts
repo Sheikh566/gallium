@@ -89,6 +89,11 @@ export function fillToken(s: string, key: string, value: string | number): strin
 }
 
 export interface GalliumDefaults {
+  /**
+   * The alloy of every component inside that takes an alloy prop, when it sets none. Any built-in alloy, or one your
+   * tokens define with --<name>-f0. Without it, those components and the ones with no alloy prop (Toggle, Slider,
+   * Checkbox and the rest) follow the scope's --alloy, else gallium.
+   */
   alloy?: Alloy;
   size?: 'sm' | 'md' | 'lg';
   strings?: Partial<GalliumStrings>;

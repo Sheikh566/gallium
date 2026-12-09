@@ -5,6 +5,7 @@ import { RM } from '../renderer/motion';
 import { cx, nextSeed, omit, chain, localPoint } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { Alloy, ScrollAreaProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 type Axis = 'x' | 'y';
@@ -80,14 +81,15 @@ function Bar(p: BarProps) {
         const a = Math.min(lo + r, (lo + hi) / 2), b = Math.max(hi - r, (lo + hi) / 2), c = (y ? w : hh) / 2;
         const prim = y ? [1, B + c, B + a, B + c, B + b, r, 0.9 * thin, r, 0, 0, 0, 0] : [1, B + a, B + c, B + b, B + c, r, 0.9 * thin, r, 0, 0, 0, 0];
         return {
-          prims: [prim], k: 4, ripples: M.rip, wobble: 0.2, seed: M.seed, shadow: 0.6, small: true, alloy: pr.current.alloy, alpha: M.O.x,
+          prims: [prim], k: 4, ripples: M.rip, wobble: 0.2, seed: M.seed, shadow: 0.6, small: true, alpha: M.O.x,
           center: (y ? [B + c, B + (lo + hi) / 2] : [B + (lo + hi) / 2, B + c]) as [number, number]
         };
       }
     };
     return M;
   });
-  const live = useMetal(host, cvs, M, [p.alloy]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [alloy]);
 
   useIsoLayoutEffect(() => {
     const vp = p.vp.current, bar = host.current; if (!vp || !bar) return;

@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
 import { useGallium, fill } from '../provider';
 import type { PaginationProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -34,7 +35,7 @@ export const Pagination = R.forwardRef<HTMLElement, PaginationProps>(function Pa
   const st = R.useState(p.defaultPage || 1);
   const page = Math.max(1, Math.min(count || 1, ctrl ? p.page! : st[0]));
   const items = pageItems(page, count, p.siblings == null ? 1 : Math.max(0, p.siblings), p.boundaries == null ? 1 : Math.max(0, p.boundaries));
-  const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), cur = R.useRef<HTMLElement | null>(null), pr = useLatest(p);
+  const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), cur = R.useRef<HTMLElement | null>(null);
   const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: (nextSeed() * 6.7) % 83, page: -1, cy: 18, r: 18, rest: 1, has: false,
@@ -63,19 +64,18 @@ export const Pagination = R.forwardRef<HTMLElement, PaginationProps>(function Pa
         const thin = Math.sqrt(Math.min(1, rest / Math.max(len, 1)));
         return {
           prims: [[1, B + l, B + M.cy, B + r, B + M.cy, M.r, 0.9 * Math.max(0.55, thin), Math.min(12, M.r * 0.42), 0, 0.1, 0, 0]],
-          k: 6, ripples: M.rip, wobble: 0.5, seed: M.seed, sag: 0.0002, center: [B + (l + r) / 2, B + M.cy], shadow: 0.8,
-          alloy: pr.current.alloy || M.alloy
+          k: 6, ripples: M.rip, wobble: 0.5, seed: M.seed, sag: 0.0002, center: [B + (l + r) / 2, B + M.cy], shadow: 0.8
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   useIsoLayoutEffect(() => {
     const first = M.page < 0;
     if (M.page !== page || first) { M.page = page; M.measure(first); }
   });
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const live = useMetal(host, cvs, M, [alloy]);
   function go(n: number) {
     if (n < 1 || n > count || n === page) return;
     if (!ctrl) st[1](n);

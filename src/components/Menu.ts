@@ -8,6 +8,7 @@ import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import { Button } from './Button';
 import type { ButtonProps, MenuAction, MenuCheckItem, MenuItem, MenuProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -104,12 +105,12 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
         if (b - t < 4) return { prims: [] };
         const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M.x1 - M.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
         const rest = (rows.current[M.idx] ? rows.current[M.idx]!.offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
-        return { prims: [[0, B + (M.x0 + M.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M.rip, seed: M.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M.alloy };
+        return { prims: [[0, B + (M.x0 + M.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M.rip, seed: M.seed, center: [B + w / 2, cy], shadow: 0.7 };
       }
     };
     return M;
   });
-  M.alloy = p.alloy || g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const placed = usePlacement(open, trig, host, { side: p.side || 'bottom', align: p.align === 'end' ? 'end' : 'start', gap: 10, fitHeight: true });
   useIsoLayoutEffect(() => {
     if (!open) { M.idx = -1; M.grow.snap(0); if (active !== -1) setActive(-1); return; }
@@ -143,7 +144,7 @@ export const Menu = R.forwardRef<HTMLDivElement, MenuProps>(function Menu(p, ref
     clearTimeout(picking.current); picking.current = 0;
     const f = pending.current; pending.current = null; if (f) f();
   }, [open]);
-  const live = useMetal(host, cvs, M, [M.alloy]);
+  const live = useMetal(host, cvs, M, [alloy]);
   function enabled(i: number) { const it = items[i]; return isRow(it) && !it.disabled; }
   function move(from: number, d: number) { const n = items.length; for (let k = 1; k <= n; k++) { const i = (from + d * k + n * 4) % n; if (enabled(i)) return i; } return enabled(from) ? from : -1; }
   function trigEl(): HTMLElement | null { return trig.current && trig.current.querySelector('[aria-haspopup]'); }

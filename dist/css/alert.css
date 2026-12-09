@@ -40,6 +40,6 @@
 .ga-alert--success .ga-alert__title { color: var(--ga-patina, var(--patina)); }
 .ga-alert--warning .ga-alert__title { color: var(--ga-brass, var(--brass)); }
 .ga-alert--error .ga-alert__title { color: var(--ga-rust, var(--rust)); }
-.ga-alert__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+.ga-alert__bead.ga-flat { background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
 
 } /* @layer gallium.components */

@@ -6,6 +6,7 @@ import { cx, omit } from '../renderer/util';
 import { useGallium, fillToken, type GalliumStrings } from '../provider';
 import { useDayBeads, type DaySpan } from './dayBeads';
 import type { Alloy } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -41,7 +42,7 @@ interface DateRangePickerBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 
    */
   name?: string;
   form?: string;
-  /** The metal of the beads on the picked days. Default: the provider's alloy. */
+  /** The alloy of the beads on the picked days. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
   alloy?: Alloy;
   /** The trigger's id. */
   id?: string;
@@ -172,7 +173,7 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
   const grid = R.useRef<HTMLTableElement>(null), moved = R.useRef(false), pr = useLatest(p);
   const calRef = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), shownMonth = R.useRef('');
   const beads = useDayBeads(calRef);
-  beads.alloy = p.alloy || g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, beads);
 
   usePlacement(open, btn, panel, { side: 'bottom', align: 'start', gap: 6 });
 
@@ -264,7 +265,7 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
     }
     beads.aim([dayEl(endA), dayEl(range ? endB : endA)], spans, snap);
   });
-  const live = useMetal(calRef, cvs, beads, [beads.alloy]);
+  const live = useMetal(calRef, cvs, beads, [alloy]);
   R.useEffect(() => {
     if (!open) return;
     function onDoc(e: PointerEvent) { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); }

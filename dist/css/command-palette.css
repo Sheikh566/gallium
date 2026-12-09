@@ -46,14 +46,17 @@
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding-block: 6px; padding-inline: 12px;
   border-radius: 12px; text-align: start; color: var(--ga-ink, var(--ink)); cursor: pointer; user-select: none;
 }
-.ga-cmd__item.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
-.ga-cmd__item.is-active :is(.ga-cmd__desc, .ga-cmd__shortcut) { color: var(--ga-ink, var(--ink)); }
+.ga-cmd__item.is-active { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))); }
+.ga-cmd__item.is-active :is(.ga-cmd__desc, .ga-cmd__shortcut) { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
+.ga-cmd__item.is-active .ga-cmd__shortcut kbd { color: var(--ga-ink, var(--ink)); }
+.ga-cmd__surface:not(.ga-flat) .ga-cmd__item.is-active .ga-cmd__shortcut kbd { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
 /* Flat fallback: the active command sits in a well instead of on the bead. */
-.ga-cmd__surface.ga-flat .ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); text-shadow: none; }
+.ga-cmd__surface.ga-flat .ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); color: var(--ga-ink, var(--ink)); text-shadow: none; }
+.ga-cmd__surface.ga-flat .ga-cmd__item.is-active :is(.ga-cmd__desc, .ga-cmd__shortcut, .ga-cmd__icon) { color: var(--ga-ink, var(--ink)); }
 .ga-cmd__item[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
 .ga-cmd__icon { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--ga-ink-muted, var(--ink-muted)); }
 .ga-cmd__icon svg { display: block; width: 100%; height: 100%; }
-.ga-cmd__item.is-active .ga-cmd__icon { color: var(--ga-ink, var(--ink)); }
+.ga-cmd__item.is-active .ga-cmd__icon { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
 .ga-cmd__label { flex: 1 1 auto; min-width: 0; display: grid; font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); overflow-wrap: anywhere; }
 .ga-cmd__desc { display: block; font: 400 13px/18px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ga-cmd__shortcut { display: inline-flex; gap: 4px; flex: none; margin-inline-start: auto; }

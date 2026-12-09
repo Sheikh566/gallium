@@ -1,20 +1,19 @@
 import * as React from 'react';
-import { h, useModel, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas } from '../renderer/hooks';
 import { Spring } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed, smooth01, omit } from '../renderer/util';
-import { useGallium } from '../provider';
 import type { ProgressProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
 /** A progress bar; leave out value for indeterminate. */
 export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Progress(p, ref) {
-  const g = useGallium();
   const max = p.max == null ? 100 : p.max;
   const indet = p.value == null;
   const frac = indet ? 0 : Math.max(0, Math.min(1, p.value! / max));
-  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), groove = R.useRef<HTMLDivElement>(null), pr = useLatest(p);
+  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), groove = R.useRef<HTMLDivElement>(null);
   const M = useModel(() => {
     const M: any = {
       bleed: 14, frac, indet, seed: (nextSeed() * 8.3) % 59,
@@ -22,7 +21,7 @@ export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Pro
       floorEl: () => groove.current,
       step: (dt: number) => { const a = M.fill.step(dt); return a || (M.indet && !RM); },
       scene: (w: number, hh: number, B: number, now: number) => {
-        const y = B + hh / 2, base: any = { k: 7, seed: M.seed, shadow: 0.5, small: true, center: [B + w / 2, y], alloy: pr.current.alloy || M.alloy };
+        const y = B + hh / 2, base: any = { k: 7, seed: M.seed, shadow: 0.5, small: true, center: [B + w / 2, y] };
         if (M.indet) {
           const t = RM ? 0.35 : now / 1000, prims: number[][] = [];
           for (let i = 0; i < 3; i++) {
@@ -42,8 +41,8 @@ export const Progress = R.forwardRef<HTMLDivElement, ProgressProps>(function Pro
     return M;
   });
   if (M.frac !== frac || M.indet !== indet) { M.frac = frac; M.indet = indet; M.fill.t = frac; M.wake && M.wake(); }
-  M.alloy = g.alloy;
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [alloy]);
   const pct = Math.round(frac * 100);
   const labelId = R.useId() + '-l';
   const shown = indet ? null : (p.format ? p.format(p.value!) : pct + '%');

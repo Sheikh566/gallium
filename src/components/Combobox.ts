@@ -6,6 +6,7 @@ import { cx, omit } from '../renderer/util';
 import { useGallium, fillToken } from '../provider';
 import { useRowBead } from './rowBead';
 import type { Alloy } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -55,7 +56,7 @@ export interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   /** Replaces the hint; turns the border and note rust. */
   error?: ReactNode;
   placeholder?: string;
-  /** The metal of the bead under the active option. Default: the provider's alloy. */
+  /** The alloy of the bead under the active option. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
   alloy?: Alloy;
   /** The input's id. */
   id?: string;
@@ -115,7 +116,7 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
   const cvs = R.useRef<HTMLCanvasElement>(null);
   const pr = useLatest(p);
   const bead = useRowBead(panel, list);
-  bead.alloy = p.alloy || g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, bead);
 
   const typed = inCtrl ? p.inputValue || '' : query;
   const shownText = inCtrl ? typed : multi ? query : dirty ? query : selectedOpt ? optionText(selectedOpt) : value;
@@ -212,7 +213,7 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
     if (!open) bead.hide();
     else bead.follow(active >= 0 ? active : null, rows.current[active] || null);
   });
-  const live = useMetal(panel, cvs, bead, [bead.alloy]);
+  const live = useMetal(panel, cvs, bead, [alloy]);
   const seek = R.useRef(false);
   useIsoLayoutEffect(() => {
     if (seek.current) { seek.current = false; const i = typed ? first() : -1; if (i !== active) setActive(i); }

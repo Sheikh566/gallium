@@ -2,8 +2,8 @@ import * as React from 'react';
 import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, hoverPointer, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
-import { useGallium } from '../provider';
 import type { NavListItem, NavListLinkProps, NavListProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 const LEAN = 6, RADIUS = 14;
@@ -16,15 +16,13 @@ const itemKey = (it: NavListItem) => (it.value != null ? it.value : it.href);
  * gets aria-current="page". Links keep their native behaviour (Tab order, open in a new tab); there is no roving focus.
  */
 export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(p, ref) {
-  const g = useGallium();
   const items = p.items || [];
   const sel = p.value == null ? -1 : items.findIndex((it) => itemKey(it) === p.value);
-  const alloy = p.alloy || g.alloy;
   const vertical = p.orientation !== 'horizontal';
   const stacked = !vertical && p.layout === 'stacked';
   const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), lis = R.useRef<Array<HTMLLIElement | null>>([]);
   const setHost = useForkRef(host, ref);
-  const pr = useLatest({ alloy, vertical });
+  const pr = useLatest({ vertical });
   const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: (nextSeed() * 5.3) % 61, idx: -2, lean: -1, on: false, row: false, rest: 1, rk: '',
@@ -83,7 +81,7 @@ export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(
         const x = M.row ? main : mid, y = M.row ? mid : main;
         return {
           prims: [[0, x, y, M.row ? half : cross, M.row ? cross : half, rad, 0.9 * Math.max(0.6, thin), 12, 0, 0.14, 0, 0]],
-          k: 6, ripples: M.rip, wobble: 0.35, seed: M.seed, sag: 0.0002, shadow: 0.7, center: [x, y], alloy: pr.current.alloy
+          k: 6, ripples: M.rip, wobble: 0.35, seed: M.seed, sag: 0.0002, shadow: 0.7, center: [x, y]
         };
       }
     };
@@ -95,6 +93,7 @@ export const NavList = R.forwardRef<HTMLElement, NavListProps>(function NavList(
     if (M.rk && rk !== M.rk) M.measure(false);
     M.rk = rk;
   });
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const live = useMetal(host, cvs, M, [alloy]);
 
   function ripple(e: React.PointerEvent<HTMLElement>) {

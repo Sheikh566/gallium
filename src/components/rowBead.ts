@@ -7,7 +7,6 @@ type ElRef = { current: HTMLElement | null };
 type RowKey = string | number;
 
 export interface RowBead extends Model {
-  alloy?: string;
   follow: (key: RowKey | null, row: HTMLElement | null) => void;
   refresh: () => void;
   ripple: () => void;
@@ -61,7 +60,7 @@ export function useRowBead(host: ElRef, list: ElRef): RowBead {
         const thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
         return {
           prims: [[0, B + (x0 + x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]],
-          k: 4, ripples: rip, seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M.alloy
+          k: 4, ripples: rip, seed, center: [B + w / 2, cy], shadow: 0.7
         };
       }
     };

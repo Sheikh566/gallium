@@ -6,6 +6,7 @@ import { usePlacement, type Side } from '../renderer/place';
 import { cx, nextSeed, omit, chain, getElementRef } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { PopoverProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -18,7 +19,7 @@ export const Popover = R.forwardRef<HTMLDivElement, PopoverProps>(function Popov
   const open = p.open !== undefined ? !!p.open : st[0];
   const [shown, setShown] = R.useState(open);
   const vis = open || shown;
-  const pr = useLatest(p), openRef = useLatest(open), alloy = useLatest(p.alloy || g.alloy);
+  const pr = useLatest(p), openRef = useLatest(open);
   const baseId = R.useId(), panelId = p.id || baseId + '-panel', titleId = baseId + '-title';
   const trig = R.useRef<HTMLElement>(null), host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
   const arrowEl = R.useRef<HTMLSpanElement>(null), wasOpen = R.useRef(open);
@@ -49,13 +50,14 @@ export const Popover = R.forwardRef<HTMLDivElement, PopoverProps>(function Popov
         const out = 2.5 + 6.5 * gr, r = 5 * Math.min(1, gr * 1.3), bx = ex + nx * out, by = ey + ny * out;
         return {
           prims: [lens, [1, bx, by, bx, by, r, 1, r, 0, 0, 0, 0]], k: 6, seed: M.seed, center: [bx, by],
-          shadow: 0.6, small: true, tint: 0.35, alloy: alloy.current
+          shadow: 0.6, small: true, tint: 0.35
         };
       }
     };
     return M;
   });
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [alloy]);
 
   function request(v: boolean) {
     if (v === openRef.current) return;

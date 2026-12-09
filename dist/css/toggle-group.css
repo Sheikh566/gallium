@@ -15,7 +15,7 @@
   border-radius: var(--ga-radius-pill, var(--radius-pill, 999px)); cursor: pointer; transition: color 200ms;
   -webkit-tap-highlight-color: transparent;
 }
-.ga-tgroup__opt.is-pressed { color: var(--ga-ink, var(--ink)); text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-tgroup__opt.is-pressed { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))); }
 .ga-tgroup__opt:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
 .ga-tgroup__opt:disabled { cursor: not-allowed; opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); }
 @media (hover: hover) {
@@ -27,7 +27,7 @@
 .ga-tgroup[data-disabled] .ga-tgroup__opt:disabled { opacity: 1; }
 /* Pressed options past the eighth have no puddle (the renderer's primitive limit): a matte fill marks them, as does the flat fallback. */
 .ga-tgroup__opt.is-matte, .ga-tgroup.ga-flat .ga-tgroup__opt.is-pressed {
-  background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge));
+  background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge));
 }
 @media (prefers-reduced-motion: reduce) {
   .ga-tgroup__opt { transition: none; }

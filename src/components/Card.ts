@@ -1,25 +1,26 @@
 import * as React from 'react';
-import { h, useModel, useLatest, useMetal, metalCanvas } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas } from '../renderer/hooks';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
-import type { CardProps } from '../types';
+import type { Prim } from '../renderer/types';
+import type { Alloy, CardProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
-function Accent(p: { alloy?: string }): React.ReactElement {
-  const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
+function Accent(p: { alloy?: Alloy }): React.ReactElement {
+  const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
   const M = useModel(() => ({
     bleed: 12, seed: (nextSeed() * 8.3) % 59,
     floorEl: () => host.current && host.current.parentElement,
     scene: (w: number, hh: number, B: number) => {
       const s = Math.min(w, hh), x = B + w / 2, y = B + hh / 2;
-      return {
-        prims: [[6, x, y + s * 0.08, s * 0.25, s * 0.07, s * 0.46, 0.85, -s * 0.4, 0, 0, 0, 0]], k: 2, center: [x, y] as [number, number],
-        shadow: 0.7, small: true, tint: 0.5, alloy: pr.current.alloy
-      };
+      const drop: Prim = [6, x, y + s * 0.08, s * 0.25, s * 0.07, s * 0.46, 0.85, -s * 0.4, 0, 0, 0, 0];
+      return { prims: [drop], k: 2, center: [x, y] as [number, number], shadow: 0.7, small: true, tint: 0.5 };
     }
-  } as any));
-  const live = useMetal(host, cvs, M, [p.alloy], true);
+  }));
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [alloy], true);
   return h('span', { ref: host, className: cx('ga-card__accent', !live && 'ga-flat'), 'aria-hidden': true }, metalCanvas(cvs));
 }
 

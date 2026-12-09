@@ -219,5 +219,68 @@
   window.__ready = true;
 })();
 </script>
+<!-- Label ink and flat fill fixtures for custom-metal-css.spec.ts. Their names start with "ink-", so the block above
+     renders nothing for them; this block renders them into its own root. -->
+<div id="ink-root"></div>
+<script>
+(function () {
+  'use strict';
+  var R = window.React, h = R.createElement, G = window.Gallium;
+  var params = new URLSearchParams(location.search);
+  var theme = params.get('theme') || 'light';
+  var NAV = [{ label: 'Overview', href: '#overview' }, { label: 'Batches', href: '#batches', count: 13 }, { label: 'Vessels', href: '#vessels' }];
+  var MENU = [{ label: 'Seal batch' }, { label: 'Pour again', hint: '⌘ P' }, { label: 'Discard', tone: 'rust' }];
+  var TEAL = { '--alloy': 'teal', '--teal-f0': '#00ffee', '--teal-flat': '#7fd8d0', '--on-teal': '#0a2a28' };
+
+  function scope(id, attrs, kids) {
+    return h('section', Object.assign({ className: 'swatch', 'data-theme': theme, 'data-testid': id }, attrs), h('div', { className: 'row' }, kids));
+  }
+  function controls(prefix) {
+    return [
+      h(G.Button, { key: 'b', 'data-testid': prefix + '-btn' }, 'Start pour'),
+      h(G.Segmented, { key: 's', 'data-testid': prefix + '-seg', 'aria-label': 'Alloy', options: ['Gallium', 'Gilt', 'Copper'], defaultValue: 'Gilt' }),
+      h(G.NavList, { key: 'n', 'data-testid': prefix + '-nav', 'aria-label': prefix + ' nav', value: '#batches', items: NAV }),
+      h(G.Menu, { key: 'm', 'data-testid': prefix + '-menu', label: 'Actions', items: MENU }),
+      h(G.Tooltip, { key: 't', content: 'Seals the batch', open: true }, h('button', { type: 'button', 'data-testid': prefix + '-tip-anchor' }, 'Anchor')),
+      h(G.Pool, { key: 'p', 'data-testid': prefix + '-pool', droplets: 0 }, h('p', { style: { margin: 0 } }, 'Basin text'))
+    ];
+  }
+
+  var FIXTURES = {
+    'ink-obsidian': function () {
+      return scope('scope-obsidian', { style: { '--alloy': 'obsidian' } }, h(G.Button, { 'data-testid': 'btn-obsidian', iconStart: h('svg', { width: 20, height: 20, viewBox: '0 0 20 20', 'data-testid': 'btn-obsidian-icon' }, h('circle', { cx: 10, cy: 10, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 })) }, 'Start pour'));
+    },
+    'ink-noir': function () { return scope('scope-noir', { 'data-look': 'noir' }, controls('noir')); },
+    'ink-default': function () {
+      return h(R.Fragment, null,
+        scope('scope-default', {}, controls('default')),
+        h(G.GalliumProvider, { mode: 'flat' }, scope('scope-default-flat', {}, controls('flat'))));
+    },
+    'ink-nested': function () {
+      return scope('scope-nested', { style: { '--alloy': 'obsidian' } },
+        h(G.Dialog, { defaultOpen: true, title: 'Discard batch?', description: 'The pour cannot be undone.', 'data-testid': 'nested-dialog', dismissible: false,
+          actions: h(G.GalliumProvider, { alloy: 'gallium' }, h(G.Button, { 'data-testid': 'nested-gallium-btn' }, 'Keep it')) },
+          h(G.Checkbox, { 'data-testid': 'nested-check', defaultChecked: true }, 'Keep the mould'),
+          h(G.RadioGroup, { label: 'Vessel', options: ['Glass', 'Steel'], defaultValue: 'Steel', 'data-testid': 'nested-radios' })));
+    },
+    'ink-override': function () { return scope('scope-override', { style: TEAL }, h(G.Button, { 'data-testid': 'btn-override' }, 'Start pour')); },
+    'ink-flat': function () {
+      return h(G.GalliumProvider, { mode: 'flat' }, scope('scope-flat', {}, [
+        h(G.Button, { key: 'c', alloy: 'copper', 'data-testid': 'flat-copper' }, 'Copper'),
+        h(G.Button, { key: 'g', 'data-testid': 'flat-gallium' }, 'Gallium'),
+        h(G.Button, { key: 'o', alloy: 'obsidian', 'data-testid': 'flat-obsidian' }, 'Obsidian')
+      ]));
+    }
+  };
+
+  var wanted = (params.get('fixture') || '').split(',').filter(function (n) { return FIXTURES[n]; });
+  if (wanted.length) {
+    window.ReactDOM.createRoot(document.getElementById('ink-root')).render(h(R.Fragment, null, wanted.map(function (n) {
+      return h('section', { key: n, className: 'fixture', 'data-fixture': n, 'aria-label': n }, h('h2', null, n), h(FIXTURES[n]));
+    })));
+  }
+  window.__inkReady = true;
+})();
+</script>
 </body>
 </html>

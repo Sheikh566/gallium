@@ -6,6 +6,7 @@ import { RM } from '../renderer/motion';
 import { cx, localPoint, omit, nextSeed, chain, useInheritedDisabled } from '../renderer/util';
 import { useGallium } from '../provider';
 import { Spinner } from './Spinner';
+import { useSurfaceAlloy } from './surfaceAlloy';
 import type { ButtonProps } from '../types';
 
 const R = React;
@@ -48,7 +49,7 @@ function useShell(p: ButtonProps, liquidPulse: boolean, inherited: boolean) {
     busy ? h('span', { className: 'ga-vh' }, ', ' + (p.loadingText || g.strings.loading)) : null);
   const tag = link ? 'a' : 'button';
   const size = p.size || g.size || 'md';
-  return { g, link, busy, off, dim, inert, attrs, label, tag, size, alloy: p.alloy || g.alloy };
+  return { g, link, busy, off, dim, inert, attrs, label, tag, size };
 }
 
 function QuietButton({ p, fref }: { p: ButtonProps; fref: React.Ref<El> }): ReactElement {
@@ -62,11 +63,10 @@ function QuietButton({ p, fref }: { p: ButtonProps; fref: React.Ref<El> }): Reac
 
 function MetalButton({ p, fref }: { p: ButtonProps; fref: React.Ref<El> }): ReactElement {
   const host = R.useRef<El>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
-  const g = useGallium();
   const M = useModel(() => {
     const M: any = {
       bleed: 22, spread: new Spring(0, PRESS[0], PRESS[1]), swell: new Spring(1, 220, 0.5), rip: [], seed: (nextSeed() * 13.7) % 97,
-      busy: false, nextPulse: 0, alloy: undefined,
+      busy: false, nextPulse: 0,
       step: (dt: number, now: number) => {
         const a = M.spread.step(dt), b = M.swell.step(dt);
         let d = false;
@@ -87,18 +87,18 @@ function MetalButton({ p, fref }: { p: ButtonProps; fref: React.Ref<El> }): Reac
         const dim = q.disabled || M.off ? 0.45 : M.busy ? 0.8 : 1;
         return {
           prims: [[0, x, y, w / 2 + s, hh / 2 + s * 0.5, r + s * 0.5, 0.95 * M.swell.x * breathe, 12, 0, 0.18, 0, 0]],
-          k: 8, ripples: M.rip, wobble: 0.9, seed: M.seed, sag: 0.00022, center: [x, y], alpha: dim, alloy: q.alloy || M.alloy
+          k: 8, ripples: M.rip, wobble: 0.9, seed: M.seed, sag: 0.00022, center: [x, y], alpha: dim
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const busy = !!p.loading;
   if (M.busy !== busy) { M.busy = busy; M.nextPulse = 0; if (busy) { M.spread.t = 0; M.swell.t = 1; } M.wake && M.wake(); }
   const inherited = useInheritedDisabled(host);
   M.off = inherited && p.href == null;
-  const live = useMetal(host as React.RefObject<HTMLElement>, cvs, M, [p.disabled, M.off, p.alloy || g.alloy, p.shape, busy]);
+  const live = useMetal(host as React.RefObject<HTMLElement>, cvs, M, [p.disabled, M.off, alloy, p.shape, busy]);
   const rm = useReducedMotion();
   const s = useShell(p, live && !rm, inherited);
   const fork = useForkRef<El>(host, fref);

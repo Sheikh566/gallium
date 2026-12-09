@@ -9,7 +9,6 @@ type ElRef = { current: HTMLElement | null };
 export interface DaySpan { from: HTMLElement; to: HTMLElement; continuesBefore: boolean; continuesAfter: boolean }
 
 export interface DayBeads extends Model {
-  alloy?: string;
   aim: (ends: [HTMLElement | null, HTMLElement | null], spans: DaySpan[], snap: boolean) => void;
   ripple: (day: HTMLElement) => void;
   hide: () => void;
@@ -77,7 +76,7 @@ export function useDayBeads(host: ElRef): DayBeads {
         });
         const br = BAND_RADIUS * Math.max(0, Math.min(flow.x, 1.1));
         if (br > 1) bands.forEach((bn) => { prims.push([1, B + bn.x0, B + bn.y, B + bn.x1, B + bn.y, br, 0.8, br, 0, 0, 0, 0]); });
-        return { prims, k: 5, ripples: rip, seed, center: [B + w / 2, B + hh / 2], shadow: 0.7, alloy: M.alloy };
+        return { prims, k: 5, ripples: rip, seed, center: [B + w / 2, B + hh / 2], shadow: 0.7 };
       }
     };
     return M;

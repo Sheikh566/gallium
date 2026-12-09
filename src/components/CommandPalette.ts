@@ -6,6 +6,7 @@ import { trackModal, releaseModal } from './modal';
 import { useGallium } from '../provider';
 import { useRowBead } from './rowBead';
 import type { Alloy } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -43,7 +44,7 @@ export interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDialogEleme
   /** Which items match. Default: every word of the query appears in the label, description, keywords or group. false shows every item (server-side search). */
   filter?: ((item: CommandItem, query: string) => boolean) | false;
   footer?: ReactNode;
-  /** The metal of the bead under the active command. Default: the provider's alloy. */
+  /** The alloy of the bead under the active command. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
   alloy?: Alloy;
 }
 
@@ -83,7 +84,7 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
   const rows = R.useRef<Record<string, HTMLDivElement | null>>({}), returnTo = R.useRef<HTMLElement | null>(null), down = R.useRef(false);
   const surface = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
   const bead = useRowBead(surface, list);
-  bead.alloy = p.alloy || g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, bead);
 
   const setOpen = R.useCallback((v: boolean) => {
     if (v === openRef.current) return;
@@ -162,7 +163,7 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
     if (!open) bead.hide();
     else bead.follow(activeItem ? activeItem.id : null, activeItem ? rows.current[activeItem.id] : null);
   });
-  const live = useMetal(surface, cvs, bead, [bead.alloy]);
+  const live = useMetal(surface, cvs, bead, [alloy]);
 
   function run(it: CommandItem | undefined) {
     if (!it || it.disabled) return;

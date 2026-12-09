@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, hoverPointer } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas, useIsoLayoutEffect, hoverPointer } from '../renderer/hooks';
 import { Spring, LEAD, TRAIL, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { TabsProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 const PAD = 14, TH = 2.6, LEAN = 14;
@@ -19,10 +20,8 @@ export const Tabs = R.forwardRef<HTMLDivElement, TabsProps>(function Tabs(p, ref
   const val = ctrl ? p.value : st[0];
   const sel = tabs.findIndex((t) => t.value === val);
   const stop = sel >= 0 && !tabs[sel].disabled ? sel : firstOn;
-  const alloy = p.alloy || g.alloy;
   const base = R.useId();
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
-  const pr = useLatest({ alloy });
   const M = useModel(() => {
     const M: any = {
       bleed: 16, rip: [], seed: (nextSeed() * 3.7) % 53, idx: -2, lean: -1, cy: 40, rest: 1, on: false,
@@ -59,7 +58,7 @@ export const Tabs = R.forwardRef<HTMLDivElement, TabsProps>(function Tabs(p, ref
         return {
           prims: [[1, B + l, y, B + r, y, rad, 0.9, rad, 0, 0, 0, 0]],
           k: 4, ripples: M.rip, wobble: 0.3, seed: M.seed, shadow: 0.5, small: true, tint: 0.4,
-          center: [B + (l + r) / 2, y], alloy: pr.current.alloy
+          center: [B + (l + r) / 2, y]
         };
       }
     };
@@ -71,6 +70,7 @@ export const Tabs = R.forwardRef<HTMLDivElement, TabsProps>(function Tabs(p, ref
     if (M.rk && rk !== M.rk) M.measure(false);
     M.rk = rk;
   });
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const live = useMetal(host, cvs, M, [alloy]);
 
   function choose(i: number) {

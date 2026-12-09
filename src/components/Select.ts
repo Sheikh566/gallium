@@ -6,6 +6,7 @@ import { cx, nextSeed, normOpts, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import { useTypeahead, printable } from './Menu';
 import type { SelectOption, SelectProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -65,12 +66,12 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
         if (gr < 0.02 || b - t < 4) return { prims: [] };
         const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (M.x1 - M.x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
         const rest = (rows.current[M.idx] ? rows.current[M.idx]!.offsetHeight : 36) / 2, thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
-        return { prims: [[0, B + (M.x0 + M.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M.rip, seed: M.seed, center: [B + w / 2, cy], shadow: 0.7, alloy: M.alloy };
+        return { prims: [[0, B + (M.x0 + M.x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]], k: 4, ripples: M.rip, seed: M.seed, center: [B + w / 2, cy], shadow: 0.7 };
       }
     };
     return M;
   });
-  M.alloy = p.alloy || g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const placed = usePlacement(open, btn, host, { side: p.side || 'bottom', align: 'start', gap: 6, matchWidth: true, fitHeight: true });
   useIsoLayoutEffect(() => {
     if (!open) { M.idx = -1; M.grow.snap(0); return; }
@@ -87,7 +88,7 @@ export const Select = R.forwardRef<HTMLButtonElement, SelectProps>(function Sele
     document.addEventListener('pointerdown', onDoc);
     return () => { document.removeEventListener('pointerdown', onDoc); };
   }, [open]);
-  const live = useMetal(host, cvs, M, [M.alloy]);
+  const live = useMetal(host, cvs, M, [alloy]);
   R.useEffect(() => { if (p.disabled && open) setOpen(false); }, [p.disabled]);
   const nat = R.useRef<HTMLSelectElement>(null), dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
   useFormReset(nat, () => { if (!ctrlRef.current) st[1](dflt.current); bump((n) => n + 1); }, [p.form, p.name, p.required]);

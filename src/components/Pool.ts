@@ -4,15 +4,14 @@ import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { E } from '../renderer/engine';
 import { cx, localPoint, omit, rnd, nextSeed } from '../renderer/util';
-import { useGallium } from '../provider';
 import type { PoolProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 const PULL = 9;
 
 /** A hero surface: a lumpy-rimmed puddle with stray droplets that lean toward the pointer. */
 export const Pool = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
-  const g = useGallium();
   const host = R.useRef<HTMLElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const M = useModel(() => {
     const auto = nextSeed() * 101 + 7;
@@ -67,15 +66,15 @@ export const Pool = R.forwardRef<HTMLElement, PoolProps>(function Pool(p, ref) {
           const x = B + d.x + d.dx.x, y = B + d.y + d.dy.x;
           prims.push([1, x, y, x, y, d.r, 1.0, d.r, 0, 0, 0, 0]);
         });
-        return { prims, k: 10, ripples: M.rip, wobble: 1.5, seed: M.seed, sag: 0.00006, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M.alloy };
+        return { prims, k: 10, ripples: M.rip, wobble: 1.5, seed: M.seed, sag: 0.00006, center: [B + w / 2, B + hh / 2] };
       }
     };
     M.fit();
     return M;
   });
   R.useEffect(() => { M.drops = null; M.fit(); }, [p.seed, p.droplets]);
-  M.alloy = g.alloy;
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.seed, p.droplets]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [alloy, p.seed, p.droplets]);
   const fork = useForkRef(host, ref);
   const rest = omit(p, ['children', 'className', 'droplets', 'alloy', 'seed', 'as', 'onPointerDown']);
   return h(p.as || 'div', Object.assign(rest, {

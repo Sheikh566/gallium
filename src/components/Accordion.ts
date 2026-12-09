@@ -4,6 +4,7 @@ import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { AccordionProps, Alloy } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -26,7 +27,7 @@ function Bead(p: { open: boolean; disabled?: boolean; alloy?: Alloy; api: BeadAp
         }
         return {
           prims, k: 3, ripples: M.rip, seed: M.seed, shadow: 0.5, small: true, center: [x, top + 6 * e],
-          alpha: pr.current.disabled ? 0.45 : 1, alloy: pr.current.alloy
+          alpha: pr.current.disabled ? 0.45 : 1
         };
       }
     };
@@ -40,7 +41,8 @@ function Bead(p: { open: boolean; disabled?: boolean; alloy?: Alloy; api: BeadAp
     M.wake && M.wake();
   });
   p.api.poke = () => { if (!pr.current.disabled) { M.drip.v += 1.4; M.wake && M.wake(); } };
-  const live = useMetal(host, cvs, M, [p.disabled, p.alloy]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [p.disabled, alloy]);
   return h('span', { ref: host, className: cx('ga-acc__bead', !live && 'ga-flat'), 'aria-hidden': true }, metalCanvas(cvs));
 }
 

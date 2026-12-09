@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { h, useModel, useLatest, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
+import { h, useModel, useMetal, metalCanvas, useIsoLayoutEffect, useForkRef } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, nextSeed, omit } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { StepperProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -26,7 +27,7 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
   const current = Math.max(0, Math.min(n, Math.floor(p.current || 0)));
   const vertical = p.orientation === 'vertical';
   const done = current >= n;
-  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), marks = R.useRef<Array<HTMLElement | null>>([]), pr = useLatest(p);
+  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), marks = R.useRef<Array<HTMLElement | null>>([]);
   const M = useModel(() => {
     const M: any = {
       bleed: 20, rip: [], seed: (nextSeed() * 4.7) % 61, cur: -1, has: false, sx: 0, sy: 0, r: 16, bead: true,
@@ -57,13 +58,13 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
         if (gr > 0.02) { const r = M.r * Math.min(1.08, gr); prims.push([1, ex, ey, ex, ey, r, 0.95, Math.min(10, r * 0.42), 0, 0.15, 0, 0]); }
         return {
           prims, k: 7, ripples: M.rip, wobble: 0.4, seed: M.seed, center: [ex, ey], shadow: 0.75,
-          alpha: 1, alloy: pr.current.alloy || M.alloy
+          alpha: 1
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   useIsoLayoutEffect(() => {
     const first = M.cur < 0;
     const target = done ? n - 1 : current, bead = !done;
@@ -74,7 +75,7 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
     }
   });
   useIsoLayoutEffect(() => { if (M.cur >= 0) M.measure(true); }, [vertical, n]);
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const live = useMetal(host, cvs, M, [alloy]);
   const completedLabel = p.completedLabel || g.strings.completed;
   const check = h('svg', { className: 'ga-stepper__check', width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': true, focusable: 'false' },
     h('path', { d: 'M3.5 8.5 6.5 11.5 12.5 4.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' }));

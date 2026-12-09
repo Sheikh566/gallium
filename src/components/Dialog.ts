@@ -4,9 +4,9 @@ import { h, useModel, useLatest, useMetal, metalCanvas, animating } from '../ren
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { RM } from '../renderer/motion';
 import { cx, nextSeed } from '../renderer/util';
-import { useGallium } from '../provider';
 import { useModalShell, withTrigger, type Shell } from './modal';
 import type { DialogProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -34,8 +34,7 @@ function dialogBody(p: DialogProps, shell: Shell): ReactElement {
 }
 
 function LiquidDialog(p: Inner): ReactElement {
-  const g = useGallium();
-  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
+  const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
   const shell = useModalShell(p, p.fref, true);
   const fin = useLatest(shell.finish);
   const M = useModel(() => {
@@ -54,13 +53,13 @@ function LiquidDialog(p: Inner): ReactElement {
         const hx = r0 + (w / 2 - r0) * e, hy = r0 + (hh / 2 - r0) * Math.min(e, 1.04), cx0 = B + w / 2, cy0 = B + hh / 2;
         return {
           prims: [[0, cx0, cy0, hx, hy, Math.min(28, hy) * (0.6 + 0.4 * e1) + (1 - e1) * r0, 0.85, 16, 0, 0.16, 0, 0]],
-          k: 8, ripples: M.rip, wobble: 1.3, seed: M.seed, sag: 0.00005, center: [cx0, cy0], alloy: pr.current.alloy || M.alloy
+          k: 8, ripples: M.rip, wobble: 1.3, seed: M.seed, sag: 0.00005, center: [cx0, cy0]
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   if (M.open !== shell.open) {
     M.open = shell.open;
     M.closing = !shell.open && shell.mounted;
@@ -74,7 +73,7 @@ function LiquidDialog(p: Inner): ReactElement {
       M.spread.t = 1; M.wake && M.wake();
     }
   }, [shell.open]);
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, p.size, p.width]);
+  const live = useMetal(host, cvs, M, [alloy, p.size, p.width]);
   R.useEffect(() => {
     if (!shell.open && shell.mounted && !animating(live)) { M.closing = false; M.spread.snap(0); fin.current(); }
   }, [shell.open, shell.mounted, live]);

@@ -83,7 +83,7 @@ table.ga-date__grid tr { display: table-row; }
 .ga-date__cal > .ga-metal { z-index: 0; }
 @media not (forced-colors: active) {
   .ga-date__cal:not(.ga-flat) .ga-date__day:is(.is-selected, .is-in-range, .is-range-start, .is-range-end) {
-    background: none; color: var(--ga-ink, var(--ink)); font-weight: 700; text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo));
+    background: none; color: var(--ga-on-metal, var(--ga-ink, var(--ink))); font-weight: 700; text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo)));
   }
 }
 .ga-date__day:disabled, .ga-date__day[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; text-decoration: line-through; }

@@ -5,7 +5,14 @@
 @layer gallium.components {
 
 /* ---------- Pool ---------- */
-.ga-pool { position: relative; isolation: isolate; border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); padding: var(--ga-space-7, var(--space-7, 28px)); color: var(--ga-ink, var(--ink)); }
-.ga-pool__content { position: relative; z-index: 1; text-shadow: 0 0 8px var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-pool { position: relative; isolation: isolate; border-radius: var(--ga-radius-lg, var(--radius-lg, 28px)); padding: var(--ga-space-7, var(--space-7, 28px)); color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
+.ga-pool__content { position: relative; z-index: 1; text-shadow: 0 0 8px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))); }
+/* A quiet Button on a liquid Pool, Dialog or Toast sits on that metal. */
+.ga-pool .ga-pool__content .ga-btn--quiet { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
+/* Form labels resting on that metal take its ink too. The body captures the surface's ink, so a nested host such as a
+   RadioGroup's well, which resolves its own, cannot change it. */
+.ga-pool__content { --ga-surface-ink: var(--ga-on-metal); }
+.ga-pool__content :is(.ga-check, .ga-radio, .ga-slider, .ga-field__label) { color: var(--ga-surface-ink, var(--ga-ink, var(--ink))); }
+.ga-pool__content :is(.ga-radio__hint, .ga-slider__value, .ga-slider__scale, .ga-field:not(.is-error) .ga-field__note, .ga-field__count:not(.is-near, .is-full)) { color: var(--ga-surface-ink, var(--ga-ink-muted, var(--ink-muted))); }
 
 } /* @layer gallium.components */

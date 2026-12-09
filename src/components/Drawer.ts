@@ -7,6 +7,7 @@ import { cx, nextSeed } from '../renderer/util';
 import { useGallium } from '../provider';
 import { useModalShell, withTrigger } from './modal';
 import type { DrawerProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -18,7 +19,7 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
   const side = p.side || 'end', across = side === 'start' || side === 'end';
   const shell = useModalShell(p, ref, true);
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), panel = R.useRef<HTMLDivElement>(null);
-  const pr = useLatest(p), fin = useLatest(shell.finish), openRef = useLatest(shell.open);
+  const fin = useLatest(shell.finish), openRef = useLatest(shell.open);
   const [entered, setEntered] = R.useState(false);
   const timers = R.useRef<Array<ReturnType<typeof setTimeout>>>([]);
   function later(fn: () => void, ms: number) { timers.current.push(setTimeout(fn, ms)); }
@@ -48,15 +49,15 @@ export const Drawer = R.forwardRef<HTMLDialogElement, DrawerProps>(function Draw
         const prim = M.across ? [1, o, p0, o, p1, r, 0.95, r, 0, 0.03, 0, 0] : [1, p0, o, p1, o, r, 0.95, r, 0, 0.03, 0, 0];
         return {
           prims: [prim], k: 4, ripples: M.rip, wobble: 0.25, seed: M.seed, center: [B + w / 2, B + hh / 2],
-          shadow: 0.7, small: true, tint: 0.5, alloy: pr.current.alloy || M.alloy
+          shadow: 0.7, small: true, tint: 0.5
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   M.across = across;
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy, side, p.size], true);
+  const live = useMetal(host, cvs, M, [alloy, side, p.size], true);
   const liveRef = useLatest(live);
   function pour() {
     if (!openRef.current) return;

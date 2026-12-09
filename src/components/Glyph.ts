@@ -2,16 +2,15 @@ import * as React from 'react';
 import { h, useModel, useLatest, useMetal, metalCanvas, useForkRef, hoverPointer } from '../renderer/hooks';
 import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, omit, chain } from '../renderer/util';
-import { useGallium } from '../provider';
 import { SHAPES } from './glyphShapes';
 import { SILHOUETTES } from './glyphSilhouettes';
 import type { GlyphProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
 /** An inflated chrome shape. Decorative unless it has a label. */
 export const Glyph = R.forwardRef<HTMLSpanElement, GlyphProps>(function Glyph(p, ref) {
-  const gal = useGallium();
   const host = R.useRef<HTMLSpanElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), pr = useLatest(p);
   const size = p.size || 64;
   const M = useModel(() => {
@@ -22,13 +21,13 @@ export const Glyph = R.forwardRef<HTMLSpanElement, GlyphProps>(function Glyph(p,
         const q = pr.current, f = SHAPES[q.shape] || SHAPES.sparkle, s = Math.min(w, hh) * M.squash.x;
         const g = f(s, q), cx0 = B + w / 2, cy0 = B + hh / 2;
         const prims = g.prims.map((pp) => { const c = pp.slice(); c[1] += cx0; c[2] += cy0; return c; });
-        return { prims, k: g.k, ripples: M.rip, wobble: 0, seed: q.seed != null ? q.seed : M.seed, center: [B + w / 2, B + hh / 2], alloy: q.alloy || M.alloy, shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
+        return { prims, k: g.k, ripples: M.rip, wobble: 0, seed: q.seed != null ? q.seed : M.seed, center: [B + w / 2, B + hh / 2], shadow: 0.8, ceiling: [1.1, 3.4], studio: true };
       }
     };
     return M;
   });
-  M.alloy = gal.alloy;
-  const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, p.alloy || gal.alloy, p.seed]);
+  const alloy = useSurfaceAlloy(p.alloy, M);
+  const live = useMetal(host, cvs, M, [p.shape, p.points, p.rotate, alloy, p.seed]);
   const fork = useForkRef(host, ref);
   const rest = omit(p, ['shape', 'size', 'points', 'rotate', 'alloy', 'seed', 'label', 'className', 'style', 'onPointerEnter', 'onPointerLeave', 'onPointerDown']);
   const label = p.label;

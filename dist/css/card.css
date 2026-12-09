@@ -44,7 +44,7 @@
   .ga-card--link:hover .ga-card__link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 }
 .ga-card__accent { position: absolute; z-index: 3; top: 16px; inset-inline-end: 18px; width: 16px; height: 18px; pointer-events: none; }
-.ga-card__accent.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
+.ga-card__accent.ga-flat { background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); }
 @media (prefers-reduced-motion: reduce) {
   .ga-card--interactive { transition: none !important; }
 }

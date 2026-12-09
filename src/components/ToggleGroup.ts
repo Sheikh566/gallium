@@ -4,6 +4,7 @@ import { Spring, addRipple, ripplesAlive } from '../renderer/spring';
 import { cx, localPoint, nextSeed, normOpts, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import type { ToggleGroupOption, ToggleGroupProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 const MAX_METAL = 8;
@@ -28,9 +29,8 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
   const firstOn = opts.findIndex((o) => !o.disabled);
   const firstPressed = opts.findIndex((o, i) => pressed[i] && !o.disabled);
   const stop = focusIdx >= 0 && opts[focusIdx] && !opts[focusIdx].disabled ? focusIdx : firstPressed >= 0 ? firstPressed : firstOn;
-  const alloy = p.alloy || g.alloy;
   const host = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), btns = R.useRef<Array<HTMLButtonElement | null>>([]);
-  const pr = useLatest({ alloy, disabled: !!p.disabled });
+  const pr = useLatest({ disabled: !!p.disabled });
   const dflt = useLatest(p.defaultValue), bump = R.useState(0)[1];
   useFormReset(host, () => { if (!ctrl) st[1](clean(dflt.current)); bump((n) => n + 1); }, [p.form, p.name], p.form);
   const M = useModel(() => {
@@ -61,7 +61,7 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
         });
         return {
           prims: held.concat(draining).slice(0, MAX_METAL), k: 16, ripples: M.rip, wobble: 0.4, seed: M.seed, sag: 0.0002,
-          center: [B + w / 2, B + hh / 2], shadow: 0.8, alloy: pr.current.alloy, alpha: pr.current.disabled ? 0.45 : 1
+          center: [B + w / 2, B + hh / 2], shadow: 0.8, alpha: pr.current.disabled ? 0.45 : 1
         };
       }
     };
@@ -82,6 +82,7 @@ export const ToggleGroup = R.forwardRef<HTMLDivElement, ToggleGroupProps>(functi
     const key = JSON.stringify([M.order, M.order.map((v: string) => M.rects[v]), metal]);
     if (key !== M.key) { M.key = key; M.wake && M.wake(); }
   });
+  const alloy = useSurfaceAlloy(p.alloy, M);
   const live = useMetal(host, cvs, M, [alloy, p.disabled]);
 
   function toggle(i: number) {

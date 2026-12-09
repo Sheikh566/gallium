@@ -15,7 +15,8 @@
   cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .ga-btn__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--ga-space-2, var(--space-2, 8px)); }
-.ga-btn--liquid .ga-btn__label { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-btn--liquid { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
+.ga-btn--liquid .ga-btn__label { text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))); }
 .ga-btn--sm { height: 34px; padding: 0 16px; font-size: 13px; }
 .ga-btn--lg { height: 54px; padding: 0 28px; font-size: 16px; }
 .ga-btn--rect { border-radius: var(--ga-radius-md, var(--radius-md, 14px)); }
@@ -34,6 +35,7 @@
 /* ---------- Button: links, icons, loading ---------- */
 a.ga-btn { box-sizing: border-box; text-decoration: none; }
 a.ga-btn:hover { color: var(--ga-ink, var(--ink)); }
+a.ga-btn--liquid:hover { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
 .ga-btn__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
 .ga-btn__icon svg { width: 20px; height: 20px; }
 .ga-btn--sm .ga-btn__icon svg { width: 16px; height: 16px; }

@@ -47,7 +47,7 @@
 /* Flat fallback: the bead becomes a small zenith dot on the rim. */
 .ga-popover.ga-flat .ga-popover__arrow::before {
   content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge));
+  background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge));
 }
 .ga-popover.ga-flat[data-state="closed"] .ga-popover__arrow::before { display: none; }
 @media (prefers-reduced-motion: reduce) {

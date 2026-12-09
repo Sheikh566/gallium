@@ -24,7 +24,7 @@
 .ga-avatar__status[data-status="away"] { background: var(--ga-brass-wash, var(--brass-wash)); box-shadow: 0 0 0 2px var(--ga-ground, var(--ground)), inset 0 0 0 1.5px var(--ga-brass, var(--brass)); }
 .ga-avatar__status[data-status="busy"] { background: var(--ga-rust-wash, var(--rust-wash)); box-shadow: 0 0 0 2px var(--ga-ground, var(--ground)), inset 0 0 0 1.5px var(--ga-rust, var(--rust)); }
 .ga-avatar__bead { position: relative; width: 54%; height: 54%; }
-.ga-avatar__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
+.ga-avatar__bead.ga-flat { background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); border-radius: 50%; }
 .ga-avatar__status[data-status="offline"] .ga-avatar__bead.ga-flat { opacity: 0.55; }
 
 } /* @layer gallium.components */

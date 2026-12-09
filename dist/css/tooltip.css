@@ -27,11 +27,11 @@
 /* A zero-size marker Floating UI measures to centre the tail bead on the anchor. */
 .ga-tip__arrow { position: absolute; width: 0; height: 0; pointer-events: none; }
 .ga-tip__text {
-  position: relative; z-index: 1; font: 600 13px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); letter-spacing: 0.01em;
-  opacity: 0; visibility: hidden; transition: opacity 100ms, visibility 0s 100ms; text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo));
+  position: relative; z-index: 1; font: 600 13px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-on-metal, var(--ga-ink, var(--ink))); letter-spacing: 0.01em;
+  opacity: 0; visibility: hidden; transition: opacity 100ms, visibility 0s 100ms; text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo)));
 }
 .ga-tip.is-open .ga-tip__text { opacity: 1; visibility: visible; transition: opacity 200ms 140ms, visibility 0s; }
-.ga-tip.ga-flat { visibility: hidden; background: var(--ga-env-zenith, var(--env-zenith)); }
+.ga-tip.ga-flat { visibility: hidden; background: var(--ga-metal-fill, var(--ga-env-zenith, var(--env-zenith))); }
 .ga-tip.ga-flat.is-open { visibility: visible; }
 .ga-tip.ga-flat .ga-tip__text { opacity: 1; visibility: inherit; }
 @media (prefers-reduced-motion: reduce) {

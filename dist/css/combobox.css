@@ -63,11 +63,12 @@
   padding-block: 6px; padding-inline: 14px 12px; border-radius: 14px; text-align: start;
   font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); cursor: pointer; user-select: none;
 }
-.ga-combo__option.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-combo__option.is-active { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); text-shadow: 0 0 6px var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))), 0 1px 0 var(--ga-on-metal-halo, var(--ga-liquid-halo, var(--liquid-halo))); }
 .ga-combo__hint { font: 400 12px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
-.ga-combo__option.is-active .ga-combo__hint { color: var(--ga-ink, var(--ink)); }
+.ga-combo__option.is-active .ga-combo__hint { color: var(--ga-on-metal, var(--ga-ink, var(--ink))); }
 /* Flat fallback: the active option gets a wash instead of the bead. */
-.ga-combo__panel.ga-flat .ga-combo__option.is-active { background: var(--ga-wash, var(--wash)); text-shadow: none; }
+.ga-combo__panel.ga-flat .ga-combo__option.is-active { background: var(--ga-wash, var(--wash)); color: var(--ga-ink, var(--ink)); text-shadow: none; }
+.ga-combo__panel.ga-flat .ga-combo__option.is-active .ga-combo__hint { color: var(--ga-ink, var(--ink)); }
 .ga-combo__option.is-selected { font-weight: 600; }
 .ga-combo__option.is-selected::after {
   content: ""; flex: none; width: 6px; height: 10px; margin-inline-start: auto; margin-block-start: -3px;

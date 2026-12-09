@@ -5,6 +5,7 @@ import { cx, nextSeed, omit, chain } from '../renderer/util';
 import { useGallium } from '../provider';
 import { Spinner } from './Spinner';
 import type { ToastProps } from '../types';
+import { useSurfaceAlloy } from './surfaceAlloy';
 
 const R = React;
 
@@ -73,13 +74,13 @@ export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, 
         if (r0 < 0.3) return { prims: [] };
         return {
           prims: [[0, cx0, y, hx, hy, hy, 0.95, 12, 0, 0.12, 0, 0]], k: 6, ripples: M.rip, wobble: 0.8, seed: M.seed,
-          sag: 0.0002, center: [B + w / 2, y], alloy: pr.current.alloy || M.alloy
+          sag: 0.0002, center: [B + w / 2, y]
         };
       }
     };
     return M;
   });
-  M.alloy = g.alloy;
+  const alloy = useSurfaceAlloy(p.alloy, M);
   if (M.open !== open) {
     M.open = open;
     if (open) { M.fired = false; if (!shown) setShown(true); M.land(); }
@@ -94,7 +95,7 @@ export const Toast = R.forwardRef<HTMLDivElement, ToastProps>(function Toast(p, 
     M.tone = tone;
     if (M.open) { M.land(); M.wake && M.wake(); }
   }, [tone]);
-  const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
+  const live = useMetal(host, cvs, M, [alloy]);
   R.useEffect(() => {
     if (!open && !M.fired && !animating(live)) { M.fired = true; M.spread.snap(0); setShown(false); pr.current.onClosed && pr.current.onClosed(); }
   }, [open, live]);
