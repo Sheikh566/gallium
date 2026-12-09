@@ -338,7 +338,7 @@ function paint(s: Slot, now: number): void {
   if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift || !sameGround(it.look.ground, ground)) {
     const lamp = ground ? indicatorLamp(T, mat, lift, ground) : NO_LAMP;
     it.look = { theme: T, material: mat, ceil: lift, ground, lamp };
-    applyLabel(it.host, metalLabel(T, mat, lift, !ceil, lamp), it);
+    applyLabel(it.host, metalLabel(T, mat, lift, !ceil && !sc.indicator, lamp), it);
   }
   gl.uniform3fv(U.uLamp, it.look.lamp);
   gl.uniform3fv(U.uF0, mat.f0);

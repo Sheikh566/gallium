@@ -57,7 +57,7 @@ export const Stepper = R.forwardRef<HTMLDivElement, StepperProps>(function Stepp
         const gr = Math.max(0, M.grow.x);
         if (gr > 0.02) { const r = M.r * Math.min(1.08, gr); prims.push([1, ex, ey, ex, ey, r, 0.95, Math.min(10, r * 0.42), 0, 0.15, 0, 0]); }
         return {
-          prims, k: 7, ripples: M.rip, wobble: 0.4, seed: M.seed, center: [ex, ey], shadow: 0.75, indicator: true,
+          prims, k: 7, ripples: M.rip, wobble: 0.4, seed: M.seed, center: [ex, ey], shadow: 0.75,
           alpha: 1
         };
       }

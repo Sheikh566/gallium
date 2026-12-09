@@ -189,6 +189,13 @@
   }, []);
 
   function kit(m) {
+    if (params.get('kit') === 'beads') {
+      return [
+        h(G.Slider, { key: 's', 'data-testid': 'slider-' + m.id, label: 'Temperature', defaultValue: 34, min: 20, max: 40, style: { width: 200 } }),
+        h(G.Toggle, { key: 't', 'data-testid': 'toggle-' + m.id, 'aria-label': 'Heat ' + m.id }),
+        h(G.Stepper, { key: 'p', 'data-testid': 'stepper-' + m.id, 'aria-label': 'Pour ' + m.id, current: 1, steps: STAGES.map(function (s) { return { label: s.label }; }), style: { width: 300 } })
+      ];
+    }
     if (params.get('kit') !== 'indicators') {
       return [
         h(G.Button, { key: 'b', 'data-testid': 'btn-' + m.id }, 'Start pour'),

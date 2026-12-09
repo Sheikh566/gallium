@@ -1,6 +1,6 @@
 /* @ds-bundle: {"format":4,"namespace":"Gallium","components":[{"name":"Button"},{"name":"Toggle"},{"name":"Segmented"},{"name":"Slider"},{"name":"Pool"},{"name":"Glyph"},{"name":"Badge"},{"name":"TextField"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"Progress"},{"name":"Spinner"},{"name":"Toast"},{"name":"Dialog"},{"name":"Menu"},{"name":"Tooltip"},{"name":"Popover"},{"name":"Select"},{"name":"Toaster"},{"name":"Tabs"},{"name":"ScrollArea"},{"name":"ToggleGroup"},{"name":"Accordion"},{"name":"Drawer"},{"name":"Alert"},{"name":"Card"},{"name":"Textarea"},{"name":"Field"},{"name":"NumberInput"},{"name":"Skeleton"},{"name":"Avatar"},{"name":"Breadcrumbs"},{"name":"NavList"},{"name":"Pagination"},{"name":"Stepper"},{"name":"DataTable"},{"name":"Combobox"},{"name":"DateRangePicker"},{"name":"CommandPalette"},{"name":"AppShell"},{"name":"Stat"},{"name":"EmptyState"},{"name":"GalliumProvider"}]} */
 /*
-  Gallium 0.7.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
+  Gallium 0.8.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
   Browser script: reads React 18+ from window.React and window.ReactDOM, and sets window.Gallium.
   Built from src/ by tsup; edit the sources, not this file.
 */
@@ -1310,7 +1310,7 @@ var Gallium = (() => {
     if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift || !sameGround(it.look.ground, ground2)) {
       const lamp = ground2 ? indicatorLamp(T, mat, lift, ground2) : NO_LAMP;
       it.look = { theme: T, material: mat, ceil: lift, ground: ground2, lamp };
-      applyLabel(it.host, metalLabel(T, mat, lift, !ceil, lamp), it);
+      applyLabel(it.host, metalLabel(T, mat, lift, !ceil && !sc.indicator, lamp), it);
     }
     gl.uniform3fv(U.uLamp, it.look.lamp);
     gl.uniform3fv(U.uF0, mat.f0);
@@ -8763,7 +8763,6 @@ var Gallium = (() => {
             seed: M2.seed,
             center: [ex, ey],
             shadow: 0.75,
-            indicator: true,
             alpha: 1
           };
         }

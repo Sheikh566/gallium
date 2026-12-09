@@ -24,8 +24,8 @@ async function loadMetals(page: Page, theme: 'light' | 'dark', ids: string[]) {
 
 interface Contrast { median: number; p10: number; coverage: number; ink: string; side: string | null }
 
-function labelContrast(page: Page, testId: string): Promise<Contrast> {
-  return page.evaluate((id) => {
+function labelContrast(page: Page, testId: string, labelSelector = '.ga-btn__label'): Promise<Contrast> {
+  return page.evaluate(({ id, labelSelector }) => {
     const rgba = (css: string): number[] => {
       const c = document.createElement('canvas'); c.width = c.height = 1;
       const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillStyle = css; x.fillRect(0, 0, 1, 1);
@@ -38,12 +38,13 @@ function labelContrast(page: Page, testId: string): Promise<Contrast> {
     };
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     const btn = document.querySelector('[data-testid="' + id + '"]') as HTMLElement;
-    const label = btn.querySelector('.ga-btn__label') as HTMLElement, canvas = btn.querySelector('canvas.ga-metal') as HTMLCanvasElement;
+    const label = btn.querySelector(labelSelector) as HTMLElement, canvas = btn.querySelector('canvas.ga-metal') as HTMLCanvasElement;
     const side = btn.getAttribute('data-ga-ink'), ink = getComputedStyle(label).color;
     let behind = [255, 255, 255];
     for (let n = btn.parentElement; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0.99) { behind = c; break; } }
     const tl = lum(over(rgba(ink), behind));
-    const cr = canvas.getBoundingClientRect(), lr = label.getBoundingClientRect(), sx = canvas.width / cr.width, sy = canvas.height / cr.height;
+    const letters = document.createRange(); letters.selectNodeContents(label);
+    const cr = canvas.getBoundingClientRect(), lr = letters.getBoundingClientRect(), sx = canvas.width / cr.width, sy = canvas.height / cr.height;
     const x0 = Math.max(0, Math.floor((lr.left - cr.left) * sx)), y0 = Math.max(0, Math.floor((lr.top - cr.top) * sy));
     const w = Math.max(1, Math.min(canvas.width - x0, Math.ceil(lr.width * sx))), hgt = Math.max(1, Math.min(canvas.height - y0, Math.ceil(lr.height * sy)));
     const data = canvas.getContext('2d')!.getImageData(x0, y0, w, hgt).data;
@@ -55,7 +56,7 @@ function labelContrast(page: Page, testId: string): Promise<Contrast> {
     ratios.sort((a, b) => a - b);
     const at = (q: number) => ratios[Math.min(ratios.length - 1, Math.floor(q * ratios.length))];
     return { median: at(0.5), p10: at(0.1), coverage: covered / ratios.length, ink, side };
-  }, testId);
+  }, { id: testId, labelSelector });
 }
 
 function centre(page: Page, selector: string, at?: (w: number, h: number, dpr: number) => [number, number], offset: [number, number] = [0, 0]): Promise<number[]> {
@@ -209,6 +210,30 @@ for (const theme of ['light', 'dark'] as const) {
       test.info().annotations.push({ type: 'visible', description: `${kind}-${id}: ${(share * 100).toFixed(0)}% at ${VISIBLE_CONTRAST}:1 or more` });
       expect(share, kind + '-' + id).toBeGreaterThanOrEqual(VISIBLE_SHARE);
     }
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme === 'light' ? 'Daylight' : 'Night'}: a Slider and a Toggle take no label ink, a Stepper marker keeps 7:1, and no look warns about contrast`, async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'warning' && m.text().includes('labels on alloy')) warnings.push(m.text()); });
+    const ids = ['default', ...LOOKS];
+    await page.goto(HARNESS + '?fixture=metals&kit=beads&theme=' + theme + '&metals=' + ids.join(','));
+    await page.waitForFunction(() => (window as any).__ready === true);
+    test.skip(!(await page.evaluate(() => (window as any).Gallium.supported())), 'needs WebGL2');
+    for (const id of ids) await expect(page.locator(`[data-testid="stepper-${id}"][data-ga-painted]`)).toBeAttached({ timeout: 15_000 });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    for (const id of ids) {
+      for (const kind of ['slider', 'toggle']) {
+        const marked = await page.getByTestId(kind + '-' + id).evaluate((n) => n.matches('[data-ga-ink]') || !!n.querySelector('[data-ga-ink]'));
+        expect(marked, kind + '-' + id + ' is marked').toBe(false);
+      }
+      const c = await labelContrast(page, 'stepper-' + id, '.is-current .ga-stepper__marker');
+      test.info().annotations.push({ type: 'contrast', description: `stepper-${id}: ink ${c.ink} (${c.side || 'natural'}), median ${c.median.toFixed(2)}:1` });
+      expect(c.median, 'stepper-' + id + ' median').toBeGreaterThanOrEqual(7);
+    }
+    expect(warnings).toEqual([]);
   });
 }
 

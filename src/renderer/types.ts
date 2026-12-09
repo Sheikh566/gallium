@@ -18,7 +18,7 @@ export interface Scene {
   tint?: number;
   studio?: boolean;
   ceiling?: [number, number];
-  /** Marks a thin indicator (a fill, thread, bead or marker) that is not small: on a dark ground it gets the lamp small scenes get. */
+  /** Marks a thin indicator (a fill, thread or bead) that carries no label and is not small: on a dark ground it gets the lamp small scenes get. */
   indicator?: boolean;
 }
 
