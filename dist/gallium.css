@@ -168,7 +168,9 @@
 .ga-flat > .ga-metal { display: none; }
 .ga-btn--liquid:is(.ga-flat, :not([data-ga-painted])), .ga-pool:is(.ga-flat, :not([data-ga-painted])) { background: var(--ga-env-zenith, var(--env-zenith)); box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px var(--ga-edge, var(--edge)); }
 .ga-seg:is(.ga-flat, :not([data-ga-painted])) .is-selected { background: var(--ga-env-zenith, var(--env-zenith)); }
-.ga-glyph.ga-flat, .ga-badge__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
+.ga-badge__bead.ga-flat { background: var(--ga-env-zenith, var(--env-zenith)); border-radius: 50%; }
+.ga-glyph__flat { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--ga-env-zenith, var(--env-zenith)); stroke: var(--ga-edge, var(--edge)); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
+.ga-glyph__flat path { vector-effect: non-scaling-stroke; }
 
 @media (prefers-reduced-motion: reduce) {
   .ga-toggle__track, .ga-toggle__track.ga-flat::after, .ga-seg__opt { transition: none; }

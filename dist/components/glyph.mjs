@@ -1,7 +1,7 @@
 "use client";
 import {
   Glyph
-} from "../chunks/chunk-ZYR6UYVR.mjs";
+} from "../chunks/chunk-CEWDSVTC.mjs";
 import "../chunks/chunk-OBRHDKUD.mjs";
 import "../chunks/chunk-DGWLZX2Y.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";

@@ -2163,6 +2163,54 @@ var Gallium = (() => {
     }
   };
 
+  // src/components/glyphSilhouettes.ts
+  var n2 = (v) => String(Math.round(v * 100) / 100);
+  var at = (r, a) => n2(-Math.sin(a) * r) + " " + n2(-Math.cos(a) * r);
+  function star(points, outer, inner, join2, turn = 0) {
+    const step = Math.PI / points;
+    let d = "M" + at(outer, turn);
+    for (let i = 0; i < points; i++) d += join2 + at(inner, turn + (2 * i + 1) * step) + (join2 === "Q" ? " " : "L") + at(outer, turn + (2 * i + 2) * step);
+    return d + "Z";
+  }
+  function ellipse(cx2, cy, rx, ry, a) {
+    const ux = Math.cos(a) * rx, uy = Math.sin(a) * rx, deg = n2(a * 180 / Math.PI), arc = "A" + n2(rx) + " " + n2(ry) + " " + deg + " 1 0 ";
+    return "M" + n2(cx2 - ux) + " " + n2(cy - uy) + arc + n2(cx2 + ux) + " " + n2(cy + uy) + arc + n2(cx2 - ux) + " " + n2(cy - uy) + "Z";
+  }
+  function capsule(x0, y0, x1, y1, half) {
+    const len3 = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / len3 * half, ny = (x1 - x0) / len3 * half;
+    const arc = "A" + n2(half) + " " + n2(half) + " 0 0 0 ";
+    return "M" + n2(x0 + nx) + " " + n2(y0 + ny) + "L" + n2(x1 + nx) + " " + n2(y1 + ny) + arc + n2(x1 - nx) + " " + n2(y1 - ny) + "L" + n2(x0 - nx) + " " + n2(y0 - ny) + arc + n2(x0 + nx) + " " + n2(y0 + ny) + "Z";
+  }
+  function lens(cx2, cy, half, wide, a) {
+    const tx = -Math.sin(a) * half, ty = -Math.cos(a) * half, sx = Math.cos(a) * wide * 2, sy = -Math.sin(a) * wide * 2;
+    return "M" + n2(cx2 + tx) + " " + n2(cy + ty) + "Q" + n2(cx2 + sx) + " " + n2(cy + sy) + " " + n2(cx2 - tx) + " " + n2(cy - ty) + "Q" + n2(cx2 - sx) + " " + n2(cy - sy) + " " + n2(cx2 + tx) + " " + n2(cy + ty) + "Z";
+  }
+  var around = (count, turn, each, reach) => {
+    let d = "";
+    for (let i = 0; i < count; i++) {
+      const a = turn + i * 2 * Math.PI / count;
+      d += each(a, -Math.sin(a) * reach, -Math.cos(a) * reach);
+    }
+    return d;
+  };
+  var SILHOUETTES = {
+    sparkle: () => ({ d: star(4, 47, 13, "Q") }),
+    star: (q) => {
+      const n = q.points || 6;
+      return { d: star(n, 47, n > 5 ? 27 : 21, "L") };
+    },
+    burst: () => ({ d: star(8, 48, 30, "L", Math.PI / 8) }),
+    heart: () => ({ d: "M0 36C-14 24-40 8-40-12C-40-28-28-36-18-36C-9-36-3-31 0-24C3-31 9-36 18-36C28-36 40-28 40-12C40 8 14 24 0 36Z" }),
+    blob: () => ({ d: "M2-37C22-38 39-22 37 0C36 22 20 38-2 36C-24 35-38 20-37-2C-36-22-18-36 2-37Z" }),
+    ring: () => ({ d: ellipse(0, 0, 42, 42, 0) + ellipse(0, 0, 18, 18, 0), evenodd: true }),
+    drop: () => ({ d: "M0-46C6-28 25-8 25 14A25 25 0 0 1-25 14C-25-8-6-28 0-46Z" }),
+    twinkle: () => ({ d: star(4, 45, 4, "Q") }),
+    petals: () => ({ d: around(4, Math.PI / 4, (a, x, y) => ellipse(x, y, 15, 24, -a), 21) }),
+    trefoil: () => ({ d: around(3, 0, (a, x, y) => lens(x, y, 25, 12.5, a), 20) }),
+    chevron: () => ({ d: capsule(0, 12, -33, -17, 10) + capsule(0, 12, 33, -17, 10) }),
+    knot: () => ({ d: ellipse(0, 0, 36, 36, 0) + ellipse(7, -5, 10, 15, 0.5), evenodd: true })
+  };
+
   // src/components/Glyph.ts
   var R10 = React11;
   var Glyph = R10.forwardRef(function Glyph2(p, ref) {
@@ -2198,6 +2246,12 @@ var Gallium = (() => {
     const fork = useForkRef(host, ref);
     const rest = omit(p, ["shape", "size", "points", "rotate", "alloy", "seed", "label", "className", "style", "onPointerEnter", "onPointerLeave", "onPointerDown"]);
     const label = p.label;
+    const outline = live ? null : (SILHOUETTES[p.shape] || SILHOUETTES.sparkle)(p);
+    const flat = outline ? h(
+      "svg",
+      { className: "ga-glyph__flat", viewBox: "-50 -50 100 100", "aria-hidden": true, focusable: false },
+      h("path", { d: outline.d, fillRule: outline.evenodd ? "evenodd" : void 0, transform: p.rotate ? "rotate(" + p.rotate * 180 / Math.PI + ")" : void 0 })
+    ) : null;
     return h("span", Object.assign(rest, {
       ref: fork,
       className: cx("ga-glyph", !live && "ga-flat", p.className),
@@ -2221,7 +2275,7 @@ var Gallium = (() => {
         M.squash.v -= 1.2;
         M.wake && M.wake();
       }, p.onPointerDown)
-    }), metalCanvas(cvs));
+    }), metalCanvas(cvs), flat);
   });
 
   // src/components/Badge.ts
@@ -5287,10 +5341,10 @@ var Gallium = (() => {
           const nx = s === "left" ? 1 : s === "right" ? -1 : 0, ny = s === "top" ? 1 : s === "bottom" ? -1 : 0;
           const ex = B + (along2 ? a : s === "left" ? w : 0), ey = B + (along2 ? s === "top" ? hh : 0 : a);
           const run = 5 + 4 * g1, thick = 0.6 + 2.4 * g1;
-          const lens = [0, ex, ey, along2 ? run : thick, along2 ? thick : run, thick, 0.6, thick, 0, 0, 0, 0];
+          const lens2 = [0, ex, ey, along2 ? run : thick, along2 ? thick : run, thick, 0.6, thick, 0, 0, 0, 0];
           const out = 2.5 + 6.5 * gr, r = 5 * Math.min(1, gr * 1.3), bx = ex + nx * out, by = ey + ny * out;
           return {
-            prims: [lens, [1, bx, by, bx, by, r, 1, r, 0, 0, 0, 0]],
+            prims: [lens2, [1, bx, by, bx, by, r, 1, r, 0, 0, 0, 0]],
             k: 6,
             seed: M2.seed,
             center: [bx, by],
@@ -5590,9 +5644,9 @@ var Gallium = (() => {
       return ok(from) ? from : -1;
     }
     const first = () => step(-1, 1), last = () => step(opts.length, -1);
-    function setOpen(v, at) {
+    function setOpen(v, at2) {
       setOpenState(v);
-      setActive(v ? at == null ? -1 : at : -1);
+      setActive(v ? at2 == null ? -1 : at2 : -1);
     }
     function commit(i) {
       if (p.disabled || !ok(i)) return;
@@ -6392,7 +6446,7 @@ var Gallium = (() => {
     R26.useEffect(() => () => {
       if (drag.current) pr.current.onDrag(false);
     }, []);
-    const at = (e) => localPoint(host.current, e)[y ? 1 : 0];
+    const at2 = (e) => localPoint(host.current, e)[y ? 1 : 0];
     const scale = () => {
       const b = host.current, r = b.getBoundingClientRect(), o = y ? b.offsetHeight : b.offsetWidth;
       return o ? (y ? r.height : r.width) / o || 1 : 1;
@@ -6406,7 +6460,7 @@ var Gallium = (() => {
       const vp = p.vp.current, bar = host.current;
       if (!vp || !bar || e.button !== 0) return;
       e.preventDefault();
-      const g = measure2(vp, bar, p.axis, M.rtl), pos = at(e);
+      const g = measure2(vp, bar, p.axis, M.rtl), pos = at2(e);
       if (pos >= g.start && pos <= g.start + g.len) {
         if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
         drag.current = { id: e.pointerId, from: y ? e.clientY : e.clientX, raw: g.raw, per: g.max / Math.max(1, g.track - g.len) / scale() };
@@ -8675,9 +8729,9 @@ var Gallium = (() => {
       return i >= 0 && !!opts[i] && !opts[i].disabled;
     }
     function step(from, d) {
-      const at = view.indexOf(from);
-      for (let k = (at < 0 ? d > 0 ? -1 : view.length : at) + d; k >= 0 && k < view.length; k += d) if (ok(view[k])) return view[k];
-      return ok(from) && at >= 0 ? from : -1;
+      const at2 = view.indexOf(from);
+      for (let k = (at2 < 0 ? d > 0 ? -1 : view.length : at2) + d; k >= 0 && k < view.length; k += d) if (ok(view[k])) return view[k];
+      return ok(from) && at2 >= 0 ? from : -1;
     }
     const first = () => step(-1, 1), last = () => {
       for (let k = view.length - 1; k >= 0; k--) if (ok(view[k])) return view[k];
@@ -8688,9 +8742,9 @@ var Gallium = (() => {
       const c = pr.current.onInputChange;
       c && c(q);
     }
-    function setOpen(v, at) {
+    function setOpen(v, at2) {
       setOpenState(v);
-      setActive(v ? at == null ? -1 : at : -1);
+      setActive(v ? at2 == null ? -1 : at2 : -1);
     }
     function commitValue(v) {
       if (v === value) return;

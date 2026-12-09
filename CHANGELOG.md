@@ -5,6 +5,12 @@
 Fixes
 - A closing `Dialog`, `Drawer`, `Popover` or `Toast` now leaves in the same time however slow the frames are. Motion advances at most 50 ms a frame, so on a slow renderer, such as software WebGL, the closing ran in slow motion: at 200 ms a frame a dialog stayed open, and modal, for more than five seconds after Escape. A closing surface now follows the clock.
 
+Flat mode
+- Glyph keeps its shape without WebGL2. Every flat glyph was the same grey circle; each of the twelve shapes now draws its own outline, following `points` and `rotate`, with the hole cut out of a ring and a knot.
+
+Demo page
+- Where WebGL2 is unavailable, the Surface control shows Flat, is disabled, and says why, instead of showing Metal over flat surfaces.
+
 ## 0.6.4 - 2026-12-08
 
 Flat mode

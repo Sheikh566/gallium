@@ -287,11 +287,12 @@ import '@sheikh566/gallium/gallium.css';
   function Themed(p) { var v = useView(); return h(M.GalliumProvider, { mode: v.mode, density: v.density }, p.children); }
 
   mount('gallery-modes', h(function () {
-    var v = useView();
+    var v = useView(), metal = M.supported();
     return h(React.Fragment, null,
       h('div', { className: 'mode' }, h('span', { 'aria-hidden': true }, 'Surface'),
-        h(M.Segmented, { size: 'sm', 'aria-label': 'Surface', options: ['Metal', 'Flat'], value: v.mode === 'flat' ? 'Flat' : 'Metal',
-          onChange: function (x) { setView({ mode: x === 'Flat' ? 'flat' : 'metal' }); } })),
+        h(M.Segmented, { size: 'sm', 'aria-label': 'Surface', options: ['Metal', 'Flat'], disabled: !metal, value: v.mode === 'flat' || !metal ? 'Flat' : 'Metal',
+          onChange: function (x) { setView({ mode: x === 'Flat' ? 'flat' : 'metal' }); } }),
+        metal ? null : h('span', { className: 'no-metal', role: 'note' }, 'WebGL2 is unavailable here, so every surface is flat.')),
       h('div', { className: 'mode' }, h('span', { 'aria-hidden': true }, 'Density'),
         h(M.Segmented, { size: 'sm', 'aria-label': 'Density', options: ['Comfortable', 'Compact'], value: v.density === 'compact' ? 'Compact' : 'Comfortable',
           onChange: function (x) { setView({ density: x === 'Compact' ? 'compact' : 'comfortable' }); } })));
