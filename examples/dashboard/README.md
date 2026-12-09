@@ -19,7 +19,7 @@ The example links the library from the repo root (`"@sheikh566/gallium": "file:.
 | Vessels | Card (with `accent` on the vessel above range), Badge, Toggle, Slider, Progress, Skeleton, Spinner |
 | Settings | Tabs, TextField, Select, Field around a RadioGroup and Segmented, NumberInput, range Slider, Checkbox in a `<fieldset disabled>`, Accordion, Button `loading`, `toast.promise` |
 
-The sidebar's navigation is a NavList: a column on wide screens, a row on tablets, and a tab bar along the bottom on phones, as in [`docs/app-shell.md`](../../docs/app-shell.md). The top bar has Breadcrumbs, a search field, the command palette button, a Segmented theme switch (Auto, Day, Night), a notifications Popover and an account Menu. Navigation uses the URL hash, so Back and Forward step through the screens.
+The frame is an [AppShell](../../docs/components/app-shell.md): a sidebar that collapses to a rail (the choice is remembered), a sticky top bar, and below 768px a tab bar along the bottom in place of the sidebar. Both navigations are NavLists with the same items. The top bar has Breadcrumbs, a search field, the command palette button, a Segmented theme switch (Auto, Day, Night), a notifications Popover and an account Menu. Navigation uses the URL hash, so Back and Forward step through the screens.
 
 ## Batches: a data table workflow
 

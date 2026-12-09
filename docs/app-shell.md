@@ -89,4 +89,4 @@ Keep the phone chrome small: the brand, the tab bar or menu button, and one or t
 
 ## Example
 
-The [example dashboard](https://galliumui.dev/examples/dashboard/) ([source](https://github.com/Sheikh566/gallium/tree/main/examples/dashboard)) uses this shell: a sidebar with a NavList on wide screens, and a stacked NavList as a tab bar on phones.
+The [example dashboard](https://galliumui.dev/examples/dashboard/) ([source](https://github.com/Sheikh566/gallium/tree/main/examples/dashboard)) uses [AppShell](components/app-shell.md): a collapsible sidebar with a NavList on wide screens, and a stacked NavList as a tab bar on phones.

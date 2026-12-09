@@ -31,7 +31,7 @@ Design rules: metal only on controls a person touches and on one hero surface. B
 
 ## Start
 - [Getting started](docs/getting-started.md): install, the CSS imports, a first component, themes, per-component imports, script tag.
-- Example dashboard: a full app (app shell, data table with filters, forms, SVG charts) at https://galliumui.dev/examples/dashboard/, with its source in `examples/dashboard` at https://github.com/Sheikh566/gallium/tree/main/examples/dashboard. Read the source for how components combine.
+- Example dashboard: a full app (AppShell frame, data table with filters, forms, SVG charts) at https://galliumui.dev/examples/dashboard/, with its source in `examples/dashboard` at https://github.com/Sheikh566/gallium/tree/main/examples/dashboard. Read the source for how components combine.
 - [AI agents](docs/ai-agents.md): Markdown docs for agents, a prompt and an AGENTS.md block to paste.
 
 ## Components (42)

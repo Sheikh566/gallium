@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import {
+  AppShell,
   GalliumProvider,
   Toaster,
   Breadcrumbs,
@@ -49,6 +50,8 @@ const titles: Record<View, string> = {
 };
 
 const views = Object.keys(titles) as View[];
+const mainId = 'content';
+const navItems = nav.map((n) => ({ value: n.id, label: n.label, href: `#${n.id}`, icon: n.icon, count: n.count, countLabel: n.countLabel }));
 const hashView = (hash: string) => hash.slice(1).split('?')[0];
 const parseView = (hash: string): View => (views.includes(hashView(hash) as View) ? (hashView(hash) as View) : 'overview');
 const hashQuery = (hash: string) => new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '').get('q') ?? '';
@@ -85,8 +88,7 @@ function go(v: View) {
 
 export function App() {
   const [view, setView] = useState<View>(() => parseView(location.hash));
-  const narrow = useMedia('(max-width: 900px)');
-  const phone = useMedia('(max-width: 680px)');
+  const [rail, setRail] = useState(() => readPref('rail', ['open', 'collapsed'], 'open') === 'collapsed');
   const [theme, setTheme] = useState<Theme>(() => readPref('theme', ['auto', 'light', 'dark'], 'auto'));
   const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>(() => readPref('surface', ['metal', 'flat'], 'metal'));
   const [density, setDensity] = useState<Density>(() => readPref('density', ['comfortable', 'compact'], 'comfortable'));
@@ -94,7 +96,6 @@ export function App() {
   const nightNow = theme === 'dark' || (theme === 'auto' && systemDark);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [newBatchOpen, setNewBatchOpen] = useState(false);
-  const main = useRef<HTMLElement>(null);
   const firstView = useRef(true);
   const [query, setQuery] = useState(() => hashQuery(location.hash));
   const [seen, setSeen] = useState(false);
@@ -108,13 +109,14 @@ export function App() {
   }, [theme]);
   useEffect(() => { savePref('surface', surfaceMode); }, [surfaceMode]);
   useEffect(() => { savePref('density', density); }, [density]);
+  useEffect(() => { savePref('rail', rail ? 'collapsed' : 'open'); }, [rail]);
 
   useEffect(() => {
     if (hashView(location.hash) !== view) history.replaceState(null, '', `#${view}`);
     document.title = `${titles[view]} · Foundry console`;
     window.scrollTo({ top: 0 });
     if (firstView.current) firstView.current = false;
-    else main.current?.focus({ preventScroll: true });
+    else document.getElementById(mainId)?.focus({ preventScroll: true });
   }, [view]);
 
   useEffect(() => {
@@ -174,11 +176,13 @@ export function App() {
 
   return (
     <GalliumProvider mode={surfaceMode} density={density}>
-      <a className="skip-link" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
-        Skip to content
-      </a>
-      <div className="shell">
-        <aside className="sidebar">
+      <AppShell
+        collapsible
+        collapsed={rail}
+        onCollapsedChange={setRail}
+        mainId={mainId}
+        skipLabel="Skip to content"
+        sidebarHeader={
           <a className="brand" href="#overview">
             <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
               <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -189,24 +193,17 @@ export function App() {
               <span className="brand-sub text-caption">Line 2 · Rotterdam</span>
             </span>
           </a>
-          <NavList
-            aria-label="Main"
-            className="side-nav"
-            value={view}
-            orientation={narrow ? 'horizontal' : 'vertical'}
-            layout={phone ? 'stacked' : 'inline'}
-            items={nav.map((n) => ({ value: n.id, label: n.label, href: `#${n.id}`, icon: n.icon, count: n.count, countLabel: n.countLabel }))}
-          />
-          <div className="sidebar-foot">
-            <div className="shift-card">
-              <div className="text-label">Shift B</div>
-              <div className="text-caption">06:00 to 18:00 · 3 h 20 min left</div>
-            </div>
+        }
+        sidebar={<NavList aria-label="Main" value={view} items={navItems} />}
+        sidebarFooter={
+          <div className="shift-card">
+            <div className="text-label">Shift B</div>
+            <div className="text-caption">06:00 to 18:00 · 3 h 20 min left</div>
           </div>
-        </aside>
-
-        <div className="main">
-          <header className="topbar">
+        }
+        mobileNav={<NavList aria-label="Main" orientation="horizontal" layout="stacked" value={view} items={navItems} />}
+        header={
+          <div className="topbar">
             <Breadcrumbs
               className="topbar-crumbs"
               items={[
@@ -298,26 +295,24 @@ export function App() {
                 ]}
               />
             </div>
-          </header>
-
-          <main className="content" id="content" ref={main} tabIndex={-1} aria-label={titles[view]}>
+          </div>
+        }
+      >
             {view === 'overview' && <Overview onNavigate={go} />}
             {view === 'batches' && <Batches onQueryChange={setQuery} />}
             {view === 'vessels' && <Vessels />}
             {view === 'settings' && (
               <Settings surfaceMode={surfaceMode} onSurfaceModeChange={setSurfaceMode} density={density} onDensityChange={setDensity} />
             )}
-          </main>
-        </div>
-        <CommandPalette
+      </AppShell>
+      <CommandPalette
           open={paletteOpen}
           onOpenChange={setPaletteOpen}
           items={commands}
           placeholder="Go to a screen, start a batch, change a preference…"
           footer={<span className="text-caption muted">↑ ↓ to move · Enter to run · Esc to close</span>}
         />
-        <NewBatchDialog open={newBatchOpen} onOpenChange={setNewBatchOpen} />
-      </div>
+      <NewBatchDialog open={newBatchOpen} onOpenChange={setNewBatchOpen} />
       <Toaster placement="top-center" />
     </GalliumProvider>
   );
