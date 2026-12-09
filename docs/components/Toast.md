@@ -24,7 +24,7 @@ const [open, setOpen] = useState(true);
 - `tone`: `"neutral"` (default), `"success"`, `"warning"`, `"error"` or `"loading"`. Success, warning and error show a matte oxide dot (`patina`, `brass`, `rust`) beside the message. Loading shows a small Spinner.
 - `dismissible`: default `true`. `false` hides the close button even with `onDismiss`.
 - `action`: a node placed before the close button, usually `<Button variant="quiet" size="sm">Undo</Button>`.
-- `alloy`: `"gallium"` or `"gilt"`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the root element, which carries `data-state="open"` or `"closed"` and `data-tone`.
 
 ## Guidelines
@@ -35,4 +35,4 @@ const [open, setOpen] = useState(true);
 - Keep 26px clear around it for the splash and shadow.
 
 ## Metal
-The toast lands as a drop at its leading end, splashes and spreads into a pill, and the message fades in once the puddle has spread. Closing reverses this, then calls `onClosed`. A tone change keeps the same surface and sends a ripple from the tone mark. The metal stays gallium or gilt whatever the tone.
+The toast lands as a drop at its leading end, splashes and spreads into a pill, and the message fades in once the puddle has spread. Closing reverses this, then calls `onClosed`. A tone change keeps the same surface and sends a ripple from the tone mark. The metal keeps its alloy whatever the tone.

@@ -38,4 +38,4 @@ Each thumb is a native range input with the platform's keys.
 - The slider fills its container up to 360px. It is horizontal only, and runs left to right even under `dir="rtl"` to match the metal.
 
 ## Metal
-A gallium bead sits in the groove and trails a thin thread back to the start. A range has two beads joined by a thread. Bead and thread meet in a smooth union, so a neck forms where they join. A fast drag stretches the bead along the groove, because its two ends ride different springs.
+A gallium bead sits in the groove and trails a thin thread back to the start. A range has two beads joined by a thread. Bead and thread meet in a smooth union, so a neck forms where they join. A fast drag stretches the bead along the groove, because its two ends ride different springs. Slider has no `alloy` prop: the metal takes the scope's `--alloy`, gallium by default.

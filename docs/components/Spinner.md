@@ -10,7 +10,7 @@ Spinner shows that something is loading when progress cannot be measured.
 ## Props
 - `size`: px. Default 40.
 - `label`: the accessible name. Default "Loading" (the provider's `strings.loading`).
-- `alloy`: `"gallium"` or `"gilt"`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the outer element, which has `role="status"`.
 
 ## Guidelines

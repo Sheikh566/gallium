@@ -19,7 +19,7 @@ Tabs switch between a few peer views of one subject, showing one panel at a time
 - `aria-label`, or `aria-labelledby` with the id of a visible heading: names the tab list.
 - `size`: `"md"` (default, 40px tabs) or `"sm"` (32px). Falls back to the provider's size.
 - `keepMounted`: keeps every panel's content rendered while hidden, to preserve form state or scroll. By default only the selected panel renders its content. Every panel element exists either way, so each tab's `aria-controls` resolves.
-- `alloy`: `"gallium"` or `"gilt"` for the thread.
+- `alloy`: the thread's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes (`id`, `className`, `style`, `data-*`) go on the outer element. `aria-label` and `aria-labelledby` go on the tab list.
 
 ## State

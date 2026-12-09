@@ -10,7 +10,7 @@ GalliumProvider sets the default alloy, control size and built-in words for ever
 Props on a component always win. Providers nest: an inner one overrides only what it sets.
 
 ## Props
-- `alloy`: `"gallium"` or `"gilt"`. The default for every metal component that takes `alloy`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). The default for every metal component that takes `alloy`. Unset, those components take the scope's `--alloy` (gallium). Toggle, Slider, Checkbox, RadioGroup, Segmented, Badge, Avatar, Alert and Tooltip take no `alloy`, so only `--alloy` reaches them.
 - `size`: `"sm"`, `"md"` or `"lg"`. The default for Avatar, Button, Menu's trigger, Select, Tabs and ToggleGroup. Select, Tabs and ToggleGroup have no `lg` and use `md` for it. Segmented does not read it.
 - `strings`: any of the keys below. Pass only the ones you change; the rest keep their defaults.
 - `mode`: `"metal"` (default) or `"flat"`. Flat draws every component inside with CSS only. See [Theming and integration](../theming-and-integration.md).
@@ -56,4 +56,5 @@ Keep the `{n}`, `{item}` and `{date}` placeholders in your translations.
 
 ## Guidelines
 - Wrap the app once, at the root. Nest a second provider for a region that needs a different alloy or size.
+- To change the alloy of every metal surface, set `--alloy` in CSS instead, or pick a look. See [Customizing the metal](../customizing-metal.md).
 - Translate the strings here, once, instead of on each component.

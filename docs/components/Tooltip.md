@@ -35,4 +35,4 @@ Tooltip shows a short text hint for a control on hover or keyboard focus.
 - The open tip takes the pointer, and a bridge covers the gap to the anchor, so the pointer can move onto the text without it closing (WCAG 1.4.13).
 
 ## Metal
-The tip is a small gallium puddle that grows out of a drop on the side facing its anchor, with a satellite bead joined to it by a neck. The tip shifts along its side to stay on screen, and the drop and bead stay centred on the anchor.
+The tip is a small gallium puddle that grows out of a drop on the side facing its anchor, with a satellite bead joined to it by a neck. The tip shifts along its side to stay on screen, and the drop and bead stay centred on the anchor. Tooltip has no `alloy` prop: the tip takes the scope's `--alloy`, gallium by default.

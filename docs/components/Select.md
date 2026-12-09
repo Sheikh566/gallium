@@ -24,7 +24,7 @@ Select is a field that opens a list of options to choose one.
 - `size`: `"md"` (44px) or `"sm"` (34px). Default the provider's size when that is `"sm"`, else `"md"`.
 - `name`, `form`, `required`, `invalid`: form behaviour. With `name` or `required`, a hidden native `<select>` carries the value: it submits under `name`, autofill can set it, and `required` with nothing chosen blocks submission (focus then moves to the field). A form reset restores an uncontrolled Select to `defaultValue`.
 - `side`: `"bottom"` (default) or `"top"`. The list flips when there is no room, is at least as wide as the field, and is capped to the space available.
-- `alloy`: the bead's alloy. Default the provider's alloy.
+- `alloy`: the bead's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `renderOption(option, { selected, active })`: renders the content of each option row in place of the label, hint and check mark. Set `textValue` on options whose content is not plain text, so typeahead can match them.
 - `ref` reaches the field's `<button>`. Other attributes go on the outer element, which has `data-state` `open` or `closed`, and `data-disabled` and `data-invalid` when they apply. Options have `aria-selected` and `data-state` `checked` or `unchecked`.
 

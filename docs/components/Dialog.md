@@ -29,7 +29,7 @@ Dialog is a modal window for a short decision or a focused task, built on the na
 - `width`: CSS width of the surface. Overrides `size`.
 - `surface`: `"liquid"` (default) or `"matte"`. Use matte for forms, lists or anything over two sentences. On either surface, content taller than the screen scrolls between the title and the actions, so the actions stay in view.
 - `dismissible`: `false` stops a backdrop click from closing it. Default `true`, or `false` for an alertdialog. Only a press that starts and ends on the backdrop counts.
-- `alloy`: `"gallium"` or `"gilt"`. Default the provider's `alloy`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `onClosed`: called after it has fully closed.
 - `ref` and other attributes go on the `<dialog>`, which carries `data-state="open|closed"` and `data-size`.
 

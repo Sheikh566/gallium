@@ -25,4 +25,4 @@ const [nightPour, setNightPour] = useState(false);
 - The whole row (bead and label) is one `role="switch"` button. Do not wrap it in another label.
 
 ## Metal
-A gallium bead sits in a machined groove and rolls to the other end when switched. Its leading edge runs ahead on `spring-lead` and its trailing edge follows on `spring-trail`, so the bead stretches as it travels and wobbles as it lands. Pressing widens it toward where it will go. When on, the groove turns `gilt` and the bead reflects that gold along its rim.
+A gallium bead sits in a machined groove and rolls to the other end when switched. Its leading edge runs ahead on `spring-lead` and its trailing edge follows on `spring-trail`, so the bead stretches as it travels and wobbles as it lands. Pressing widens it toward where it will go. When on, the groove turns `gilt` and the bead reflects that gold along its rim. Toggle has no `alloy` prop: the bead takes the scope's `--alloy`, gallium by default.

@@ -45,7 +45,7 @@ const results = useCommandSearch(query); // CommandItem[]
 | `query`, `onQueryChange` | `string`, `(q) => void` | | Controls the search text. Uncontrolled, the search clears each time it opens. |
 | `filter` | `(item, query) => boolean \| false` | every word of the query appears in the label, description, keywords or group | `false` shows every item, for server-side search. |
 | `footer` | `ReactNode` | | A line under the list, such as key hints. |
-| `alloy` | `'gallium' \| 'gilt'` | the provider's alloy | The bead's alloy. |
+| `alloy` | `Alloy` | the provider's alloy, else `--alloy` | The bead's alloy: a [built-in alloy](../customizing-metal.md#alloy) or your own. |
 
 `ref` reaches the `<dialog>`. Other attributes go on it too; it has `data-state` `open` or `closed`.
 

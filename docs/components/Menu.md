@@ -27,7 +27,7 @@ Menu is a button that opens a short list of actions or settings.
 - `side`: `"bottom"` (default), `"top"`, `"left"` or `"right"`. The panel flips to the other side and shifts along it to stay on screen.
 - `align`: `"start"` (default) or `"end"`. Lines the panel up with that edge of the trigger.
 - `open` and `onOpenChange(open)` for controlled use, or `defaultOpen`.
-- `alloy`: the bead's alloy. Default the provider's alloy.
+- `alloy`: the bead's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `renderItem(item, { active, checked })`: renders the content of each action or checkable row in place of the check, icon, label and hint. Set `textValue` on items whose content is not plain text, so typeahead can match them.
 - `ref` reaches the outer element; other attributes go on it.
 

@@ -22,7 +22,7 @@ Drawer is a modal panel that slides in from an edge of the viewport for details,
 - `children` and `actions` may be functions that receive `close()`.
 - `size`: width for start and end drawers (default 400px), height for top and bottom ones (default: as tall as the content). Either way it stays 48px short of the viewport.
 - `dismissible`: `false` stops a backdrop click from closing it. Default `true`.
-- `alloy`: `"gallium"` or `"gilt"` for the edge line. Default the provider's `alloy`.
+- `alloy`: the edge line's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `onClosed`: called after it has fully closed.
 - `ref` and other attributes go on the `<dialog>`, which carries `data-state="open|closed"` and `data-side`.
 

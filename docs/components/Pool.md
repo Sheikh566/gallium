@@ -12,7 +12,7 @@ Pool is a large gallium puddle that holds the one figure, status or short title 
 ## Props
 - `children` (required): short content. A `text-label`, a `text-display` or `text-data-lg` figure, one line of `text-body`.
 - `droplets`: stray droplets around the rim, 0–6. Default 3.
-- `alloy`: `"gallium"` or `"gilt"`. Default the provider's alloy, else `"gallium"`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `seed`: a number. Fixes the droplet layout and rim shape across renders.
 - `as`: the element to render. Default `div`.
 - `ref` and other attributes go on that element.

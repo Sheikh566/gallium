@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.8.0 - 2026-12-09
+
+Custom metal
+- CSS tokens now set the metal: its alloy, finish, film, studio, rim depth and motion. An app that sets none of them renders the same pixels as 0.7.0. A browser test compares the old and new shaders to keep it so.
+- An alloy is a name with three tokens: `--<name>-f0` (colour), `--<name>-finish` (0 mirror to 1 satin) and `--<name>-film` (0 none to 1 strong iridescent film). Any name whose `--<name>-f0` is defined is an alloy, so `alloy="brandium"` uses your own.
+- Five alloys ship beside gallium and gilt: copper, rose, obsidian, bismuth and pearl.
+- `--alloy` sets the default alloy of a scope. It reaches every metal surface, including the nine components with no `alloy` prop: Toggle, Slider, Checkbox, RadioGroup, Segmented, Badge, Avatar, Alert and Tooltip. A component's `alloy` prop and the provider's `alloy` still win.
+- An unknown alloy renders as gallium and warns once in the console.
+- `--studio` picks the reflected room: `loft` (the room Gallium always had, and the default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of studios that have coloured lights.
+- `--meniscus-scale` (0.6 to 1.5, default 1) scales rim width and Glyph dome height.
+- `--viscosity` (0.5 to 2, default 1) makes every liquid spring slower or faster. It is read from `:root` only, and the reflected room keeps its own spring.
+- The renderer reads these tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when `data-look` changes, as it does for `data-theme`.
+
+Looks
+- New `looks.css` and `looks.prefixed.css` define five looks under `[data-look]`: `noir`, `holo`, `pearl`, `forge` and `mercury`.
+- A look sets the alloy, studio, accents, meniscus scale and viscosity. It leaves ground, ink, type and the `gilt` accent to the theme, so each look works in Daylight and Night.
+- On `<html>` a look also changes motion. On a region it changes material and light only.
+
+Labels
+- The renderer picks the label ink of each surface so labels keep 7:1 on any alloy and studio. It keeps `ink` where that reaches 7:1, else it switches to the new `ink-on-dark` or `ink-on-light`, with `halo-on-dark` or `halo-on-light`.
+- It warns once per alloy when even the better ink stays under 4.5:1. `--on-<name>` fixes an alloy's label colour.
+- It marks the surface's host with `data-ga-ink="light"` or `"dark"`, inline `--ga-on-metal` and inline `--ga-metal-fill`. Gallium's CSS reads them, and they are public styling hooks. With the default tokens, gallium surfaces get no marks.
+- Every built-in alloy in the loft, and every look, is tested to 7:1 in both themes.
+
+Flat mode
+- Copper, rose, obsidian, bismuth and pearl have a flat fill for each theme (`--<name>-flat`). It shows in flat mode, without WebGL2 and before the first frame. Gallium and gilt keep their grey fill.
+
+Types
+- `Alloy` is `'gallium' | 'gilt' | 'copper' | 'rose' | 'obsidian' | 'bismuth' | 'pearl'` or any other string, so a custom alloy name type-checks.
+
+Docs
+- New guide: [Customizing the metal](docs/customizing-metal.md). Theming and integration, the brand book, GalliumProvider and every component with an `alloy` prop list the new values and tokens.
+
+Changes that can affect existing code
+- The renderer now reads `--alloy`, `--studio`, `--meniscus-scale` and `--viscosity`, plain or with the `--ga-` prefix, and treats any element with `data-look` as a metal scope. An app that uses these names for something else changes the metal. A value that is not an alloy or a studio falls back to gallium or loft, and an unknown alloy warns in the console.
+
 ## 0.7.0 - 2026-12-09
 
 Translation

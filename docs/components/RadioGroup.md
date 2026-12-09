@@ -32,4 +32,4 @@ Native radios carry the keyboard.
 - For a view switch, use [Segmented](Segmented.md). For five or more options, or to save space, use [Select](Select.md).
 
 ## Metal
-One bead serves the whole group in 22px round wells. When the choice changes, its leading end runs to the new well on `spring-lead` and its trailing end follows on `spring-trail`, so it stretches along the path and settles with a wobble. A group with no value has no bead until the first choice; a disabled chosen option dims it. The bead is always gallium.
+One bead serves the whole group in 22px round wells. When the choice changes, its leading end runs to the new well on `spring-lead` and its trailing end follows on `spring-trail`, so it stretches along the path and settles with a wobble. A group with no value has no bead until the first choice; a disabled chosen option dims it. RadioGroup has no `alloy` prop: the bead takes the scope's `--alloy`, gallium by default.

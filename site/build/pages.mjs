@@ -10,6 +10,7 @@ const componentGroups = [
 
 const guides = [
   ['Theming and integration', 'theming', 'docs/theming-and-integration.md'],
+  ['Customizing the metal', 'customizing-metal', 'docs/customizing-metal.md'],
   ['App shell', 'app-shell', 'docs/app-shell.md'],
   ['Charts', 'charts', 'docs/charts.md'],
   ['Brand book', 'brand-book', 'docs/brand-book.md'],
@@ -19,6 +20,7 @@ export const descriptionOverrides = {
   '/docs/changelog': 'Release notes for every Gallium version, with the changes that can affect existing code.',
   '/docs/guides/app-shell': 'How to lay out a custom app frame around a NavList: a sidebar, a top bar and a phone layout.',
   '/docs/guides/charts': 'Colours and rules for charts you draw with SVG or a chart library beside Gallium.',
+  '/docs/guides/customizing-metal': 'How to give an app its own metal: looks, alloys, finish, film, studios, meniscus scale and viscosity.',
 };
 
 export const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();

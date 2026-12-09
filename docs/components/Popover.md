@@ -17,7 +17,7 @@ Popover is a non-modal panel anchored to a trigger, for a filter, a short form o
 - `side`: `"bottom"` (default), `"top"`, `"left"` or `"right"`. `align`: `"start"`, `"center"` (default) or `"end"`. It flips when there is no room and shifts to stay on screen.
 - `gap`: px between trigger and panel. Default 16, room for the bead.
 - `showClose`: adds a close button, named by the provider's `strings.close` ("Close"). Default false.
-- `alloy`: the bead's alloy. Default the provider's alloy.
+- `alloy`: the bead's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - Other attributes (`id`, `style`, `data-*`, handlers) go on the panel, which `ref` reaches.
 
 ## State

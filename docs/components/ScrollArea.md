@@ -26,7 +26,7 @@ ScrollArea scrolls a box of content with Gallium bars in place of the browser's 
 - `hideDelay`: ms the bars stay after scrolling or hovering ends. Default 600.
 - `viewportRef`: the scrolling element, for `scrollTo()`, `scrollTop` and scroll listeners. `onScroll` also goes on it.
 - `aria-label` or `aria-labelledby`: names the viewport, which becomes a `role="region"` landmark. `aria-describedby` and `role` go on the viewport too, since it is the element that takes focus.
-- `alloy`: `"gallium"` (default from `GalliumProvider`) or `"gilt"`.
+- `alloy`: the beads' alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` reaches the outer element, and `className`, `style` and other attributes go on it. Each bar has `data-state` `visible` or `hidden`.
 
 ## Keyboard

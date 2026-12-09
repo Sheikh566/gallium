@@ -17,7 +17,7 @@ ToggleGroup is a row of buttons that each turn one option on or off.
 - `size`: `"md"` (default, 36px options) or `"sm"` (28px). Falls back to the provider's size.
 - `disabled`: disables every option.
 - `name`, `form`: submit with a native form. Each pressed value is one hidden input under `name`; read them with `formData.getAll(name)`. Nothing submits while disabled.
-- `alloy`: `"gallium"` or `"gilt"`.
+- `alloy`: the puddles' alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the group element (`role="group"`).
 
 ## State

@@ -22,7 +22,7 @@ Card is a matte container for one item, with optional media, title, description,
 - `href`: makes the whole card a link. The title becomes an `<a>` whose hit area stretches over the card. Needs a `title`; without one, `href` does nothing.
 - `interactive`: hover and press styling for a card you make clickable yourself. Hover applies only on devices with a hover pointer. A press on a control inside the card does not press the card. Implied by `href`.
 - `accent`: one small decorative gallium drop in the top end corner, hidden from assistive technology.
-- `alloy`: `"gallium"` or `"gilt"` for the accent. Default the provider's `alloy`.
+- `alloy`: the accent's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `as`: the root element. Default `section` with a title, else `div`. Use `"article"` for self-contained items and `"li"` inside a list.
 - `ref` and other attributes go on the root.
 

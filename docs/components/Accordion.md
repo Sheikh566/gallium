@@ -18,7 +18,7 @@ Accordion is a list of sections whose headers open and close their content.
 - `collapsible`: with `type="single"`, whether the open section can close again. Default `true`. When `false`, the open header is `aria-disabled` and stays open until another one opens.
 - `value` and `onChange(values)` for controlled use, or `defaultValue`. Each is an array of the open values.
 - `headingLevel`: `2` to `6`, the heading that wraps each header button. Default `3`. Match it to the page outline.
-- `alloy`: `"gallium"` or `"gilt"` for the beads. Default the provider's `alloy`.
+- `alloy`: the beads' alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the outer element.
 
 ## State

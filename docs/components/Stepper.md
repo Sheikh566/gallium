@@ -21,7 +21,7 @@ Stepper shows progress through a known sequence of steps.
 - `onStepClick(index)`: makes completed steps buttons, for going back. Current and upcoming steps are never buttons.
 - `completedLabel`: read after a completed step's label. Default "completed" (the provider's `strings.completed`).
 - `aria-label` or `aria-labelledby`: names the list.
-- `alloy`: `"gallium"` or `"gilt"`.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the outer element. `data-orientation` repeats the orientation. Each step has `data-state` `complete`, `current` or `upcoming`, and the current one has `aria-current="step"`.
 
 ## Guidelines

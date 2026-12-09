@@ -70,7 +70,7 @@ const { results, loading } = useVesselSearch(query);
 | `name`, `form` | `string` | | Hidden inputs submit the value under `name`: one per pick with `multiple`. |
 | `required` | `boolean` | `false` | Blocks native form submission while nothing is picked. |
 | `requiredMessage` | `string` | `"Select an option."` | The browser's message when required and empty. |
-| `alloy` | `'gallium' \| 'gilt'` | the provider's alloy | The bead's alloy. |
+| `alloy` | `Alloy` | the provider's alloy, else `--alloy` | The bead's alloy: a [built-in alloy](../customizing-metal.md#alloy) or your own. |
 | `id` | `string` | generated | The input's id. |
 | `aria-describedby` | `string` | | Added to the input's description, before the hint or error. |
 

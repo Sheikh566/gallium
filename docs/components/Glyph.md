@@ -17,7 +17,7 @@ Glyph is a decorative chrome shape for brand moments, empty states and confirmat
 - `size`: px, default 64. Use 48 or more; `twinkle` and `burst` need 72 or more to keep their tips.
 - `points`: arms of a `star`. Default 6.
 - `rotate`: radians.
-- `alloy`: `"gallium"` or `"gilt"`. Default the provider's alloy.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `seed`: fixes the form of `blob`, `knot` and `ring`.
 - `label`: an accessible name (`role="img"`). Without it the glyph is decorative and hidden from assistive tech.
 - `ref` and other attributes go on the outer `<span>`.

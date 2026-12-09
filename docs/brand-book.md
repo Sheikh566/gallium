@@ -53,14 +53,17 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - `ground` is the page. `ground-raised` is a matte panel. `well` is a machined recess that holds liquid: grooves, tracks, fields. Give every well a 1px `edge` border and `shadow-well`.
 - Set text in `ink`. `ink` is legible on `ground`, `ground-raised`, `well` and the flat top of gallium in both themes. `ink-muted` is for secondary text on matte surfaces only, never on metal.
 - Labels on metal get a soft `liquid-halo` text-shadow, so a passing highlight never hides a letter.
-- `gilt` means on or selected, and only that. It fills the groove of an active Toggle. The bead shows the gold in its rim because it reflects the floor.
+- On other alloys and studios the renderer picks the label ink. It keeps `ink` when that reaches 7:1, else it uses `ink-on-dark` or `ink-on-light` with the matching `halo-on-dark` or `halo-on-light`. An alloy can fix its own with `on-<name>`.
+- `gilt` means on or selected, and only that. It fills the groove of an active Toggle. The bead shows the gold in its rim because it reflects the floor. Looks and alloys leave it as it is.
+- The metal's own colour is its alloy. Gallium is the default; `gilt` (gold) is for one celebratory action. Copper, rose, obsidian, bismuth and pearl are built in, and an app can define its own. The rules are in [Customizing the metal](customizing-metal.md).
 - Status uses oxides: `patina` for success, `brass` for warning, `rust` for errors, each with a `*-wash` background. Patina is teal and rust is orange, so the pair does not rely on red against green. Always pair the colour with a word.
 - Charts are matte. Their series take `chart-1` to `chart-6` in order, never the oxides. The rules are in [`charts.md`](charts.md).
 - Focus is a solid 2px `focus` outline drawn in the DOM above the metal. Its offset comes from three tokens: `focus-offset` (3px) for a standalone control, `focus-offset-tight` (2px) for items packed in a row or inside a field box, and `focus-offset-metal` (4px) for Button and Stepper markers, whose rim and shadow extend past the box.
 
 ## The studio (env tokens)
 
-- `env-zenith` sets how bright every flat top is, so it sets label contrast. Daylight keeps flat tops near #c4c4c4 under `ink` (8:1 or better). Night keeps them near #454545 under light `ink` (7.5:1 or better). Keep `env-zenith` between #b8b8b8 and #d4d4d4 by day, and between #3c3c3c and #505050 at night.
+- `studio` picks the room the metal reflects: `loft` (the default, described here), `noir`, `horizon`, `aurora` or `neon`. Studios with coloured lights take them from `env-accent` and `env-accent-2`. Loft ignores both.
+- `env-zenith` sets how bright every flat top is, so it sets label contrast. Daylight keeps gallium's flat tops near #c4c4c4 under `ink` (8:1 or better). Night keeps them near #454545 under light `ink` (7.5:1 or better). Keep `env-zenith` between #b8b8b8 and #d4d4d4 by day, and between #3c3c3c and #505050 at night. Outside that range the renderer switches labels to `ink-on-dark` or `ink-on-light` to hold 7:1, so labels stop matching the rest of the theme.
 - Night keeps the ceiling dark and the walls lit: dark flat tops, silver rims, light labels.
 - `env-shade` supplies the darks. Metal with no dark reflections looks like plastic, so never lighten it to soften the look.
 - The floor reflection is automatic. Metal on a raised panel reflects `ground-raised`. Metal in a gilt groove reflects `gilt`.
@@ -82,6 +85,7 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - `spring-lead` and `spring-trail` drive the two ends of a moving bead. The gap between them is the stretch. The Slider bead uses stiffer springs (560/0.55 and 170/0.44).
 - `spring-press` spreads a puddle under the finger and lets it rebound past rest.
 - Every press sends a ripple across the surface from the press point.
+- `viscosity` scales every liquid spring, from 0.5 (fast, bouncy) to 2 (slow, heavy). It is read from `:root` only, so one page has one motion feel. The reflected room keeps its own spring.
 - Under `prefers-reduced-motion`, springs snap, ripples are off and the studio holds still. The metal still renders, and state changes are instant.
 
 ## Feedback
@@ -101,20 +105,23 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - One hero surface per view: a Pool with the key number, or one large Glyph.
 - Put Pools and controls on `ground` or `ground-raised`, so the floor reflection has a colour to pick up.
 - Keep labels on metal short, and test them in both themes.
+- Give an app one alloy or one look, set on `:root` or `<html>`. Change it per region only for a separate context, such as a marketing hero.
+- Test a custom alloy in both themes, and fix any contrast warning in the console.
 
 ## Don't
 
 - Don't stack metal on metal or nest a Pool inside a Pool. The one exception is Buttons inside a Dialog with `surface="liquid"`.
-- Don't recolour the metal with CSS filters or overlays. Change `gallium-f0`, or use `alloy="gilt"`.
+- Don't recolour the metal with CSS filters or overlays. Define an alloy and set `--alloy`, or pass `alloy` to a component.
+- Don't mix several alloys in one view. The one exception is a gilt Button for a single celebratory action.
 - Don't animate metal with CSS transforms. The springs move it.
 - Don't put body copy on metal.
 
 ## Using this system
 
-- Install `@sheikh566/gallium`. Import the components from it, plus `tokens.css` and `gallium.css`. Add `fonts.css` for the three Google Fonts.
+- Install `@sheikh566/gallium`. Import the components from it, plus `tokens.css` and `gallium.css`. Add `fonts.css` for the three Google Fonts, and `looks.css` for the five looks.
 - Without a build step, load `dist/fonts.css` (optional), `dist/tokens.css`, `dist/gallium.css`, React 18 and `dist/gallium.js`. The components are then on `window.Gallium`.
 - The renderer starts with the first metal component and needs WebGL2. Without it, every component shows a flat, legible fill (`.ga-flat`). `Gallium.supported()` returns `true` when the renderer is running.
-- Call `Gallium.refreshTheme()` after changing `env-*` values at runtime.
+- The renderer rereads tokens when `data-theme`, `data-look`, `class` or `style` changes on `<html>` or on an element that lights a surface. Call `Gallium.refreshTheme()` after any other token change at runtime.
 - On pages with many metal surfaces, `Gallium.setRoomTracking(false)` stops the studio from following the pointer.
 - The renderer recovers when the browser drops the graphics context, redraws when the screen's pixel density changes, and caps a single surface at about 1.8 megapixels.
 
@@ -124,14 +131,14 @@ Read this before you change tokens or add a component.
 
 1. **Shape.** A component describes its liquid as 2D signed-distance primitives: rounded box, capsule, star, heart, metaball blob, ring, drop, ellipse and lens. A surface has up to eight. They are joined by a smooth union, so primitives closer than the union radius form a neck.
 2. **Height.** The distance field becomes height in one of two profiles:
-   - *Puddle*: a quarter-circle meniscus of width `meniscus-*`, then a flat top. Controls and Pools use it, so labels sit on level metal.
-   - *Inflated*: height grows with the square root of the distance from the edge. Glyphs use it. It gives the creased ridges along a star's arms and the tube of a ring.
+   - *Puddle*: a quarter-circle meniscus of width `meniscus-*` times `meniscus-scale`, then a flat top. Controls and Pools use it, so labels sit on level metal.
+   - *Inflated*: height grows with the square root of the distance from the edge, scaled by `meniscus-scale`. Glyphs use it. It gives the creased ridges along a star's arms and the tube of a ring.
    A primitive marked as a subtraction cuts a smooth hole. The knot Glyph gets its off-centre opening this way.
    Rim lumps, a slight sag and press ripples are added on top.
 3. **Normal.** Finite differences of the height give the surface normal at each pixel.
-4. **Reflection.** The view ray reflects off the normal into a procedural studio built from the `env-*` tokens: the `env-zenith` ceiling, the `env-key` softbox, a paned `env-window`, soft `env-wall` bands, black flags in `env-shade`, and a floor. The floor takes the colour of the element under the metal and darkens where the object shades it. Schlick Fresnel with `gallium-f0` (or `gilt-f0`) sets reflectance, then ACES tone mapping is applied.
-5. **Motion.** Springs move the primitives. The studio follows the pointer on `spring-room`.
+4. **Reflection.** The view ray reflects off the normal into the procedural studio named by `studio`. The default loft is built from the `env-*` tokens: the `env-zenith` ceiling, the `env-key` softbox, a paned `env-window`, soft `env-wall` bands, black flags in `env-shade`, and a floor. The other studios use the same tokens plus `env-accent` and `env-accent-2`. The floor takes the colour of the element under the metal and darkens where the object shades it. A satin `finish` averages the room over a ring of nearby directions. Schlick Fresnel with the alloy's `f0` sets reflectance, a thin `film` tints it by angle, then ACES tone mapping is applied.
+5. **Motion.** Springs move the primitives, scaled by `viscosity`. The studio follows the pointer on `spring-room`.
 
-The `spring-*` tokens drive the shared springs. Set them on `:root` as "stiffness damping" (for example `--spring-lead: 420 0.52`). Gallium reads them when the first component renders and again on a theme change or `refreshTheme()`; springs that already exist keep their values until they are retargeted or remounted. Components with their own motion (the Slider bead, the Checkbox mark, Progress, Stepper and others) keep their own springs. The `meniscus-*` tokens are reference values for layout: the renderer has the widths built in, so changing them does not change the metal.
+The `spring-*` tokens drive the shared springs. Set them on `:root` as "stiffness damping" (for example `--spring-lead: 420 0.52`). Gallium reads them when the first component renders and again on a theme change or `refreshTheme()`; springs that already exist keep their values until they are retargeted or remounted. Components with their own motion (the Slider bead, the Checkbox mark, Progress, Stepper and others) keep their own springs. `viscosity` scales every one of these springs except the room's, and existing springs pick it up as soon as it is reread. The `meniscus-*` tokens are reference values for layout: the renderer has the widths built in, so changing them does not change the metal. `meniscus-scale` does.
 
 One offscreen WebGL2 context renders every surface and copies each region into the component's own canvas. Frames run only while something moves.

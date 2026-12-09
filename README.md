@@ -11,6 +11,8 @@
 
 **Liquid metal, rendered.** Gallium is a React component library whose controls are drawn as liquid metal by one shared WebGL2 renderer. It has 42 components, from buttons and toggles to a data table, a date range picker, a command palette and an app shell. Every one works by keyboard and falls back to flat CSS where WebGL2 is missing, and a whole app or any part of it can switch to a flat, matte look with one prop.
 
+CSS tokens set the metal: the alloy, its finish and film, the studio it reflects, the rim depth and the motion. Seven alloys, five studios and five ready-made looks ship with it, and an app that changes nothing looks as it always has. See [Customizing the metal](docs/customizing-metal.md).
+
 The name comes from element 31, which melts at 29.76 °C.
 
 ## Quick start
@@ -101,7 +103,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 
 | Component | What it does |
 | --- | --- |
-| [`Button`](docs/components/Button.md) | Runs an action, or renders a link with `href`. `variant="quiet"` is matte, `shape="circle"` is an icon button, `alloy="gilt"` is gold. `loading`, `iconStart`, `iconEnd`. |
+| [`Button`](docs/components/Button.md) | Runs an action, or renders a link with `href`. `variant="quiet"` is matte, `shape="circle"` is an icon button, `alloy` picks the metal (`"gilt"` is gold). `loading`, `iconStart`, `iconEnd`. |
 | [`Toggle`](docs/components/Toggle.md) | An on/off switch. A bead moves along a groove, and the groove turns gilt when on. |
 | [`Segmented`](docs/components/Segmented.md) | One of a few options. A bead moves to the selected one, thinning as it stretches. |
 | [`ToggleGroup`](docs/components/ToggleGroup.md) | Buttons that stay pressed, `type="single"` or `"multiple"`. Each pressed option holds a bead. |
@@ -153,7 +155,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | [`Pool`](docs/components/Pool.md) | A hero surface with a lumpy rim and droplets that lean toward the pointer. |
 | [`Glyph`](docs/components/Glyph.md) | Twelve inflated chrome shapes: sparkle, twinkle, star, burst, heart, petals, trefoil, chevron, blob, knot, ring, drop. |
 
-Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Scoped themes, CSS layers, Tailwind and shadcn/ui, styling hooks and flat mode are in [`docs/theming-and-integration.md`](docs/theming-and-integration.md). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md). Colours and rules for charts drawn beside Gallium are in [`docs/charts.md`](docs/charts.md), and layouts for a sidebar, top bar and phone around a NavList are in [`docs/app-shell.md`](docs/app-shell.md).
+Props, usage and guidelines for each component are in [`docs/components/`](docs/components/). Scoped themes, CSS layers, Tailwind and shadcn/ui, styling hooks and flat mode are in [`docs/theming-and-integration.md`](docs/theming-and-integration.md). Looks, alloys, studios, rim depth and motion are in [`docs/customizing-metal.md`](docs/customizing-metal.md). Design guidance (principles, colour, type, spacing, motion, do and don't) is in [`docs/brand-book.md`](docs/brand-book.md). Colours and rules for charts drawn beside Gallium are in [`docs/charts.md`](docs/charts.md), and layouts for a sidebar, top bar and phone around a NavList are in [`docs/app-shell.md`](docs/app-shell.md).
 
 ## Conventions
 
@@ -173,7 +175,7 @@ Every component follows these rules:
 
 | Prop | Default | What it does |
 | --- | --- | --- |
-| `alloy` | `"gallium"` | The default alloy, `"gallium"` or `"gilt"`. |
+| `alloy` | the scope's `--alloy` | The default alloy of components that take `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or your own. `--alloy` in CSS reaches every metal surface. |
 | `size` | `"md"` | The default control size, `"sm"`, `"md"` or `"lg"`. |
 | `strings` | English | The components' built-in words, for translation: "Loading", "Close", "Page 3", the DataTable's "Select all rows", the Combobox's "Clear selection", the DateRangePicker's "Previous month" and presets, the CommandPalette's placeholder. |
 | `mode` | `"metal"` | `"flat"` gives every surface inside its matte CSS look and never starts WebGL. |
@@ -209,7 +211,7 @@ toast.promise(save(batch), { loading: 'Saving batch', success: 'Batch saved', er
 
 **One density prop.** `<GalliumProvider density="compact">` drives both the JavaScript context and the CSS: it wraps its children in a `display: contents` element with `data-density="compact"`, so controls inside become 36px, table rows 36px and card padding 16px, without a second attribute and without touching your layout. Outside a provider, `data-density="compact"` on any element does the same for the CSS.
 
-**No blank first paint.** Server-rendered metal shows its flat fill (a solid `--env-zenith` surface with an edge ring and a readable label) until the renderer draws it. The renderer then sets `data-ga-painted` on the surface. Hydration never shows an empty control.
+**No blank first paint.** Server-rendered metal shows its flat fill (a solid `--env-zenith` surface with an edge ring and a readable label, or the alloy's `-flat` colour once it mounts) until the renderer draws it. The renderer then sets `data-ga-painted` on the surface. Hydration never shows an empty control.
 
 **Toasts over modals stay interactive.** While a modal Dialog, Drawer or CommandPalette is open, the Toaster renders inside that `<dialog>`, so a toast's Undo and Dismiss buttons can be pressed without closing the modal.
 
@@ -219,13 +221,19 @@ The metal reflects a studio set by these CSS tokens:
 
 - `--env-zenith`: the ceiling. It sets how bright flat tops read, so it sets label contrast. Keep it within the ranges in `tokens.json`.
 - `--env-wall`, `--env-key`, `--env-window`, `--env-shade`: walls, softbox, window, and the darks that give metal its contrast.
-- `--gallium-f0`, `--gilt-f0`: the reflectance of each alloy.
+- `--studio`: the room the metal reflects, `loft` (default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of studios that have coloured lights.
+- `--alloy`: the default alloy of a scope, `gallium` unless set. It reaches every metal surface without an alloy of its own.
+- `--<name>-f0`, `--<name>-finish`, `--<name>-film`: an alloy's colour, its finish from mirror (0) to satin (1), and its iridescent film from none (0) to strong (1). Any name with an `-f0` is an alloy. `--<name>-flat` and `--on-<name>` optionally set its flat fill and label colour.
+- `--meniscus-scale`: rim width and dome height, from 0.6 to 1.5 (default 1).
+- `--viscosity`: the speed of every liquid spring, from 0.5 (fast) to 2 (slow), default 1. Read from `:root` only.
+- `--ink-on-dark`, `--ink-on-light`: the label inks the renderer switches to when `--ink` would fall below 7:1 on the metal.
 - `--ground`: the page colour, which tells the renderer whether the theme is dark. The studio floor takes the nearest opaque background behind a component, else `--ground`.
 - `--spring-lead`, `--spring-trail`, `--spring-press`, `--spring-room`: "stiffness damping" pairs for a moving bead's two ends, a press, and the reflected room. Set them on `:root`.
+- `data-look` with `looks.css`: five ready-made looks (`noir`, `holo`, `pearl`, `forge`, `mercury`) that set the alloy, studio, accents, rim depth and motion together.
 - `--focus-offset`, `--focus-offset-tight`, `--focus-offset-metal`: how far focus rings sit outside a control (3px, 2px, 4px).
 - `--chart-1` to `--chart-6`: series colours for charts you draw yourself, in a fixed order checked for colour-blind readers in both themes. See [`docs/charts.md`](docs/charts.md).
 
-`tokens.css` ships Daylight and Night. It follows `prefers-color-scheme`; pin a theme with `data-theme="light"` or `"dark"` on `<html>`, or on any element to theme just that region. Regions nest both ways (a light card on a dark page, a dark panel on a light one), and the metal in each region reflects that region's studio. The renderer rereads tokens when the colour scheme changes, or the `data-theme`, `class` or `style` of `<html>` or of a `[data-theme]` region. After any other token change, call `refreshTheme()`.
+`tokens.css` ships Daylight and Night. It follows `prefers-color-scheme`; pin a theme with `data-theme="light"` or `"dark"` on `<html>`, or on any element to theme just that region. Regions nest both ways (a light card on a dark page, a dark panel on a light one), and the metal in each region reflects that region's studio. The renderer reads metal tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when the colour scheme changes, or the `data-theme`, `data-look`, `class` or `style` of `<html>` or of a region that lights a surface. After any other token change, call `refreshTheme()`.
 
 **CSS layers.** Every rule sits in `@layer gallium.tokens, gallium.components`, so your unlayered CSS overrides Gallium without `!important`. With Tailwind v4, declare the order once and load the prefixed tokens:
 
@@ -244,6 +252,7 @@ The metal reflects a studio set by these CSS tokens:
 - The custom widgets follow the WAI-ARIA Authoring Practices: Segmented (radio group), Menu (menu button), Select (select-only combobox), Combobox (list autocomplete), DateRangePicker (date grid in a dialog), CommandPalette (combobox in a modal dialog), Tabs, Accordion, ToggleGroup, Tooltip, Popover and Drawer (modal dialog). DataTable is a native `<table>` with `aria-sort`. AppShell gives a page its skip link and its `aside`, `header` and `main` landmarks.
 - Focus rings are drawn in the DOM above the metal: a solid 2px ring, 3px outside a control (2px for items packed in a row, 4px around liquid buttons).
 - Text on metal has a contrast of 7:1 or better in both themes, with help from a soft halo. The browser suite measures it on rendered pixels in Chromium, Firefox and WebKit: about 10:1 on Daylight and 9:1 on Night under a liquid Button's label, before the halo.
+- On other alloys and studios the renderer picks the label ink per surface: `--ink` where it reaches 7:1, else `--ink-on-dark` or `--ink-on-light`. Every built-in alloy in the default studio, and every look, is tested to 7:1 in both themes. For an alloy of your own, the console warns when no ink reaches 4.5:1.
 - Status colours are teal and orange, so success and error never depend on telling red from green. They always come with a word.
 - `prefers-reduced-motion` snaps springs, turns off ripples and holds the reflected room still. The metal still renders.
 
@@ -290,10 +299,10 @@ You can mix them: use Gallium for the few controls people should notice, and pla
 One offscreen WebGL2 context renders every metal surface and copies each region into the component's own canvas. Frames run only while something on screen moves. Each pixel goes through five steps:
 
 1. **Shape.** The component describes its metal as up to eight 2D signed-distance primitives: rounded boxes, capsules, stars, hearts, metaball blobs, rings, drops, ellipses, vesicas and tapered arms. A smooth union joins them, so nearby drops grow a neck. A smooth subtraction cuts holes, such as a knot's.
-2. **Height.** The distance field becomes a height field. *Puddle* surfaces have a quarter-circle meniscus and a flat top, so labels sit on level metal. *Inflated* glyphs rise with the square root of distance, which gives creased ridges along a star's arms and the tube of a ring. Rim lumps, a slight sag and press ripples are added on top.
+2. **Height.** The distance field becomes a height field. *Puddle* surfaces have a quarter-circle meniscus and a flat top, so labels sit on level metal. `--meniscus-scale` widens or narrows the meniscus. *Inflated* glyphs rise with the square root of distance, which gives creased ridges along a star's arms and the tube of a ring. Rim lumps, a slight sag and press ripples are added on top.
 3. **Normal.** Finite differences of the height give the surface normal.
-4. **Reflection.** The view ray reflects into a procedural studio: a ceiling, a softbox, a paned window, soft wall bands, black flags, and a floor tinted by whatever the metal sits on. It is weighted by Schlick Fresnel for a metal and ACES tone-mapped.
-5. **Motion.** Springs move every primitive. A moving bead's leading and trailing edges use different springs, so it stretches, overshoots and settles.
+4. **Reflection.** The view ray reflects into one of five procedural studios. The default loft has a ceiling, a softbox, a paned window, soft wall bands, black flags, and a floor tinted by whatever the metal sits on. A satin finish blurs the reflection. It is weighted by Schlick Fresnel with the alloy's colour, tinted by its thin film, and ACES tone-mapped.
+5. **Motion.** Springs move every primitive. A moving bead's leading and trailing edges use different springs, so it stretches, overshoots and settles. `--viscosity` makes every spring faster or slower.
 
 ## Project layout
 
@@ -305,9 +314,9 @@ test/       Vitest unit tests and Testing Library + axe tests (run with and with
   browser/    Playwright specs and harness.html, run in real Chromium, Firefox and WebKit
 dist/       index.mjs (ES module), gallium.js (browser script), index.d.ts and gallium.d.ts (types): built from src/
             gallium.css, fonts.css, tokens.json: hand-written, edited in place
-            tokens.css, tokens.prefixed.css: generated from tokens.json
+            tokens.css, tokens.prefixed.css, looks.css, looks.prefixed.css: generated from tokens.json
   css/        base.css and one stylesheet per component, generated from gallium.css
-docs/       brand-book.md, theming-and-integration.md, charts.md, app-shell.md and one guide per component
+docs/       brand-book.md, theming-and-integration.md, customizing-metal.md, charts.md, app-shell.md and one guide per component
 demo/       index.html, the live showcase (open it directly or serve the folder); it loads dist/gallium.js
 ```
 
@@ -362,9 +371,9 @@ Not yet supported:
 - every exported component, its documented props and their defaults, and what `ref` reaches
 - `GalliumProvider` props and `GalliumStrings` keys, `useGallium()`, `toast()` and its methods, `supported()`, `setRoomTracking()` and `refreshTheme()`
 - the exported TypeScript types
-- the package entry points: the root, each component's kebab-case subpath, `tokens.css`, `tokens.prefixed.css`, `tokens.json`, `gallium.css`, `css/base.css` and each component's `css/<name>.css`, `fonts.css` and `gallium.js`
-- token names, and the CSS layer names `gallium.tokens` and `gallium.components`
-- the documented styling hooks: the `--ga-*` hook properties, `data-theme`, `data-density`, `data-state`, `data-disabled`, `data-invalid`, `data-ga-painted`, `.ga-flat` and the `.text-*` / `.ga-text-*` classes
+- the package entry points: the root, each component's kebab-case subpath, `tokens.css`, `tokens.prefixed.css`, `tokens.json`, `looks.css`, `looks.prefixed.css`, `gallium.css`, `css/base.css` and each component's `css/<name>.css`, `fonts.css` and `gallium.js`
+- token names, look names, and the CSS layer names `gallium.tokens` and `gallium.components`
+- the documented styling hooks: the `--ga-*` hook properties, `data-theme`, `data-look`, `data-density`, `data-state`, `data-disabled`, `data-invalid`, `data-ga-painted`, `data-ga-ink`, `--ga-on-metal`, `--ga-metal-fill`, `.ga-flat` and the `.text-*` / `.ga-text-*` classes
 - what a form submits: field names and value formats, such as DateRangePicker's `start/end`
 
 **Not covered:** internal class names and DOM structure beyond the documented roles and hooks, the exact pixels of the metal (shader, studio and spring tuning can be refined as long as labels stay at 7:1 or better), token values, and default English wording.

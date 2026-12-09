@@ -24,4 +24,4 @@ Avatar shows a person's picture, or their initials when there is no picture.
 - The initials fallback has `role="img"` and is named by `alt`, like the picture. With `alt=""` it is hidden from assistive technology.
 
 ## Metal
-The face is matte. The status dot is a small gallium bead in an oxide well, like Badge's bead. It reflects the wash around it, so an online bead has a patina rim. An offline bead is drawn at 55% opacity.
+The face is matte. The status dot is a small gallium bead in an oxide well, like Badge's bead. It reflects the wash around it, so an online bead has a patina rim. An offline bead is drawn at 55% opacity. Avatar has no `alloy` prop: the bead takes the scope's `--alloy`, gallium by default.

@@ -52,7 +52,7 @@ Your own quick picks:
 | `disabled` | `boolean` | `false` | Also closes an open calendar. |
 | `required` | `boolean` | `false` | Blocks native form submission while empty, and hides the Clear button. |
 | `name`, `form` | `string` | | Submits the value. Single mode: the ISO date under `name`. Range mode: the ISO interval `"start/end"` under `name`, plus `nameStart` and `nameEnd`. |
-| `alloy` | `'gallium' \| 'gilt'` | the provider's alloy | The bead's alloy. |
+| `alloy` | `Alloy` | the provider's alloy, else `--alloy` | The beads' alloy: a [built-in alloy](../customizing-metal.md#alloy) or your own. |
 | `id` | `string` | generated | The trigger's id. |
 
 `ref` reaches the trigger `<button>`. Other attributes go on the outer element, which has `data-state` `open` or `closed`, `data-disabled` and `data-invalid`. A form reset restores an uncontrolled picker to `defaultValue`.

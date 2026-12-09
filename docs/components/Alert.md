@@ -26,4 +26,4 @@ Alert is an inline status message that stays on the page until its condition cha
 - For a passing confirmation, use [Toast](Toast.md). For a decision that blocks, use a [Dialog](Dialog.md) with `role="alertdialog"`.
 
 ## Metal
-The panel is matte. Its status dot is a small gallium bead that reflects the panel's background, so an error alert's bead has a rust-tinted rim. Without WebGL2 the bead is a flat `env-zenith` dot.
+The panel is matte. Its status dot is a small gallium bead that reflects the panel's background, so an error alert's bead has a rust-tinted rim. Without WebGL2 the bead is a flat `env-zenith` dot. Alert has no `alloy` prop: the bead takes the scope's `--alloy`, gallium by default.

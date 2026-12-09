@@ -22,6 +22,8 @@ import '@sheikh566/gallium/gallium.css';
 - `tokens.css`: the design tokens (colours, type, spacing, the studio the metal reflects) for Daylight and Night.
 - `gallium.css`: the styles of every component.
 
+To give the metal a different look, add `@sheikh566/gallium/looks.css` after `tokens.css` and set `data-look` on `<html>`. See [Customizing the metal](customizing-metal.md).
+
 ## A first component
 ```jsx
 import { useState } from 'react';
@@ -50,6 +52,20 @@ To raise toasts with `toast()`, render one [Toaster](components/Toaster.md) near
 
 ## Themes
 `tokens.css` follows `prefers-color-scheme`. Set `data-theme="light"` or `"dark"` on `<html>` to pin a theme, or on any element to theme just that region. The metal in each region reflects that region's theme.
+
+## Your own metal
+Set `--alloy` to change the metal of every surface, or define an alloy of your own:
+
+```css
+:root {
+  --brandium-f0: #8fd3c7;
+  --brandium-finish: 0.25;
+  --brandium-film: 0.1;
+  --alloy: brandium;
+}
+```
+
+Studios, rim depth and motion are tokens too. See [Customizing the metal](customizing-metal.md).
 
 ## Without WebGL2
 Every component falls back to a flat, legible fill and keeps working by keyboard. There is nothing to configure. `supported()` returns `false` in that case.

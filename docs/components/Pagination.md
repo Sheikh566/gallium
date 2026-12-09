@@ -15,7 +15,7 @@ Pagination moves between the numbered pages of a long list or table.
 - `href(page)`: renders links instead of buttons, for server-rendered lists. `onChange` still fires on click. At an end, the previous or next link is `aria-disabled` and has no `href`.
 - `previousLabel`, `nextLabel`: default "Previous page" and "Next page". `pageLabel(page)`: each number's name, default "Page N". The defaults come from the provider's strings.
 - `aria-label`: names the landmark. Default "Pagination".
-- `alloy`: `"gallium"` or `"gilt"` for the bead. Default the provider's alloy.
+- `alloy`: the bead's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes go on the `<nav>`. The current page has `aria-current="page"` and `data-state="active"`.
 
 ## Keyboard

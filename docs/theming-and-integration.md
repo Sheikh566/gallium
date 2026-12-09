@@ -1,6 +1,6 @@
 # Theming and integration
 
-This guide covers how Gallium's CSS fits into an existing app: themes scoped to part of a page, CSS cascade layers, Tailwind v4 and shadcn/ui next to Gallium, the public styling hooks, density, the flat mode for dense screens, translations, and loading only the CSS and JavaScript you use.
+This guide covers how Gallium's CSS fits into an existing app: themes scoped to part of a page, CSS cascade layers, Tailwind v4 and shadcn/ui next to Gallium, the public styling hooks, density, the flat mode for dense screens, translations, and loading only the CSS and JavaScript you use. To change the metal itself (its alloy, studio, rims and motion), see [Customizing the metal](customizing-metal.md).
 
 ## The two token files
 
@@ -12,6 +12,8 @@ Load one of them, then `gallium.css`.
 | `@sheikh566/gallium/tokens.prefixed.css` | `--ga-ink` only, `.ga-text-body` | Next to Tailwind v4, shadcn/ui or another design system. Nothing in it can collide with `--radius`, `--font-sans`, `--chart-1` or `.text-*`. |
 
 `gallium.css` reads every token as `var(--ga-name, var(--name))`, and the renderer reads both names too, so components look the same with either file. Override whichever name your file defines.
+
+The optional looks come in the same two forms: `looks.css` goes with `tokens.css`, and `looks.prefixed.css` with `tokens.prefixed.css`. See [Pick a look](customizing-metal.md#pick-a-look).
 
 ## Scoped themes
 
@@ -28,19 +30,22 @@ Load one of them, then `gallium.css`.
 
 It works both ways: a `[data-theme="light"]` region inside `[data-theme="dark"]`, and a `[data-theme="dark"]` region inside a light page. Regions nest to any depth.
 
-The metal follows the region, not the page. For each surface the renderer reads the studio tokens (`--env-*`, `--ground`, `--gallium-f0`, `--gilt-f0`) from its nearest `[data-theme]` ancestor, else from `<html>`. A button in a light card on a dark page reflects a light studio, so its label keeps its contrast.
+The metal follows the region. For each surface the renderer reads the metal tokens from its nearest `[data-theme]` or `[data-look]` ancestor, else from `<html>`. These are `--ground`, the `--env-*` studio, `--alloy`, `--studio`, `--meniscus-scale` and each alloy's tokens. A button in a light card on a dark page reflects a light studio, so its label keeps its contrast. The rules for nesting looks and themes are in [Scopes](customizing-metal.md#scopes).
 
-The renderer rereads tokens when the colour scheme changes, and when `data-theme`, `class` or `style` changes on `<html>` or on any `[data-theme]` element that lights a surface. After any other token change (a stylesheet swapped at run time, say), call `refreshTheme()`.
+The renderer rereads tokens when the colour scheme changes, and when `data-theme`, `data-look`, `class` or `style` changes on `<html>` or on any element that lights a surface. After any other token change (a stylesheet swapped at run time, say), call `refreshTheme()`.
 
-To make your own theme, copy one block of `tokens.css` under a new selector and change it. Keep `--env-zenith` inside the ranges in `tokens.json`: it sets how bright the flat tops of the metal read, and so the label contrast.
+To make your own theme, copy one block of `tokens.css` under a new selector and change it. A theme can also pick the metal: `--alloy`, `--studio` and the other tokens in [Customizing the metal](customizing-metal.md) work in the same block.
 
 ```css
 [data-theme="foundry"] {
   --ground: #1a1410; --ground-raised: #231b15; --ink: #f4ede6; --ink-muted: #b9aea3;
   --env-zenith: #4d4640; /* inside the dark range in tokens.json */
+  --alloy: copper;
   color-scheme: dark;
 }
 ```
+
+Keep `--env-zenith` inside the ranges in `tokens.json`. It sets how bright the flat tops of the metal read, so it sets label contrast. Inside the range, labels keep the theme's `--ink`. Outside it, the renderer switches labels to `--ink-on-dark` or `--ink-on-light` to hold 7:1 (see [Labels and contrast](customizing-metal.md#labels-and-contrast)).
 
 ## Cascade layers
 
@@ -93,7 +98,7 @@ To use Gallium's colours as utilities, map them in `@theme inline`:
 
 shadcn/ui defines `--background`, `--foreground`, `--radius`, `--chart-1` to `--chart-5` and more. With `tokens.prefixed.css` none of them collide with Gallium's.
 
-To make the two read as one product, point Gallium's matte tokens at your theme in unlayered CSS. Leave the studio tokens (`--ga-env-*`, `--ga-gallium-f0`, `--ga-gilt-f0`) alone: they are tuned for label contrast on the metal.
+To make the two read as one product, point Gallium's matte tokens at your theme in unlayered CSS. Leave the `--ga-env-*` studio tokens out of this mapping, because label contrast on the metal depends on them. To give the metal your brand, define an alloy or pick a look instead (see [Customizing the metal](customizing-metal.md)).
 
 ```css
 :root {
@@ -130,6 +135,10 @@ These custom properties and attributes are public. Set them on a component or on
 | `--ga-shell-header-padding`, `--ga-shell-main-padding` | `12px 32px`, `32px` | AppShell top bar and page. The sidebar widths come from its `sidebarWidth` and `collapsedWidth` props |
 | `[data-density="compact"]` | | Tightens everything inside: 36px controls, 32px options, 16px card padding, 36px table rows, smaller Stat figures and a 48px AppShell top bar. `<GalliumProvider density="compact">` sets it for you |
 | `[data-theme="light"]`, `[data-theme="dark"]` | | Scoped themes, above |
+| `[data-look]` | | A look from `looks.css` (`noir`, `holo`, `pearl`, `forge`, `mercury`). Any value makes the element a metal scope. See [Customizing the metal](customizing-metal.md#scopes) |
+| `data-ga-ink="light"`, `data-ga-ink="dark"` | | Set by the renderer on a surface whose label needs light or dark ink in place of `--ink`. Read it to style your own text on that surface |
+| `--ga-on-metal` | | Inline label colour, set by the renderer from an alloy's `--on-<name>`, or to keep a surface nested in another from inheriting its label colour |
+| `--ga-metal-fill` | | Inline flat fill, set by the renderer from an alloy's `--<name>-flat` |
 | `data-state`, `data-disabled`, `data-invalid` | | State on every component, for your own styles |
 | `.ga-flat`, `[data-ga-painted]` | | A surface showing its flat fallback; a surface the renderer has drawn |
 
@@ -178,6 +187,7 @@ One prop sets density for both halves of Gallium: components that read it from J
 
 - Providers nest, and an inner one overrides only what it sets, so a flat app can keep one metal hero and a metal page can flatten a dense region.
 - Flat surfaces have the `.ga-flat` class, the same look as the fallback without WebGL2. Every state (checked, selected, current, pressed) still shows.
+- Surfaces keep their alloy's colour: an alloy with a `--<name>-flat` token fills with it, and its label ink is picked against that fill. Gallium and gilt keep the grey `--env-zenith` fill.
 - Use it for dense data screens, low-power devices, print views, or a user setting such as "Reduce visual effects".
 
 ### Per-region performance
@@ -224,7 +234,7 @@ The words Gallium writes itself come from `GalliumStrings`: loading and close la
 
 ## First paint
 
-Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. There is no blank or transparent control during loading or hydration.
+Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. An alloy with a `--<name>-flat` token fills with that colour instead, once the component mounts in the browser. There is no blank or transparent control during loading or hydration.
 
 The renderer sets `data-ga-painted` on a surface after its first frame, and removes it if the WebGL context is lost. Style the waiting state with `:not([data-ga-painted])` if you need to:
 

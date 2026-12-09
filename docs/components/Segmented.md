@@ -26,4 +26,4 @@ The group is one tab stop: the chosen option.
 - For a choice that belongs to a form and needs a hint per option, use [RadioGroup](RadioGroup.md).
 
 ## Metal
-One gallium bead sits under the chosen option. When the choice changes, it stretches toward the new option, thins as it stretches (its volume stays roughly constant), then pulls its tail in and settles; a press sends a ripple through it. Labels sit above the metal: `ink` with a `liquid-halo` on the bead, `ink-muted` in the track. The bead is always gallium.
+One gallium bead sits under the chosen option. When the choice changes, it stretches toward the new option, thins as it stretches (its volume stays roughly constant), then pulls its tail in and settles; a press sends a ripple through it. Labels sit above the metal: `ink` with a `liquid-halo` on the bead, `ink-muted` in the track. Segmented has no `alloy` prop: the bead takes the scope's `--alloy`, gallium by default.

@@ -32,7 +32,7 @@ With a router, pass its link component through `renderLink`:
 - `orientation`: `"vertical"` (default) for a sidebar or a drawer, or `"horizontal"` for a row of links.
 - `layout`: with `orientation="horizontal"`, `"inline"` (default) puts each icon beside its label, and `"stacked"` puts it above, as equal-width tabs with the count on the icon's corner.
 - `renderLink(item, props)`: renders each link with your own component. Spread all of `props` onto it: they carry the class, `aria-current`, `data-state` and the pointer handlers the metal needs. The default is a plain `<a>`.
-- `alloy`: `"gallium"` or `"gilt"` for the pill.
+- `alloy`: the pill's alloy: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `ref` and other attributes (`id`, `className`, `style`, `data-*`) go on the `nav`.
 
 ## State

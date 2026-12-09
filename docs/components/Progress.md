@@ -11,7 +11,7 @@ Progress shows how far a task has gone, or that it is running when the end is un
 - `max`: default 100.
 - `label`: shown above the groove and used as the bar's name. A determinate bar shows the percentage on the right.
 - `format(value)`: replaces the percentage text and becomes `aria-valuetext`.
-- `alloy`: `"gallium"` or `"gilt"`. Default the provider's alloy.
+- `alloy`: `"gallium"`, `"gilt"`, `"copper"`, `"rose"`, `"obsidian"`, `"bismuth"`, `"pearl"` or the name of [your own alloy](../customizing-metal.md#make-your-own-alloy). Default the provider's `alloy`, else the scope's `--alloy` (gallium).
 - `aria-label`: names the bar when there is no `label`.
 - `ref` reaches the outer element; other attributes go on it. `data-state` is `loading`, `complete` or `indeterminate`.
 

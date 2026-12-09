@@ -14,7 +14,7 @@ toast.promise(saveBatch(batch), { loading: 'Saving batch', success: 'Batch saved
 - `placement`: `"bottom-end"` (default), `"bottom-center"`, `"bottom-start"`, `"top-end"`, `"top-center"` or `"top-start"`. Start and end follow the writing direction.
 - `max`: toasts shown at once. Default 3. The rest wait and step in as earlier ones close. Keep it small, since each toast is a metal surface.
 - `gap`: px between toasts. Default 12.
-- `alloy`: applies to every toast in it.
+- `alloy`: the alloy of every toast in it, any value Toast's `alloy` takes. Without it, each toast takes the provider's `alloy`, else the scope's `--alloy`.
 - `aria-label`: names the region. Default the provider's `strings.notifications` ("Notifications").
 - `ref` and other attributes go on the `<section>`.
 

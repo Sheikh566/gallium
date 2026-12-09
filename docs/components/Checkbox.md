@@ -22,4 +22,4 @@ Checkbox is a box for an option that is saved later or sits in a list.
 - A native checkbox sits on top of the drawing, so forms, labels and the keyboard work as usual.
 
 ## Metal
-The box is a matte well. Checking draws a gallium line along the check mark, from the short arm into the long arm, and it lands with a small wobble. Unchecking retracts it the way it came. Indeterminate draws a short horizontal bar. A press sends a small ripple through the box. Without WebGL2 a checked box shows a flat `env-zenith` fill.
+The box is a matte well. Checking draws a gallium line along the check mark, from the short arm into the long arm, and it lands with a small wobble. Unchecking retracts it the way it came. Indeterminate draws a short horizontal bar. A press sends a small ripple through the box. Without WebGL2 a checked box shows a flat `env-zenith` fill. Checkbox has no `alloy` prop: the mark takes the scope's `--alloy`, gallium by default.
