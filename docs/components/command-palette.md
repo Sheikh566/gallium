@@ -45,6 +45,7 @@ const results = useCommandSearch(query); // CommandItem[]
 | `query`, `onQueryChange` | `string`, `(q) => void` | | Controls the search text. Uncontrolled, the search clears each time it opens. |
 | `filter` | `(item, query) => boolean \| false` | every word of the query appears in the label, description, keywords or group | `false` shows every item, for server-side search. |
 | `footer` | `ReactNode` | | A line under the list, such as key hints. |
+| `alloy` | `'gallium' \| 'gilt'` | the provider's alloy | The bead's alloy. |
 
 `ref` reaches the `<dialog>`. Other attributes go on it too; it has `data-state` `open` or `closed`.
 
@@ -86,5 +87,5 @@ Focus stays in the search field the whole time. A pointer over an item highlight
 - Name commands verb first, and group them by what they act on: "Batches", "Go to", "Reports".
 - Show a visible way to open it, such as a "Search" button with the shortcut beside it, since the shortcut alone cannot be discovered.
 
-## Surface
-A matte `ground-raised` panel near the top of the viewport, up to 640px wide and 560px tall, over a dimmed and blurred backdrop. The search field runs along the top; the list scrolls under it. The highlighted item sits in a `well` with a `hairline` rim. CommandPalette is matte throughout: it is for reading and typing, and it pulls in neither the WebGL renderer nor Floating UI.
+## Metal
+A matte `ground-raised` panel near the top of the viewport, up to 640px wide and 560px tall, over a dimmed and blurred backdrop. The search field runs along the top; the list scrolls under it. One gallium bead sits under the active command and slides between commands on lead and trail springs, like Menu's. The rest stays matte, for reading and typing. In flat mode, and where WebGL2 is missing, the active command sits in a `well` with a `hairline` rim instead.

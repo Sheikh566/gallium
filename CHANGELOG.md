@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Metal
+- `Combobox` and `CommandPalette` draw a gallium bead under the active option or command, as `Select` and `Menu` do. It slides between rows on springs.
+- `DateRangePicker` draws a bead on each picked day and joins the two ends of a range with metal. While the second end is being picked, its bead follows the pointer or the arrow keys.
+- All three take an `alloy` prop. Their fields, panels and text stay matte, and flat mode looks as it did.
+- These three entry points now include the WebGL2 renderer. `CommandPalette` used to carry neither the renderer nor Floating UI; it still has no Floating UI.
+
+Demo page
+- The page's own scroll bar takes the theme's colours. It stays the browser's bar, as the ScrollArea guidelines ask for page scrolling.
+
 ## 0.6.6 - 2026-12-09
 
 Touch

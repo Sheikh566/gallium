@@ -1,9 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import * as React from 'react';
-import { h, useForkRef, useFormReset, useLatest, useIsoLayoutEffect } from '../renderer/domHooks';
+import { h, useForkRef, useFormReset, useLatest, useIsoLayoutEffect, useMetal, metalCanvas } from '../renderer/hooks';
 import { usePlacement } from '../renderer/place';
 import { cx, omit } from '../renderer/util';
 import { useGallium, fillToken } from '../provider';
+import { useRowBead } from './rowBead';
+import type { Alloy } from '../types';
 
 const R = React;
 
@@ -53,6 +55,8 @@ export interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   /** Replaces the hint; turns the border and note rust. */
   error?: ReactNode;
   placeholder?: string;
+  /** The metal of the bead under the active option. Default: the provider's alloy. */
+  alloy?: Alloy;
   /** The input's id. */
   id?: string;
   'aria-describedby'?: string;
@@ -60,7 +64,7 @@ export interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 
 const OWN = ['label', 'options', 'multiple', 'value', 'defaultValue', 'onChange', 'values', 'defaultValues', 'onValuesChange', 'inputValue',
   'onInputChange', 'filter', 'loading', 'emptyText', 'clearable', 'renderOption', 'name', 'form', 'required', 'requiredMessage', 'disabled',
-  'invalid', 'hint', 'error', 'placeholder', 'id', 'aria-describedby', 'className'];
+  'invalid', 'hint', 'error', 'placeholder', 'alloy', 'id', 'aria-describedby', 'className'];
 
 const CHEVRON = h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, fill: 'none', 'aria-hidden': true, focusable: 'false' },
   h('path', { d: 'M5.5 8l4.5 4.5L14.5 8', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
@@ -79,7 +83,7 @@ function contains(o: ComboboxOption, q: string): boolean {
 
 /**
  * A searchable combobox (WAI-ARIA APG, list autocomplete): type to filter a matte list, arrow keys to move, Enter to
- * pick. With multiple, picks become tags and Backspace in the empty input removes the last one. For server-side search,
+ * pick. One gallium bead sits under the active option. With multiple, picks become tags and Backspace in the empty input removes the last one. For server-side search,
  * pass filter={false} and update options (and loading) from onInputChange.
  *
  * Forms: hidden inputs carry the value (one per pick with multiple) under name; required blocks submission through the
@@ -108,7 +112,10 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
   const note = p.error || p.hint, bad = !!(p.error || p.invalid);
   const root = R.useRef<HTMLDivElement>(null), control = R.useRef<HTMLDivElement>(null), panel = R.useRef<HTMLDivElement>(null);
   const input = R.useRef<HTMLInputElement>(null), list = R.useRef<HTMLDivElement>(null), rows = R.useRef<Record<number, HTMLDivElement | null>>({});
+  const cvs = R.useRef<HTMLCanvasElement>(null);
   const pr = useLatest(p);
+  const bead = useRowBead(panel, list);
+  bead.alloy = p.alloy || g.alloy;
 
   const typed = inCtrl ? p.inputValue || '' : query;
   const shownText = inCtrl ? typed : multi ? query : dirty ? query : selectedOpt ? optionText(selectedOpt) : value;
@@ -148,6 +155,7 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
       commitValues(values.indexOf(o.value) >= 0 ? values.filter((x) => x !== o.value) : values.concat(o.value));
       if (typed) setQuery('');
       setActive(i);
+      bead.ripple();
     } else {
       commitValue(o.value);
       setDirty(false);
@@ -200,6 +208,11 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
     if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
     else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
   }, [open, active]);
+  useIsoLayoutEffect(() => {
+    if (!open) bead.hide();
+    else bead.follow(active >= 0 ? active : null, rows.current[active] || null);
+  });
+  const live = useMetal(panel, cvs, bead, [bead.alloy]);
   const seek = R.useRef(false);
   useIsoLayoutEffect(() => {
     if (seek.current) { seek.current = false; const i = typed ? first() : -1; if (i !== active) setActive(i); }
@@ -289,12 +302,12 @@ export const Combobox = R.forwardRef<HTMLInputElement, ComboboxProps>(function C
       }, CHEVRON),
       hidden),
     h('div', {
-      ref: panel, hidden: !open, 'data-state': open ? 'open' : 'closed', className: 'ga-combo__panel',
+      ref: panel, hidden: !open, 'data-state': open ? 'open' : 'closed', className: cx('ga-combo__panel', !live && 'ga-flat'),
       onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); }
-    },
+    }, metalCanvas(cvs),
       h('div', {
         ref: list, id: listId, role: 'listbox', 'aria-labelledby': labelId, 'aria-multiselectable': multi || undefined,
-        tabIndex: -1, className: 'ga-combo__list'
+        tabIndex: -1, className: 'ga-combo__list', onScroll: bead.refresh
       }, open ? view.map((i) => {
         const o = opts[i], on = picked.indexOf(o.value) >= 0, act = i === active;
         return h('div', {

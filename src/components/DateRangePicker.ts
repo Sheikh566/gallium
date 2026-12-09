@@ -1,9 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import * as React from 'react';
-import { h, useForkRef, useFormReset, useLatest, useIsoLayoutEffect } from '../renderer/domHooks';
+import { h, useForkRef, useFormReset, useLatest, useIsoLayoutEffect, useMetal, metalCanvas } from '../renderer/hooks';
 import { usePlacement } from '../renderer/place';
 import { cx, omit } from '../renderer/util';
 import { useGallium, fillToken, type GalliumStrings } from '../provider';
+import { useDayBeads, type DaySpan } from './dayBeads';
+import type { Alloy } from '../types';
 
 const R = React;
 
@@ -39,6 +41,8 @@ interface DateRangePickerBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 
    */
   name?: string;
   form?: string;
+  /** The metal of the beads on the picked days. Default: the provider's alloy. */
+  alloy?: Alloy;
   /** The trigger's id. */
   id?: string;
 }
@@ -66,7 +70,7 @@ export interface DateRangePickerRangeProps extends DateRangePickerBaseProps {
 export type DateRangePickerProps = DateRangePickerSingleProps | DateRangePickerRangeProps;
 
 const OWN = ['label', 'mode', 'value', 'defaultValue', 'onChange', 'presets', 'min', 'max', 'locale', 'weekStartsOn', 'placeholder', 'hint',
-  'error', 'invalid', 'disabled', 'required', 'name', 'form', 'id', 'className'];
+  'error', 'invalid', 'disabled', 'required', 'name', 'form', 'alloy', 'id', 'className'];
 
 type YMD = [number, number, number];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -138,12 +142,12 @@ const CAL = h('svg', { viewBox: '0 0 20 20', width: 18, height: 18, fill: 'none'
 
 /**
  * A date or date-range picker: a field-like button that opens a matte calendar (an APG date grid) with optional
- * presets. Arrow keys move by a day or a week, Page Up and Page Down by a month (with Shift, a year), Home and End to
+ * presets. A gallium bead sits on each picked day, and the two ends of a range are joined by metal. Arrow keys move by a day or a week, Page Up and Page Down by a month (with Shift, a year), Home and End to
  * the week's ends; Enter or Space picks, Escape closes and returns focus. Values are ISO dates ("YYYY-MM-DD"), free of
  * time zones. ref reaches the trigger button; other attributes go on the outer element.
  */
 export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(p, ref) {
-  const S = useGallium().strings;
+  const g = useGallium(), S = g.strings;
   const range = p.mode !== 'single';
   const min = isValidISO(p.min) ? p.min : undefined, max = isValidISO(p.max) ? p.max : undefined;
   const inBounds = (d: string) => !(min && d < min) && !(max && d > max);
@@ -166,6 +170,9 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
   const root = R.useRef<HTMLDivElement>(null), btn = R.useRef<HTMLButtonElement>(null), panel = R.useRef<HTMLDivElement>(null);
   const nativeRef = R.useRef<HTMLInputElement>(null);
   const grid = R.useRef<HTMLTableElement>(null), moved = R.useRef(false), pr = useLatest(p);
+  const calRef = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null), shownMonth = R.useRef('');
+  const beads = useDayBeads(calRef);
+  beads.alloy = p.alloy || g.alloy;
 
   usePlacement(open, btn, panel, { side: 'bottom', align: 'start', gap: 6 });
 
@@ -199,7 +206,7 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
     if (p.disabled || disabledDay(d)) return;
     setFocus(d);
     if (!range) { commit({ start: d, end: d }); closeToTrigger(); return; }
-    if (!anchor) { setAnchor(d); return; }
+    if (!anchor) { setAnchor(d); const el = dayEl(d); el && beads.ripple(el); return; }
     const a = anchor < d ? anchor : d, b = anchor < d ? d : anchor;
     setAnchor(null); setHover(null);
     commit({ start: a, end: b });
@@ -210,6 +217,9 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
     if (p.disabled || !r) return;
     commit(r);
     closeToTrigger();
+  }
+  function dayEl(d: string | null): HTMLElement | null {
+    return d && grid.current ? grid.current.querySelector<HTMLElement>('[data-date="' + d + '"]') : null;
   }
   function move(to: string) { moved.current = true; setFocus(to); }
 
@@ -232,9 +242,29 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
   useIsoLayoutEffect(() => {
     if (!open || !moved.current || !grid.current) return;
     moved.current = false;
-    const el = grid.current.querySelector('[data-date="' + focus + '"]') as HTMLElement | null;
+    const el = dayEl(focus);
     el && el.focus();
   }, [open, focus]);
+  const tip = anchor ? hover || focus : null;
+  const endA = anchor || start, endB = anchor ? tip : end;
+  useIsoLayoutEffect(() => {
+    const table = grid.current;
+    if (!open || !table) { beads.hide(); shownMonth.current = ''; return; }
+    const month = focus.slice(0, 7), snap = shownMonth.current !== month;
+    shownMonth.current = month;
+    const lo = endA && endB && endB < endA ? endB : endA, hi = endA && endB && endB < endA ? endA : endB;
+    const spans: DaySpan[] = [];
+    if (range && lo && hi && lo < hi) {
+      Array.from(table.tBodies[0].rows).forEach((week) => {
+        const days = Array.from(week.querySelectorAll<HTMLElement>('[data-date]')).filter((el) => el.dataset.date! >= lo && el.dataset.date! <= hi);
+        if (!days.length) return;
+        const from = days[0], to = days[days.length - 1];
+        spans.push({ from, to, continuesBefore: from.dataset.date! > lo, continuesAfter: to.dataset.date! < hi });
+      });
+    }
+    beads.aim([dayEl(endA), dayEl(range ? endB : endA)], spans, snap);
+  });
+  const live = useMetal(calRef, cvs, beads, [beads.alloy]);
   R.useEffect(() => {
     if (!open) return;
     function onDoc(e: PointerEvent) { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); }
@@ -278,7 +308,6 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
     const first = monthStart(focus), lead = (dow(first) - ws + 7) % 7, gridStart = addDays(first, -lead);
     const longFmt = fmt(p.locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const shortDow = fmt(p.locale, { weekday: 'short' }), longDow = fmt(p.locale, { weekday: 'long' });
-    const tip = anchor ? (hover || focus) : null;
     const lo = anchor ? (anchor < tip! ? anchor : tip) : start, hi = anchor ? (anchor < tip! ? tip : anchor) : end;
     const weeks: ReactNode[] = [];
     for (let w = 0; w < 6; w++) {
@@ -307,7 +336,8 @@ export const DateRangePicker = R.forwardRef<HTMLButtonElement, DateRangePickerPr
       dows.push(h('th', { key: d, scope: 'col', className: 'ga-date__dow', abbr: longDow.format(new Date(utc(ref0))) }, shortDow.format(new Date(utc(ref0)))));
     }
     const prevOff = !!min && addDays(first, -1) < min, nextOff = !!max && addMonths(first, 1) > max;
-    cal = h('div', { className: 'ga-date__cal' },
+    cal = h('div', { ref: calRef, className: cx('ga-date__cal', !live && 'ga-flat') },
+      metalCanvas(cvs),
       h('div', { className: 'ga-date__header' },
         h('button', { type: 'button', className: 'ga-date__nav ga-date__nav--prev', 'aria-label': S.previousMonth, disabled: prevOff, onClick: () => { setFocus(clamp(addMonths(focus, -1))); } }, PREV),
         h('div', { id: monthId, className: 'ga-date__month', 'aria-live': 'polite' }, fmt(p.locale, { month: 'long', year: 'numeric' }).format(new Date(utc(first)))),

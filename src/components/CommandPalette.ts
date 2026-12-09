@@ -1,9 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import * as React from 'react';
-import { h, useForkRef, useLatest, useIsoLayoutEffect } from '../renderer/domHooks';
+import { h, useForkRef, useLatest, useIsoLayoutEffect, useMetal, metalCanvas } from '../renderer/hooks';
 import { cx, omit, chain } from '../renderer/util';
 import { trackModal, releaseModal } from './modal';
 import { useGallium } from '../provider';
+import { useRowBead } from './rowBead';
+import type { Alloy } from '../types';
 
 const R = React;
 
@@ -41,10 +43,12 @@ export interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDialogEleme
   /** Which items match. Default: every word of the query appears in the label, description, keywords or group. false shows every item (server-side search). */
   filter?: ((item: CommandItem, query: string) => boolean) | false;
   footer?: ReactNode;
+  /** The metal of the bead under the active command. Default: the provider's alloy. */
+  alloy?: Alloy;
 }
 
 const OWN = ['open', 'defaultOpen', 'onOpenChange', 'items', 'shortcut', 'placeholder', 'emptyText', 'label', 'query', 'onQueryChange',
-  'filter', 'footer', 'className', 'aria-label'];
+  'filter', 'footer', 'alloy', 'className', 'aria-label'];
 
 const SEARCH = h('svg', { viewBox: '0 0 20 20', width: 18, height: 18, fill: 'none', 'aria-hidden': true, focusable: 'false' },
   h('circle', { cx: 9, cy: 9, r: 5.5, stroke: 'currentColor', strokeWidth: 1.5 }),
@@ -60,7 +64,7 @@ export function matchCommand(it: CommandItem, q: string): boolean {
 /**
  * A command palette on a native modal <dialog>: a search input over a grouped list of commands. Cmd+K or Ctrl+K
  * toggles it; arrow keys, Home and End move the highlight, Enter runs the command and closes, Escape closes and returns
- * focus. Matte throughout: it is for reading and typing. ref reaches the <dialog>.
+ * focus. The surface is matte, for reading and typing; one gallium bead follows the active command. ref reaches the <dialog>.
  */
 export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProps>(function CommandPalette(p, ref) {
   const g = useGallium();
@@ -77,6 +81,9 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
   const listId = auto + '-list', inputId = auto + '-input';
   const dlg = R.useRef<HTMLDialogElement>(null), input = R.useRef<HTMLInputElement>(null), list = R.useRef<HTMLDivElement>(null);
   const rows = R.useRef<Record<string, HTMLDivElement | null>>({}), returnTo = R.useRef<HTMLElement | null>(null), down = R.useRef(false);
+  const surface = R.useRef<HTMLDivElement>(null), cvs = R.useRef<HTMLCanvasElement>(null);
+  const bead = useRowBead(surface, list);
+  bead.alloy = p.alloy || g.alloy;
 
   const setOpen = R.useCallback((v: boolean) => {
     if (v === openRef.current) return;
@@ -151,6 +158,11 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
     if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
     else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
   }, [active]);
+  useIsoLayoutEffect(() => {
+    if (!open) bead.hide();
+    else bead.follow(activeItem ? activeItem.id : null, activeItem ? rows.current[activeItem.id] : null);
+  });
+  const live = useMetal(surface, cvs, bead, [bead.alloy]);
 
   function run(it: CommandItem | undefined) {
     if (!it || it.disabled) return;
@@ -171,7 +183,8 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
   const name = p['aria-label'] || p.label || g.strings.commandPalette;
   const rest = omit(p, OWN);
   let n = -1;
-  const body = open ? h('div', { className: 'ga-cmd__surface' },
+  const body = open ? h('div', { ref: surface, className: cx('ga-cmd__surface', !live && 'ga-flat') },
+    metalCanvas(cvs),
     h('div', { className: 'ga-cmd__search' },
       h('span', { className: 'ga-cmd__search-icon', 'aria-hidden': true }, SEARCH),
       h('input', {
@@ -182,7 +195,7 @@ export const CommandPalette = R.forwardRef<HTMLDialogElement, CommandPaletteProp
         onChange: (e: React.ChangeEvent<HTMLInputElement>) => { setQuery(e.target.value); },
         onKeyDown: onKey
       })),
-    h('div', { ref: list, id: listId, role: 'listbox', 'aria-label': name, className: 'ga-cmd__list' },
+    h('div', { ref: list, id: listId, role: 'listbox', 'aria-label': name, className: 'ga-cmd__list', onScroll: bead.refresh },
       groups.map((gr) => {
         const items = gr.items.map((it) => {
           const i = ++n, on = i === active;

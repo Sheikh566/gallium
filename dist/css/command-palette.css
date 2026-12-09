@@ -4,7 +4,7 @@
 
 @layer gallium.components {
 
-/* ---------- CommandPalette (matte) ---------- */
+/* ---------- CommandPalette (matte surface, one bead under the active command) ---------- */
 .ga-cmd {
   box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-width: none; max-height: min(560px, 76vh);
   padding: 0; margin: 12vh auto auto; border: 0; background: transparent; color: var(--ga-ink, var(--ink)); overflow: visible;
@@ -31,8 +31,9 @@
   color: var(--ga-ink, var(--ink)); font: 400 17px/26px var(--ga-font-sans, var(--font-sans)); text-align: start;
 }
 .ga-cmd__input::placeholder { color: var(--ga-ink-muted, var(--ink-muted)); opacity: 1; }
+.ga-cmd__surface > .ga-metal { z-index: 0; }
 .ga-cmd__list {
-  flex: 1 1 auto; min-height: 0; max-height: var(--ga-menu-max-height, none); margin: 0; padding: 6px; list-style: none;
+  position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; max-height: var(--ga-menu-max-height, none); margin: 0; padding: 6px; list-style: none;
   overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin;
 }
 .ga-cmd__group { margin: 0; padding: 0; list-style: none; }
@@ -45,7 +46,10 @@
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding-block: 6px; padding-inline: 12px;
   border-radius: 12px; text-align: start; color: var(--ga-ink, var(--ink)); cursor: pointer; user-select: none;
 }
-.ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); }
+.ga-cmd__item.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-cmd__item.is-active :is(.ga-cmd__desc, .ga-cmd__shortcut) { color: var(--ga-ink, var(--ink)); }
+/* Flat fallback: the active command sits in a well instead of on the bead. */
+.ga-cmd__surface.ga-flat .ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); text-shadow: none; }
 .ga-cmd__item[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
 .ga-cmd__icon { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--ga-ink-muted, var(--ink-muted)); }
 .ga-cmd__icon svg { display: block; width: 100%; height: 100%; }

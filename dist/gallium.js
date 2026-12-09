@@ -1054,13 +1054,13 @@ var Gallium = (() => {
     R3.useEffect(() => {
       if (isFlat || !E.ok) return;
       const host = hostRef.current, canvas = canvasRef.current;
-      if (!host || !canvas) return;
       if (item.current && item.current.host === host && item.current.canvas === canvas) return;
       if (item.current) {
         remove(item.current);
         item.current = null;
+        model.wake = null;
       }
-      bind(host, canvas);
+      if (host && canvas) bind(host, canvas);
     });
     R3.useEffect(() => {
       const it = item.current;
@@ -8678,6 +8678,102 @@ var Gallium = (() => {
 
   // src/components/Combobox.ts
   var React43 = __toESM(require_react(), 1);
+
+  // src/components/rowBead.ts
+  function offsetWithin(el, host) {
+    let top = 0, left = 0;
+    for (let n = el; n && n !== host; n = n.offsetParent) {
+      top += n.offsetTop;
+      left += n.offsetLeft;
+    }
+    return { top, left };
+  }
+  function useRowBead(host, list2) {
+    return useModel(() => {
+      const top = new Spring(0, LEAD[0], LEAD[1]), bot = new Spring(0, TRAIL[0], TRAIL[1]), grow = new Spring(0, 300, 0.45);
+      const rip = [], seed = nextSeed() * 2.9 % 47, bleed = 12;
+      let key = null, row = null;
+      let x0 = 0, x1 = 0, clipTop = 0, clipBottom = 1e5, rest = 19;
+      const M = {
+        bleed,
+        floorEl: () => host.current,
+        follow: (nextKey, nextRow) => {
+          const hs = host.current, sc = list2.current;
+          if (nextKey == null || !nextRow || !hs || !sc) {
+            key = null;
+            row = null;
+            grow.t = 0;
+            M.wake && M.wake();
+            return;
+          }
+          const at2 = offsetWithin(nextRow, hs), box = offsetWithin(sc, hs);
+          const t = at2.top - sc.scrollTop, b = t + nextRow.offsetHeight;
+          const sameRow = nextKey === key;
+          key = nextKey;
+          row = nextRow;
+          clipTop = box.top;
+          clipBottom = box.top + (sc.clientHeight || 1e5);
+          x0 = at2.left;
+          x1 = at2.left + nextRow.offsetWidth;
+          rest = nextRow.offsetHeight / 2;
+          grow.t = 1;
+          if (sameRow && t === top.t && b === bot.t) {
+            M.wake && M.wake();
+            return;
+          }
+          if (sameRow || grow.x < 0.05) {
+            top.snap(t);
+            bot.snap(b);
+          } else {
+            const down = t > top.t;
+            top.set(...down ? TRAIL : LEAD);
+            bot.set(...down ? LEAD : TRAIL);
+            top.t = t;
+            bot.t = b;
+          }
+          M.wake && M.wake();
+        },
+        refresh: () => {
+          if (key != null) M.follow(key, row);
+        },
+        ripple: () => {
+          addRipple(rip, bleed + (x0 + x1) / 2, bleed + (top.t + bot.t) / 2, 1.6);
+          M.wake && M.wake();
+        },
+        hide: () => {
+          key = null;
+          row = null;
+          grow.snap(0);
+        },
+        onResize: () => {
+          M.refresh();
+        },
+        step: (dt, now) => {
+          const a = top.step(dt), b = bot.step(dt), c = grow.step(dt), d = ripplesAlive(rip, now);
+          return a || b || c || d;
+        },
+        scene: (w, _h, B) => {
+          const gr = Math.max(0, grow.x);
+          const t = Math.max(clipTop, Math.min(top.x, bot.x)), b = Math.min(clipBottom, Math.max(top.x, bot.x));
+          if (gr < 0.02 || b - t < 4) return { prims: [] };
+          const cy = B + (t + b) / 2, hy = (b - t) / 2 * Math.min(gr, 1.1), hx = (x1 - x0) / 2 * Math.min(1, 0.6 + 0.4 * gr);
+          const thin = Math.sqrt(Math.min(1, rest / Math.max(hy, 1)));
+          return {
+            prims: [[0, B + (x0 + x1) / 2, cy, hx, hy, Math.min(hy, 14), 0.9 * Math.max(0.6, thin), 10, 0, 0, 0, 0]],
+            k: 4,
+            ripples: rip,
+            seed,
+            center: [B + w / 2, cy],
+            shadow: 0.7,
+            alloy: M.alloy
+          };
+        }
+      };
+      return M;
+    });
+  }
+
+  // src/components/Combobox.ts
   var R42 = React43;
   var OWN5 = [
     "label",
@@ -8705,6 +8801,7 @@ var Gallium = (() => {
     "hint",
     "error",
     "placeholder",
+    "alloy",
     "id",
     "aria-describedby",
     "className"
@@ -8747,7 +8844,10 @@ var Gallium = (() => {
     const note = p.error || p.hint, bad = !!(p.error || p.invalid);
     const root = R42.useRef(null), control = R42.useRef(null), panel = R42.useRef(null);
     const input = R42.useRef(null), list2 = R42.useRef(null), rows = R42.useRef({});
+    const cvs = R42.useRef(null);
     const pr = useLatest(p);
+    const bead2 = useRowBead(panel, list2);
+    bead2.alloy = p.alloy || g.alloy;
     const typed = inCtrl ? p.inputValue || "" : query;
     const shownText = inCtrl ? typed : multi ? query : dirty ? query : selectedOpt ? optionText(selectedOpt) : value;
     const filtering = multi || inCtrl ? typed !== "" : dirty && typed !== "";
@@ -8794,6 +8894,7 @@ var Gallium = (() => {
         commitValues(values.indexOf(o.value) >= 0 ? values.filter((x) => x !== o.value) : values.concat(o.value));
         if (typed) setQuery("");
         setActive(i);
+        bead2.ripple();
       } else {
         commitValue(o.value);
         setDirty(false);
@@ -8863,6 +8964,11 @@ var Gallium = (() => {
       if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
       else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
     }, [open, active]);
+    useIsoLayoutEffect(() => {
+      if (!open) bead2.hide();
+      else bead2.follow(active >= 0 ? active : null, rows.current[active] || null);
+    });
+    const live = useMetal(panel, cvs, bead2, [bead2.alloy]);
     const seek = R42.useRef(false);
     useIsoLayoutEffect(() => {
       if (seek.current) {
@@ -9020,11 +9126,12 @@ var Gallium = (() => {
           ref: panel,
           hidden: !open,
           "data-state": open ? "open" : "closed",
-          className: "ga-combo__panel",
+          className: cx("ga-combo__panel", !live && "ga-flat"),
           onMouseDown: (e) => {
             e.preventDefault();
           }
         },
+        metalCanvas(cvs),
         h("div", {
           ref: list2,
           id: listId,
@@ -9032,7 +9139,8 @@ var Gallium = (() => {
           "aria-labelledby": labelId,
           "aria-multiselectable": multi || void 0,
           tabIndex: -1,
-          className: "ga-combo__list"
+          className: "ga-combo__list",
+          onScroll: bead2.refresh
         }, open ? view.map((i) => {
           const o = opts[i], on = picked.indexOf(o.value) >= 0, act = i === active;
           return h("div", {
@@ -9067,6 +9175,94 @@ var Gallium = (() => {
 
   // src/components/DateRangePicker.ts
   var React44 = __toESM(require_react(), 1);
+
+  // src/components/dayBeads.ts
+  var BAND_RADIUS = 10;
+  var MAX_BANDS = 6;
+  function newBead(k) {
+    return { x: new Spring(0, k[0], k[1]), y: new Spring(0, k[0], k[1]), grow: new Spring(0, 300, 0.45), r: 17 };
+  }
+  function useDayBeads(host) {
+    return useModel(() => {
+      const beads = [newBead(LEAD), newBead(TRAIL)], flow = new Spring(0, 300, 0.6);
+      const rip = [], seed = nextSeed() * 3.7 % 43, bleed = 12;
+      let bands = [];
+      const M = {
+        bleed,
+        floorEl: () => host.current,
+        aim: (ends, spans, snap) => {
+          const hs = host.current;
+          if (!hs) return;
+          beads.forEach((bd, i) => {
+            const el = ends[i];
+            if (!el) {
+              bd.grow.t = 0;
+              return;
+            }
+            const at2 = offsetWithin(el, hs), x = at2.left + el.offsetWidth / 2, y = at2.top + el.offsetHeight / 2;
+            bd.r = Math.min(el.offsetWidth, el.offsetHeight) / 2 - 1;
+            if (snap || bd.grow.x < 0.05) {
+              bd.x.snap(x);
+              bd.y.snap(y);
+            } else {
+              bd.x.t = x;
+              bd.y.t = y;
+            }
+            bd.grow.t = 1;
+          });
+          bands = spans.slice(0, MAX_BANDS).map((sp) => {
+            const a = offsetWithin(sp.from, hs), b = offsetWithin(sp.to, hs), forward = a.left <= b.left;
+            const edge = (at2, el, leading, open) => open ? leading ? at2.left + BAND_RADIUS : at2.left + el.offsetWidth - BAND_RADIUS : at2.left + el.offsetWidth / 2;
+            return {
+              x0: edge(a, sp.from, forward, sp.continuesBefore),
+              x1: edge(b, sp.to, !forward, sp.continuesAfter),
+              y: a.top + sp.from.offsetHeight / 2
+            };
+          });
+          flow.t = bands.length ? 1 : 0;
+          if (snap) flow.snap(flow.t);
+          M.wake && M.wake();
+        },
+        ripple: (day) => {
+          const hs = host.current;
+          if (!hs) return;
+          const at2 = offsetWithin(day, hs);
+          addRipple(rip, bleed + at2.left + day.offsetWidth / 2, bleed + at2.top + day.offsetHeight / 2, 1.4);
+          M.wake && M.wake();
+        },
+        hide: () => {
+          beads.forEach((bd) => {
+            bd.grow.snap(0);
+          });
+          flow.snap(0);
+          bands = [];
+        },
+        step: (dt, now) => {
+          let moving = flow.step(dt);
+          beads.forEach((bd) => {
+            const a = bd.x.step(dt), b = bd.y.step(dt), c = bd.grow.step(dt);
+            moving = moving || a || b || c;
+          });
+          return ripplesAlive(rip, now) || moving;
+        },
+        scene: (w, hh, B) => {
+          const prims = [];
+          beads.forEach((bd) => {
+            const r = bd.r * Math.min(Math.max(0, bd.grow.x), 1.08);
+            if (r > 1) prims.push([0, B + bd.x.x, B + bd.y.x, r, r, r, 0.9, 10, 0, 0, 0, 0]);
+          });
+          const br = BAND_RADIUS * Math.max(0, Math.min(flow.x, 1.1));
+          if (br > 1) bands.forEach((bn) => {
+            prims.push([1, B + bn.x0, B + bn.y, B + bn.x1, B + bn.y, br, 0.8, br, 0, 0, 0, 0]);
+          });
+          return { prims, k: 5, ripples: rip, seed, center: [B + w / 2, B + hh / 2], shadow: 0.7, alloy: M.alloy };
+        }
+      };
+      return M;
+    });
+  }
+
+  // src/components/DateRangePicker.ts
   var R43 = React44;
   var OWN6 = [
     "label",
@@ -9087,6 +9283,7 @@ var Gallium = (() => {
     "required",
     "name",
     "form",
+    "alloy",
     "id",
     "className"
   ];
@@ -9184,7 +9381,7 @@ var Gallium = (() => {
     h("path", { d: "M3.5 8.5h13M7 3v3M13 3v3", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
   );
   var DateRangePicker = R43.forwardRef(function DateRangePicker2(p, ref) {
-    const S = useGallium().strings;
+    const g = useGallium(), S = g.strings;
     const range2 = p.mode !== "single";
     const min2 = isValidISO(p.min) ? p.min : void 0, max2 = isValidISO(p.max) ? p.max : void 0;
     const inBounds = (d) => !(min2 && d < min2) && !(max2 && d > max2);
@@ -9208,6 +9405,9 @@ var Gallium = (() => {
     const root = R43.useRef(null), btn = R43.useRef(null), panel = R43.useRef(null);
     const nativeRef = R43.useRef(null);
     const grid = R43.useRef(null), moved = R43.useRef(false), pr = useLatest(p);
+    const calRef = R43.useRef(null), cvs = R43.useRef(null), shownMonth = R43.useRef("");
+    const beads = useDayBeads(calRef);
+    beads.alloy = p.alloy || g.alloy;
     usePlacement(open, btn, panel, { side: "bottom", align: "start", gap: 6 });
     function disabledDay(d) {
       return !inBounds(d);
@@ -9254,6 +9454,8 @@ var Gallium = (() => {
       }
       if (!anchor) {
         setAnchor(d);
+        const el = dayEl(d);
+        el && beads.ripple(el);
         return;
       }
       const a = anchor < d ? anchor : d, b = anchor < d ? d : anchor;
@@ -9267,6 +9469,9 @@ var Gallium = (() => {
       if (p.disabled || !r) return;
       commit(r);
       closeToTrigger();
+    }
+    function dayEl(d) {
+      return d && grid.current ? grid.current.querySelector('[data-date="' + d + '"]') : null;
     }
     function move(to) {
       moved.current = true;
@@ -9298,9 +9503,33 @@ var Gallium = (() => {
     useIsoLayoutEffect(() => {
       if (!open || !moved.current || !grid.current) return;
       moved.current = false;
-      const el = grid.current.querySelector('[data-date="' + focus + '"]');
+      const el = dayEl(focus);
       el && el.focus();
     }, [open, focus]);
+    const tip = anchor ? hover || focus : null;
+    const endA = anchor || start, endB = anchor ? tip : end;
+    useIsoLayoutEffect(() => {
+      const table = grid.current;
+      if (!open || !table) {
+        beads.hide();
+        shownMonth.current = "";
+        return;
+      }
+      const month = focus.slice(0, 7), snap = shownMonth.current !== month;
+      shownMonth.current = month;
+      const lo = endA && endB && endB < endA ? endB : endA, hi = endA && endB && endB < endA ? endA : endB;
+      const spans = [];
+      if (range2 && lo && hi && lo < hi) {
+        Array.from(table.tBodies[0].rows).forEach((week) => {
+          const days = Array.from(week.querySelectorAll("[data-date]")).filter((el) => el.dataset.date >= lo && el.dataset.date <= hi);
+          if (!days.length) return;
+          const from = days[0], to = days[days.length - 1];
+          spans.push({ from, to, continuesBefore: from.dataset.date > lo, continuesAfter: to.dataset.date < hi });
+        });
+      }
+      beads.aim([dayEl(endA), dayEl(range2 ? endB : endA)], spans, snap);
+    });
+    const live = useMetal(calRef, cvs, beads, [beads.alloy]);
     R43.useEffect(() => {
       if (!open) return;
       function onDoc(e) {
@@ -9363,7 +9592,6 @@ var Gallium = (() => {
       const first = monthStart(focus), lead = (dow(first) - ws + 7) % 7, gridStart = addDays(first, -lead);
       const longFmt = fmt(p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
       const shortDow = fmt(p.locale, { weekday: "short" }), longDow = fmt(p.locale, { weekday: "long" });
-      const tip = anchor ? hover || focus : null;
       const lo = anchor ? anchor < tip ? anchor : tip : start, hi = anchor ? anchor < tip ? tip : anchor : end;
       const weeks = [];
       for (let w = 0; w < 6; w++) {
@@ -9414,7 +9642,8 @@ var Gallium = (() => {
       const prevOff = !!min2 && addDays(first, -1) < min2, nextOff = !!max2 && addMonths(first, 1) > max2;
       cal = h(
         "div",
-        { className: "ga-date__cal" },
+        { ref: calRef, className: cx("ga-date__cal", !live && "ga-flat") },
+        metalCanvas(cvs),
         h(
           "div",
           { className: "ga-date__header" },
@@ -9543,6 +9772,7 @@ var Gallium = (() => {
     "onQueryChange",
     "filter",
     "footer",
+    "alloy",
     "className",
     "aria-label"
   ];
@@ -9572,6 +9802,9 @@ var Gallium = (() => {
     const listId = auto + "-list", inputId = auto + "-input";
     const dlg = R44.useRef(null), input = R44.useRef(null), list2 = R44.useRef(null);
     const rows = R44.useRef({}), returnTo = R44.useRef(null), down = R44.useRef(false);
+    const surface = R44.useRef(null), cvs = R44.useRef(null);
+    const bead2 = useRowBead(surface, list2);
+    bead2.alloy = p.alloy || g.alloy;
     const setOpen = R44.useCallback((v) => {
       if (v === openRef.current) return;
       const q = pr.current;
@@ -9684,6 +9917,11 @@ var Gallium = (() => {
       if (el.offsetTop < sc.scrollTop) sc.scrollTop = el.offsetTop;
       else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight;
     }, [active]);
+    useIsoLayoutEffect(() => {
+      if (!open) bead2.hide();
+      else bead2.follow(activeItem ? activeItem.id : null, activeItem ? rows.current[activeItem.id] : null);
+    });
+    const live = useMetal(surface, cvs, bead2, [bead2.alloy]);
     function run(it) {
       if (!it || it.disabled) return;
       setOpen(false);
@@ -9717,7 +9955,8 @@ var Gallium = (() => {
     let n = -1;
     const body = open ? h(
       "div",
-      { className: "ga-cmd__surface" },
+      { ref: surface, className: cx("ga-cmd__surface", !live && "ga-flat") },
+      metalCanvas(cvs),
       h(
         "div",
         { className: "ga-cmd__search" },
@@ -9745,7 +9984,7 @@ var Gallium = (() => {
       ),
       h(
         "div",
-        { ref: list2, id: listId, role: "listbox", "aria-label": name, className: "ga-cmd__list" },
+        { ref: list2, id: listId, role: "listbox", "aria-label": name, className: "ga-cmd__list", onScroll: bead2.refresh },
         groups.map((gr) => {
           const items = gr.items.map((it) => {
             const i = ++n, on = i === active;

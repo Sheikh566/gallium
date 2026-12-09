@@ -1160,7 +1160,7 @@ tr.ga-table__loading { display: table-row; }
   font: 400 13px/18px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted));
 }
 
-/* ---------- Combobox (matte field + matte list) ---------- */
+/* ---------- Combobox (matte field + matte list, one bead under the active option) ---------- */
 .ga-combo { position: relative; display: grid; gap: var(--ga-field-gap, 6px); align-content: start; width: 100%; max-width: 360px; color: var(--ga-ink, var(--ink)); }
 .ga-combo__control {
   position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; box-sizing: border-box;
@@ -1219,7 +1219,11 @@ tr.ga-table__loading { display: table-row; }
   padding-block: 6px; padding-inline: 14px 12px; border-radius: 14px; text-align: start;
   font: 500 15px/22px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink, var(--ink)); cursor: pointer; user-select: none;
 }
-.ga-combo__option.is-active { background: var(--ga-wash, var(--wash)); }
+.ga-combo__option.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-combo__hint { font: 400 12px/16px var(--ga-font-sans, var(--font-sans)); color: var(--ga-ink-muted, var(--ink-muted)); }
+.ga-combo__option.is-active .ga-combo__hint { color: var(--ga-ink, var(--ink)); }
+/* Flat fallback: the active option gets a wash instead of the bead. */
+.ga-combo__panel.ga-flat .ga-combo__option.is-active { background: var(--ga-wash, var(--wash)); text-shadow: none; }
 .ga-combo__option.is-selected { font-weight: 600; }
 .ga-combo__option.is-selected::after {
   content: ""; flex: none; width: 6px; height: 10px; margin-inline-start: auto; margin-block-start: -3px;
@@ -1230,7 +1234,7 @@ tr.ga-table__loading { display: table-row; }
 .ga-combo__empty, .ga-combo__loading { padding-block: 10px; padding-inline: 14px; color: var(--ga-ink-muted, var(--ink-muted)); font: 400 14px/20px var(--ga-font-sans, var(--font-sans)); }
 .ga-combo__loading { display: flex; align-items: center; gap: 10px; }
 
-/* ---------- DateRangePicker (matte) ---------- */
+/* ---------- DateRangePicker (matte calendar, beads on the picked days) ---------- */
 .ga-date { position: relative; display: inline-grid; gap: var(--ga-field-gap, 6px); align-content: start; color: var(--ga-ink, var(--ink)); }
 .ga-date__trigger {
   display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; min-width: 220px;
@@ -1261,7 +1265,7 @@ tr.ga-table__loading { display: table-row; }
 @media (hover: hover) { .ga-date__preset:not(.is-active):hover { background: var(--ga-wash, var(--wash)); } }
 .ga-date__preset.is-active { background: var(--ga-well, var(--well)); box-shadow: var(--ga-shadow-well, var(--shadow-well)), inset 0 0 0 1px var(--ga-edge, var(--edge)); font-weight: 600; }
 .ga-date__preset:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: var(--ga-focus-offset-tight, var(--focus-offset-tight, 2px)); }
-.ga-date__cal { display: grid; gap: 8px; align-content: start; min-width: 252px; }
+.ga-date__cal { position: relative; display: grid; gap: 8px; align-content: start; min-width: 252px; }
 .ga-date__cals { display: flex; flex-wrap: wrap; gap: 20px; }
 .ga-date__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ga-date__month { flex: 1 1 auto; margin: 0; font: 600 14px/20px var(--ga-font-sans, var(--font-sans)); text-align: center; }
@@ -1291,7 +1295,7 @@ table.ga-date__grid tr { display: table-row; }
   border: 0; border-radius: 50%; background: none; color: var(--ga-ink, var(--ink));
   font: 500 13px/1 var(--ga-font-mono, var(--font-mono)); font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) { .ga-date__day:not(:disabled):not([aria-disabled="true"]):not(.is-selected):hover { background: var(--ga-wash, var(--wash)); } }
+@media (hover: hover) { .ga-date__day:not(:disabled):not([aria-disabled="true"]):not(.is-selected):not(.is-in-range):hover { background: var(--ga-wash, var(--wash)); } }
 .ga-date__day:focus-visible { outline: 2px solid var(--ga-focus, var(--focus)); outline-offset: 1px; z-index: 1; }
 .ga-date__day.is-today { box-shadow: inset 0 0 0 1px var(--ga-edge, var(--edge)); font-weight: 700; }
 /* The range is a continuous well; its ends are solid ink discs. */
@@ -1305,6 +1309,13 @@ table.ga-date__grid tr { display: table-row; }
 .ga-date__day.is-range-start.is-range-end { border-radius: 50%; }
 .ga-date__day.is-outside { color: var(--ga-ink-muted, var(--ink-muted)); }
 .ga-date__day.is-outside.is-in-range { background: transparent; }
+/* With the renderer, each end of the range is a bead and metal joins them; the days on it keep ink text with a halo. */
+.ga-date__cal > .ga-metal { z-index: 0; }
+@media not (forced-colors: active) {
+  .ga-date__cal:not(.ga-flat) .ga-date__day:is(.is-selected, .is-in-range, .is-range-start, .is-range-end) {
+    background: none; color: var(--ga-ink, var(--ink)); font-weight: 700; text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo));
+  }
+}
 .ga-date__day:disabled, .ga-date__day[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; text-decoration: line-through; }
 .ga-date__footer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ga-space-2, var(--space-2, 8px)) var(--ga-space-3, var(--space-3, 12px));
@@ -1317,7 +1328,7 @@ table.ga-date__grid tr { display: table-row; }
   .ga-date__preset { width: auto; }
 }
 
-/* ---------- CommandPalette (matte) ---------- */
+/* ---------- CommandPalette (matte surface, one bead under the active command) ---------- */
 .ga-cmd {
   box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-width: none; max-height: min(560px, 76vh);
   padding: 0; margin: 12vh auto auto; border: 0; background: transparent; color: var(--ga-ink, var(--ink)); overflow: visible;
@@ -1344,8 +1355,9 @@ table.ga-date__grid tr { display: table-row; }
   color: var(--ga-ink, var(--ink)); font: 400 17px/26px var(--ga-font-sans, var(--font-sans)); text-align: start;
 }
 .ga-cmd__input::placeholder { color: var(--ga-ink-muted, var(--ink-muted)); opacity: 1; }
+.ga-cmd__surface > .ga-metal { z-index: 0; }
 .ga-cmd__list {
-  flex: 1 1 auto; min-height: 0; max-height: var(--ga-menu-max-height, none); margin: 0; padding: 6px; list-style: none;
+  position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; max-height: var(--ga-menu-max-height, none); margin: 0; padding: 6px; list-style: none;
   overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin;
 }
 .ga-cmd__group { margin: 0; padding: 0; list-style: none; }
@@ -1358,7 +1370,10 @@ table.ga-date__grid tr { display: table-row; }
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding-block: 6px; padding-inline: 12px;
   border-radius: 12px; text-align: start; color: var(--ga-ink, var(--ink)); cursor: pointer; user-select: none;
 }
-.ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); }
+.ga-cmd__item.is-active { text-shadow: 0 0 6px var(--ga-liquid-halo, var(--liquid-halo)), 0 1px 0 var(--ga-liquid-halo, var(--liquid-halo)); }
+.ga-cmd__item.is-active :is(.ga-cmd__desc, .ga-cmd__shortcut) { color: var(--ga-ink, var(--ink)); }
+/* Flat fallback: the active command sits in a well instead of on the bead. */
+.ga-cmd__surface.ga-flat .ga-cmd__item.is-active { background: var(--ga-well, var(--well)); box-shadow: inset 0 0 0 1px var(--ga-hairline, var(--hairline)); text-shadow: none; }
 .ga-cmd__item[aria-disabled="true"] { opacity: var(--ga-opacity-disabled, var(--opacity-disabled, 0.45)); cursor: not-allowed; }
 .ga-cmd__icon { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--ga-ink-muted, var(--ink-muted)); }
 .ga-cmd__icon svg { display: block; width: 100%; height: 100%; }

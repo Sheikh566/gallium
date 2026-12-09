@@ -57,7 +57,7 @@ import { DataTable } from '@sheikh566/gallium/data-table';
 import { GalliumProvider } from '@sheikh566/gallium/provider';
 ```
 
-Matte components without a floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, CommandPalette, AppShell, Stat, EmptyState) pull in no WebGL shader and no Floating UI. However many entry points a page imports, it still has one renderer and one WebGL2 context.
+Matte components without a floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, AppShell, Stat, EmptyState) pull in no WebGL shader and no Floating UI. However many entry points a page imports, it still has one renderer and one WebGL2 context.
 
 **CSS for just those components.** Instead of `gallium.css`, load `base.css` once and one stylesheet per component:
 
@@ -110,8 +110,8 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | [`Checkbox`](docs/components/Checkbox.md) | A native checkbox. The metal check mark draws along its stroke and retracts when cleared. |
 | [`RadioGroup`](docs/components/RadioGroup.md) | Native radios. One bead moves between round wells. |
 | [`Select`](docs/components/Select.md) | A field that opens a listbox. A bead marks the chosen option. Typeahead, a hidden native `<select>` for forms, and `renderOption` for custom rows. |
-| [`Combobox`](docs/components/combobox.md) | A text field that filters a matte list as you type. One value or several as tags, server-side search, `clearable`, `renderOption`. |
-| [`DateRangePicker`](docs/components/date-range-picker.md) | A field that opens a calendar for one date or a range, with presets, `min`/`max`, locales and ISO values free of time zones. |
+| [`Combobox`](docs/components/combobox.md) | A text field that filters a matte list as you type; a bead follows the active option. One value or several as tags, server-side search, `clearable`, `renderOption`. |
+| [`DateRangePicker`](docs/components/date-range-picker.md) | A field that opens a calendar for one date or a range. A bead marks each picked day, and metal joins the two ends of a range. Presets, `min`/`max`, locales and ISO values free of time zones. |
 | [`TextField`](docs/components/TextField.md) | A matte text input with label, hint, error, `prefix` and `suffix`. |
 | [`Textarea`](docs/components/Textarea.md) | A matte text area with `autoResize` and a character count, announced near the limit. |
 | [`Field`](docs/components/Field.md) | Adds a label, hint and error to any one control, wired with `aria-describedby` and `aria-invalid`. |
@@ -121,7 +121,7 @@ Controls a person presses or drags are metal. Text entry, panels and long conten
 | Component | What it does |
 | --- | --- |
 | [`Menu`](docs/components/Menu.md) | A menu button with a matte panel; a bead follows the active item. Checkbox and radio items, group labels, typeahead, custom `trigger`, `renderItem`. Long menus scroll. |
-| [`CommandPalette`](docs/components/command-palette.md) | A modal search over grouped commands, opened with Cmd+K or Ctrl+K. Keywords, shortcuts, server-side search. |
+| [`CommandPalette`](docs/components/command-palette.md) | A modal search over grouped commands, opened with Cmd+K or Ctrl+K. A bead follows the active command. Keywords, shortcuts, server-side search. |
 | [`Popover`](docs/components/Popover.md) | A matte panel anchored to a trigger, with a bead on the edge that faces it. |
 | [`Tooltip`](docs/components/Tooltip.md) | A short label on hover and focus, on a small puddle with one bead. Flips and shifts to stay on screen. |
 | [`Dialog`](docs/components/Dialog.md) | A native modal `<dialog>` that opens out of a drop; `surface="matte"` suits longer content. `role="alertdialog"`, sizes, uncontrolled `trigger`. |

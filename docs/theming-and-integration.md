@@ -244,7 +244,7 @@ import { Button } from '@sheikh566/gallium/button';
 import { DataTable } from '@sheikh566/gallium/data-table';
 ```
 
-Entry points are the component name in kebab-case (`/app-shell`, `/stat`, `/empty-state`). Matte components with no floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, CommandPalette, AppShell, Stat, EmptyState) carry no WebGL shader and no Floating UI. Combobox and DateRangePicker add Floating UI for their panels. DataTable uses the metal Checkbox and Pagination, so its entry includes the renderer. The renderer is shared: however many entry points you import, the page has one renderer and one WebGL2 context.
+Entry points are the component name in kebab-case (`/app-shell`, `/stat`, `/empty-state`). Matte components with no floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, AppShell, Stat, EmptyState) carry no WebGL shader and no Floating UI. Combobox, DateRangePicker and CommandPalette draw beads, so their entries include the renderer; Combobox and DateRangePicker also add Floating UI for their panels. DataTable uses the metal Checkbox and Pagination, so its entry includes the renderer too. The renderer is shared: however many entry points you import, the page has one renderer and one WebGL2 context.
 
 ## Per-component CSS
 

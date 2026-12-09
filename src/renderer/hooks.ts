@@ -52,10 +52,9 @@ export function useMetal(
   R.useEffect(() => {
     if (isFlat || !E.ok) return;
     const host = hostRef.current, canvas = canvasRef.current;
-    if (!host || !canvas) return;
     if (item.current && item.current.host === host && item.current.canvas === canvas) return;
-    if (item.current) { remove(item.current); item.current = null; }
-    bind(host, canvas);
+    if (item.current) { remove(item.current); item.current = null; model.wake = null; }
+    if (host && canvas) bind(host, canvas);
   });
   R.useEffect(() => {
     const it = item.current;

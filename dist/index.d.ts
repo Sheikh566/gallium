@@ -1050,13 +1050,15 @@ interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' 
     /** Replaces the hint; turns the border and note rust. */
     error?: ReactNode;
     placeholder?: string;
+    /** The metal of the bead under the active option. Default: the provider's alloy. */
+    alloy?: Alloy;
     /** The input's id. */
     id?: string;
     'aria-describedby'?: string;
 }
 /**
  * A searchable combobox (WAI-ARIA APG, list autocomplete): type to filter a matte list, arrow keys to move, Enter to
- * pick. With multiple, picks become tags and Backspace in the empty input removes the last one. For server-side search,
+ * pick. One gallium bead sits under the active option. With multiple, picks become tags and Backspace in the empty input removes the last one. For server-side search,
  * pass filter={false} and update options (and loading) from onInputChange.
  *
  * Forms: hidden inputs carry the value (one per pick with multiple) under name; required blocks submission through the
@@ -1100,6 +1102,8 @@ interface DateRangePickerBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 
      */
     name?: string;
     form?: string;
+    /** The metal of the beads on the picked days. Default: the provider's alloy. */
+    alloy?: Alloy;
     /** The trigger's id. */
     id?: string;
 }
@@ -1124,7 +1128,7 @@ interface DateRangePickerRangeProps extends DateRangePickerBaseProps {
 type DateRangePickerProps = DateRangePickerSingleProps | DateRangePickerRangeProps;
 /**
  * A date or date-range picker: a field-like button that opens a matte calendar (an APG date grid) with optional
- * presets. Arrow keys move by a day or a week, Page Up and Page Down by a month (with Shift, a year), Home and End to
+ * presets. A gallium bead sits on each picked day, and the two ends of a range are joined by metal. Arrow keys move by a day or a week, Page Up and Page Down by a month (with Shift, a year), Home and End to
  * the week's ends; Enter or Space picks, Escape closes and returns focus. Values are ISO dates ("YYYY-MM-DD"), free of
  * time zones. ref reaches the trigger button; other attributes go on the outer element.
  */
@@ -1163,11 +1167,13 @@ interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'c
     /** Which items match. Default: every word of the query appears in the label, description, keywords or group. false shows every item (server-side search). */
     filter?: ((item: CommandItem, query: string) => boolean) | false;
     footer?: ReactNode;
+    /** The metal of the bead under the active command. Default: the provider's alloy. */
+    alloy?: Alloy;
 }
 /**
  * A command palette on a native modal <dialog>: a search input over a grouped list of commands. Cmd+K or Ctrl+K
  * toggles it; arrow keys, Home and End move the highlight, Enter runs the command and closes, Escape closes and returns
- * focus. Matte throughout: it is for reading and typing. ref reaches the <dialog>.
+ * focus. The surface is matte, for reading and typing; one gallium bead follows the active command. ref reaches the <dialog>.
  */
 declare const CommandPalette: React.ForwardRefExoticComponent<CommandPaletteProps & React.RefAttributes<HTMLDialogElement>>;
 

@@ -70,6 +70,7 @@ const { results, loading } = useVesselSearch(query);
 | `name`, `form` | `string` | | Hidden inputs submit the value under `name`: one per pick with `multiple`. |
 | `required` | `boolean` | `false` | Blocks native form submission while nothing is picked. |
 | `requiredMessage` | `string` | `"Select an option."` | The browser's message when required and empty. |
+| `alloy` | `'gallium' \| 'gilt'` | the provider's alloy | The bead's alloy. |
 | `id` | `string` | generated | The input's id. |
 | `aria-describedby` | `string` | | Added to the input's description, before the hint or error. |
 
@@ -104,5 +105,5 @@ Moves skip disabled options and stop at the ends. A click outside closes the lis
 - Keep option labels short and distinctive at the start, since that is what people type.
 - Use `multiple` for a handful of picks. For many, a list of [Checkbox](Checkbox.md)es is easier to review.
 
-## Surface
-The field looks like TextField: label above, hint or error below, a `well` with an `edge` border. Tags are small matte chips on `ground-raised`. The list is a matte `ground-raised` panel, at least as wide as the field, placed below it and flipped above when there is no room. It scrolls inside itself up to `--ga-menu-max-height` (default `min(320px, 60vh)`). Combobox is matte throughout: it is for reading and typing.
+## Metal
+The field looks like TextField: label above, hint or error below, a `well` with an `edge` border. Tags are small matte chips on `ground-raised`. The list is a matte `ground-raised` panel, at least as wide as the field, placed below it and flipped above when there is no room. It scrolls inside itself up to `--ga-menu-max-height` (default `min(320px, 60vh)`). One gallium bead sits under the active option and slides between options on lead and trail springs, like Select's; picking a tag sends a ripple through it. The field itself stays matte, for reading and typing. In flat mode, and where WebGL2 is missing, the active option gets a `wash` instead.

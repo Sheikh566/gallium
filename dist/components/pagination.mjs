@@ -1,8 +1,8 @@
 "use client";
 import {
   Pagination
-} from "../chunks/chunk-6NGR7ALI.mjs";
-import "../chunks/chunk-I5HBUJE3.mjs";
+} from "../chunks/chunk-BXCH3NET.mjs";
+import "../chunks/chunk-YQTFY6Z3.mjs";
 import "../chunks/chunk-DGWLZX2Y.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";
 export {
