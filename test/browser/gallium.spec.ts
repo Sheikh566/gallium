@@ -2,6 +2,43 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 
 const HARNESS = '/test/browser/harness.html';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = { frames: [] as number[][], gaps: [] as number[][], long: [] as number[][], closes: [] as number[][] };
+    (window as any).__d = d;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf((t) => {
+      const a = performance.now(); cb(t);
+      d.frames.push([Math.round(a), Math.round(performance.now() - a)]);
+    });
+    let last = performance.now();
+    setInterval(() => { const n = performance.now(); if (n - last > 150) d.gaps.push([Math.round(last), Math.round(n - last)]); last = n; }, 25);
+    try {
+      new PerformanceObserver((l) => l.getEntries().forEach((e) => d.long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ entryTypes: ['longtask'] });
+    } catch (e) {}
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') d.closes.push([Math.round(performance.now()), 0]); }, true);
+    document.addEventListener('click', () => { d.closes.push([Math.round(performance.now()), 1]); }, true);
+  });
+});
+
+test.afterEach(async ({ page }, info) => {
+  const d = await page.evaluate(() => {
+    const d = (window as any).__d;
+    if (!d) return null;
+    const top = (a: number[][]) => [...a].sort((x, y) => y[1] - x[1]).slice(0, 6);
+    const sum = (a: number[][]) => a.reduce((n, x) => n + x[1], 0);
+    return {
+      cores: navigator.hardwareConcurrency, now: Math.round(performance.now()),
+      frames: d.frames.length, frameMs: sum(d.frames), slowFrames: top(d.frames),
+      gaps: d.gaps.length, gapMs: sum(d.gaps), worstGaps: top(d.gaps),
+      long: d.long.length, longMs: sum(d.long), worstLong: top(d.long),
+      inputs: d.closes, lastFrames: d.frames.slice(-12)
+    };
+  }).catch(() => null);
+  console.log('DIAG ' + JSON.stringify({ test: info.titlePath.slice(1).join(' > '), status: info.status, retry: info.retry, ms: info.duration, d }));
+});
+
+
 async function load(page: Page, fixture: string, theme?: 'light' | 'dark') {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
