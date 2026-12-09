@@ -2,6 +2,7 @@ import * as React from 'react';
 import { E, init, wake, touch, settle, add, remove, onStatus } from './engine';
 import { RM, onMotionChange } from './motion';
 import { readSprings } from './spring';
+import { trackFlat } from './ink';
 import type { Item, Model } from './types';
 import { useGallium } from '../provider';
 import { h, useLatest } from './domHooks';
@@ -56,6 +57,12 @@ export function useMetal(
     if (item.current) { remove(item.current); item.current = null; model.wake = null; }
     if (host && canvas) bind(host, canvas);
   });
+  const matte = isFlat || (!live && !E.lost);
+  R.useEffect(() => {
+    const host = hostRef.current;
+    if (!matte || !host) return;
+    return trackFlat(host, model.alloy);
+  }, [matte, model.alloy]);
   R.useEffect(() => {
     const it = item.current;
     if (it && it.roomTracking !== g.roomTracking) { it.roomTracking = g.roomTracking; it.dirty = true; wake(); }

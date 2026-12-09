@@ -9,13 +9,15 @@ const read = (f: string) => readFileSync(resolve(root, f), 'utf8');
 const json = JSON.parse(read('dist/tokens.json'));
 const css = read('dist/tokens.css');
 const prefixed = read('dist/tokens.prefixed.css');
+const looks = read('dist/looks.css');
+const looksPrefixed = read('dist/looks.prefixed.css');
 const components = read('dist/gallium.css');
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
 type Themed = { name: string; value: { light: string; dark: string } };
 const colors: Themed[] = json.color.tokens;
 const shadows: Themed[] = json.shadow.tokens;
-const statics: { name: string }[] = ['spacing', 'radius', 'focus', 'meniscus', 'spring', 'opacity'].flatMap((g) => json[g].tokens);
+const statics: { name: string; value: string }[] = ['spacing', 'radius', 'focus', 'meniscus', 'spring', 'opacity', 'material'].flatMap((g) => json[g].tokens);
 const fonts = Object.keys(json.type.families).map((k) => `font-${k}`);
 const allNames = [...colors, ...shadows, ...statics].map((t) => t.name).concat(fonts);
 const textClasses: string[] = json.type.groups.flatMap((g: { styles: { name: string }[] }) => g.styles.map((s) => s.name));
@@ -64,9 +66,9 @@ const token = (name: string) => { const t = colors.find((c) => c.name === name);
 const charts = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'];
 
 describe('generated token stylesheets', () => {
-  it('tokens.css and tokens.prefixed.css match scripts/generate-tokens.mjs output (no drift)', () => {
+  it('tokens.css, tokens.prefixed.css, looks.css and looks.prefixed.css match scripts/generate-tokens.mjs output (no drift)', () => {
     const out = execFileSync(process.execPath, [resolve(root, 'scripts/generate-tokens.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
-    expect(out).toMatch(/match/);
+    expect(out).toMatch(/looks\.prefixed\.css match/);
   });
 
   it('tokens.css defines every token under both names, in every theme scope', () => {
@@ -119,6 +121,79 @@ describe('generated token stylesheets', () => {
     expect(stripComments(css)).toMatch(/@layer gallium\.tokens \{/);
     expect(stripComments(prefixed)).toMatch(/@layer gallium\.tokens \{/);
     expect(stripComments(components)).toMatch(/@layer gallium\.components \{/);
+  });
+});
+
+type Look = { name: string; usage: string; tokens: Record<string, string> };
+const lookList: Look[] = json.looks.items;
+const LOOK_KEYS = ['alloy', 'studio', 'env-accent', 'env-accent-2', 'meniscus-scale', 'viscosity'];
+const ALLOYS = ['gallium', 'gilt', 'copper', 'rose', 'obsidian', 'bismuth', 'pearl'];
+const value = (name: string) => statics.find((t) => t.name === name)?.value;
+
+describe('alloys, studios and looks', () => {
+  it('defines every built-in alloy: an f0 colour, a finish and a film, with a flat fill for the new ones only', () => {
+    const names = colors.map((t) => t.name);
+    for (const a of ALLOYS) {
+      expect(names, a).toContain(`${a}-f0`);
+      for (const n of ['finish', 'film']) expect(Number(value(`${a}-${n}`)), `${a}-${n}`).toBeGreaterThanOrEqual(0);
+      expect(names.includes(`${a}-flat`), `${a}-flat`).toBe(a !== 'gallium' && a !== 'gilt');
+      if (a !== 'gilt') expect(names, `on-${a}`).not.toContain(`on-${a}`);
+    }
+    expect(token('gallium-f0')).toEqual({ light: '#e3e4e6', dark: '#e3e4e6' });
+    expect(token('gilt-f0')).toEqual({ light: '#f0c97a', dark: '#f0c97a' });
+    for (const n of ['brass', 'patina', 'rust']) expect(names, n).not.toContain(`${n}-f0`);
+  });
+
+  it('defaults to gallium in the loft, at scale 1 and viscosity 1', () => {
+    expect([value('alloy'), value('studio'), value('meniscus-scale'), value('viscosity')]).toEqual(['gallium', 'loft', '1', '1']);
+  });
+
+  it('ships the label inks and halos with the same value in both themes', () => {
+    expect(token('ink-on-dark')).toEqual({ light: '#eef0f2', dark: '#eef0f2' });
+    expect(token('ink-on-light')).toEqual({ light: '#15171a', dark: '#15171a' });
+    expect(token('halo-on-dark')).toEqual({ light: '#00000099', dark: '#00000099' });
+    expect(token('halo-on-light')).toEqual({ light: '#ffffff8c', dark: '#ffffff8c' });
+  });
+
+  it('ships five looks that set only the six look tokens, with known alloys and studios', () => {
+    expect(lookList.map((l) => l.name)).toEqual(['noir', 'holo', 'pearl', 'forge', 'mercury']);
+    for (const l of lookList) {
+      expect(Object.keys(l.tokens), l.name).toEqual(LOOK_KEYS);
+      expect(ALLOYS, l.name).toContain(l.tokens.alloy);
+      expect(['loft', 'noir', 'horizon', 'aurora', 'neon'], l.name).toContain(l.tokens.studio);
+      expect(Number(l.tokens['meniscus-scale'])).toBeGreaterThanOrEqual(0.6);
+      expect(Number(l.tokens['meniscus-scale'])).toBeLessThanOrEqual(1.5);
+      expect(Number(l.tokens.viscosity)).toBeGreaterThanOrEqual(0.5);
+      expect(Number(l.tokens.viscosity)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('looks.css sets each look token under both names, above the theme blocks, in the tokens layer', () => {
+    expect(stripComments(looks)).toMatch(/^\s*@layer gallium\.tokens, gallium\.components;\s*@layer gallium\.tokens \{/);
+    for (const l of lookList) {
+      const vars = decls(looks, `[data-look="${l.name}"][data-look][data-look]`);
+      for (const [k, v] of Object.entries(l.tokens)) {
+        expect(vars[k], `${l.name} --${k}`).toBe(v);
+        expect(vars[`ga-${k}`], `${l.name} --ga-${k}`).toBe(v);
+      }
+      expect(Object.keys(vars)).toHaveLength(LOOK_KEYS.length * 2);
+    }
+  });
+
+  it('looks.prefixed.css sets only --ga-* names', () => {
+    const body = stripComments(looksPrefixed);
+    expect(body.match(/--(?!ga-)[\w-]+/g)).toBeNull();
+    for (const l of lookList) {
+      const vars = decls(looksPrefixed, `[data-look="${l.name}"][data-look][data-look]`);
+      expect(vars).toEqual(Object.fromEntries(Object.entries(l.tokens).map(([k, v]) => [`ga-${k}`, v])));
+    }
+  });
+
+  it('a look selector outranks every theme selector in tokens.css', () => {
+    const specificity = (sel: string) => (sel.match(/\[[^\]]+\]|:(?!not\()[\w-]+/g) || []).length;
+    const strongest = Math.max(...[':root', '[data-theme="light"]', '[data-theme="dark"]', ':root:not([data-theme="light"])'].map(specificity));
+    expect(specificity('[data-look="noir"][data-look][data-look]')).toBeGreaterThan(strongest);
+    for (const sel of [':root, [data-theme="light"]', ':root:not([data-theme="light"])', '[data-theme="dark"]']) expect(css).toContain(sel + ' {');
   });
 });
 

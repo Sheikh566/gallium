@@ -255,6 +255,8 @@
     "./tokens.css": "./dist/tokens.css",
     "./tokens.prefixed.css": "./dist/tokens.prefixed.css",
     "./tokens.json": "./dist/tokens.json",
+    "./looks.css": "./dist/looks.css",
+    "./looks.prefixed.css": "./dist/looks.prefixed.css",
     "./package.json": "./package.json"
   },
   "sideEffects": [

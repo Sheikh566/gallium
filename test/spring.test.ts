@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Spring, addRipple, ripplesAlive, LEAD, TRAIL, PRESS, type Ripple } from '../src/renderer/spring';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Spring, RoomSpring, addRipple, ripplesAlive, readSprings, readViscosity, parseViscosity, LEAD, TRAIL, PRESS, ROOM, type Ripple } from '../src/renderer/spring';
+import { settle as settleModel } from '../src/renderer/engine';
 
 function settle(s: Spring, dt = 1 / 60, max = 2000) {
   let frames = 0;
@@ -63,6 +66,84 @@ describe('Spring', () => {
   it('leading edges are stiffer than trailing ones', () => {
     expect(LEAD[0]).toBeGreaterThan(TRAIL[0]);
     expect(PRESS).toHaveLength(2);
+  });
+});
+
+interface Reference { k: number; z: number; x: number; t: number; dt: number; n: number; xs: number[]; vs: number[]; moving: boolean[] }
+const REFERENCE: Reference[] = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/spring-reference.json'), 'utf8'));
+
+function trajectory(make: (x: number, k: number, z: number) => Spring, c: Reference) {
+  const s = make(c.x, c.k, c.z);
+  s.t = c.t;
+  const xs: number[] = [], vs: number[] = [], moving: boolean[] = [];
+  for (let i = 0; i < c.n; i++) { moving.push(s.step(c.dt)); xs.push(s.x); vs.push(s.v); }
+  return { xs, vs, moving };
+}
+
+function withViscosity(v: string, fn: () => void) {
+  const root = document.documentElement;
+  root.style.setProperty('--viscosity', v);
+  readSprings(true);
+  try { fn(); } finally { root.style.removeProperty('--viscosity'); readSprings(true); }
+}
+
+function travel(make: (x: number, k: number, z: number) => Spring, k: number, z: number) {
+  const s = make(0, k, z);
+  s.t = 1;
+  let peak = 0, frames = 0;
+  while (s.step(1 / 60)) { peak = Math.max(peak, s.x); if (++frames > 5000) throw new Error('never settled'); }
+  return { peak, frames };
+}
+
+describe('viscosity', () => {
+  it('parses --viscosity, clamps it to 0.5–2, and reads junk as 1', () => {
+    expect(['1', '0.6', '0.1', '7', 'thick', ''].map(parseViscosity)).toEqual([1, 0.6, 0.5, 2, 1, 1]);
+  });
+
+  it('at 1, every step matches the trajectories captured before viscosity existed, bit for bit', () => {
+    expect(readViscosity()).toBe(1);
+    for (const c of REFERENCE) {
+      const got = trajectory((x, k, z) => new Spring(x, k, z), c);
+      expect(got.xs, `k ${c.k} z ${c.z} dt ${c.dt}`).toEqual(c.xs);
+      expect(got.vs).toEqual(c.vs);
+      expect(got.moving).toEqual(c.moving);
+    }
+  });
+
+  it('below 1 the liquid moves faster and bounces more; above 1 it is slower and settles without overshoot', () => {
+    const base = travel((x, k, z) => new Spring(x, k, z), LEAD[0], LEAD[1]);
+    let thin = base, thick = base;
+    withViscosity('0.5', () => { thin = travel((x, k, z) => new Spring(x, k, z), LEAD[0], LEAD[1]); });
+    withViscosity('2', () => { thick = travel((x, k, z) => new Spring(x, k, z), LEAD[0], LEAD[1]); });
+    expect(thin.peak).toBeGreaterThan(base.peak);
+    expect(thick.peak).toBeLessThan(1.03);
+    expect(thick.frames).toBeGreaterThan(base.frames);
+  });
+
+  it('leaves the room-tracking springs alone', () => {
+    const room = (x: number, k: number, z: number) => new RoomSpring(x, k, z);
+    const plain = travel(room, ROOM[0], ROOM[1]);
+    withViscosity('2', () => { expect(travel(room, ROOM[0], ROOM[1])).toEqual(plain); });
+  });
+
+  it('stays stable at 0.5 for the longest frame the renderer allows', () => {
+    withViscosity('0.5', () => {
+      const s = new Spring(0, 5000, 0.05);
+      s.t = 100;
+      for (let i = 0; i < 400; i++) { s.step(0.05); expect(Math.abs(s.x)).toBeLessThan(400); }
+    });
+  });
+
+  it('at 2, offscreen settle() still brings every component spring to rest', () => {
+    const kinds: Array<[number, number]> = [LEAD, TRAIL, PRESS, [90, 0.35], [110, 0.78], [140, 0.5], [150, 0.7], [190, 0.34], [260, 0.3], [560, 0.55], [300, 0.28]];
+    withViscosity('2', () => {
+      for (const [k, z] of kinds) {
+        const s = new Spring(0, k, z);
+        s.t = 120;
+        settleModel({ step: (dt) => s.step(dt), scene: () => ({ prims: [] }) });
+        expect([k, z, s.x, s.v]).toEqual([k, z, 120, 0]);
+      }
+    });
   });
 });
 

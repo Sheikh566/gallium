@@ -1,8 +1,8 @@
 "use client";
 import {
   Slider
-} from "../chunks/chunk-IMFVG6MA.mjs";
-import "../chunks/chunk-FXQP2AB4.mjs";
+} from "../chunks/chunk-3VNH3WLT.mjs";
+import "../chunks/chunk-5UEDGJKB.mjs";
 import "../chunks/chunk-I4LJLY42.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";
 export {

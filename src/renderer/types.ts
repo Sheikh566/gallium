@@ -1,4 +1,5 @@
 import type { Ripple } from './spring';
+import type { Material, Theme } from './theme';
 
 export type Prim = [number, number, number, number, number, number, number, number, number, number, number, number];
 
@@ -20,6 +21,8 @@ export interface Scene {
 }
 
 export interface Model {
+  /** The surface's explicit alloy, from a prop or the provider. A scene's own alloy wins; without either, the scope's --alloy applies. */
+  alloy?: string;
   bleed?: number;
   liveFloor?: boolean;
   floorEl?: () => Element | null | undefined;
@@ -46,4 +49,5 @@ export interface Item {
   roomTracking?: boolean;
   themeEl?: Element | null;
   rot?: [number, number] | null;
+  look?: { theme: Theme; material: Material; ceil: number };
 }

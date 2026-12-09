@@ -1,5 +1,14 @@
 import { RM } from './motion';
 
+const VISCOSITY_RANGE: [number, number] = [0.5, 2];
+let viscosity = 1;
+
+export function readViscosity(): number { return viscosity; }
+
+function thickDamping(z: number, v: number): number {
+  return v > 1 ? 1 - (1 - z) / (v * v) : z * Math.pow(v, 0.75);
+}
+
 export class Spring {
   x: number;
   v = 0;
@@ -21,12 +30,24 @@ export class Spring {
     this.x = this.t = x;
     this.v = 0;
   }
+  protected thickness(): number {
+    return viscosity;
+  }
   step(dt: number): boolean {
     if (RM) { const moving = this.x !== this.t; this.x = this.t; this.v = 0; return moving; }
-    const w = Math.sqrt(this.k), c = 2 * this.z * w, n = Math.max(1, Math.ceil(dt / 0.006)), s = dt / n;
-    for (let i = 0; i < n; i++) { const a = this.k * (this.t - this.x) - c * this.v; this.v += a * s; this.x += this.v * s; }
+    const visc = this.thickness();
+    let k = this.k, z = this.z;
+    if (visc !== 1) { k /= visc * visc; z = thickDamping(z, visc); }
+    const w = Math.sqrt(k), c = 2 * z * w, n = Math.max(1, Math.ceil(dt / 0.006)), s = dt / n;
+    for (let i = 0; i < n; i++) { const a = k * (this.t - this.x) - c * this.v; this.v += a * s; this.x += this.v * s; }
     if (Math.abs(this.t - this.x) < 0.005 && Math.abs(this.v) < 0.01) { this.x = this.t; this.v = 0; return false; }
     return true;
+  }
+}
+
+export class RoomSpring extends Spring {
+  protected thickness(): number {
+    return 1;
   }
 }
 
@@ -52,6 +73,12 @@ export function readSprings(force?: boolean): void {
     out[0] = ok ? Math.min(5000, Math.max(1, v[0])) : def[0];
     out[1] = ok ? Math.min(2, Math.max(0.05, v[1])) : def[1];
   }
+  viscosity = parseViscosity(cs.getPropertyValue('--viscosity').trim() || cs.getPropertyValue('--ga-viscosity').trim());
+}
+
+export function parseViscosity(raw: string): number {
+  const v = raw ? Number(raw) : NaN;
+  return isFinite(v) ? Math.min(VISCOSITY_RANGE[1], Math.max(VISCOSITY_RANGE[0], v)) : 1;
 }
 
 export interface Ripple { x: number; y: number; born: number; amp: number }

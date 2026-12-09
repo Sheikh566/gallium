@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallium browser harness</title>
 <link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/looks.css">
 <link rel="stylesheet" href="/dist/gallium.css">
 <style>
   html, body { margin: 0; }
@@ -177,12 +178,27 @@
         h(G.Checkbox, { defaultChecked: true }, 'Sealed')));
   }
 
+  var METALS = ['gallium', 'gilt', 'copper', 'rose', 'obsidian', 'bismuth', 'pearl'].map(function (a) { return { id: 'alloy-' + a, style: { '--alloy': a } }; })
+    .concat(['noir', 'horizon', 'aurora', 'neon'].map(function (s) { return { id: 'studio-' + s, style: { '--studio': s } }; }))
+    .concat(['noir', 'holo', 'pearl', 'forge', 'mercury'].map(function (l) { return { id: 'look-' + l, look: l }; }));
+
+  function Metals() {
+    var only = params.get('metals'), theme = params.get('theme') || 'light';
+    return h('div', { className: 'row' }, METALS.filter(function (m) { return !only || only.split(',').indexOf(m.id) >= 0; }).map(function (m) {
+      return h('section', { key: m.id, className: 'swatch', 'data-theme': theme, 'data-look': m.look, style: m.style, 'data-testid': 'scope-' + m.id },
+        h('div', { className: 'row' },
+          h(G.Button, { 'data-testid': 'btn-' + m.id }, 'Start pour'),
+          h(G.Pool, { 'data-testid': 'pool-' + m.id, droplets: 0, style: { width: 150, height: 90 } }),
+          h(G.Toggle, { 'data-testid': 'toggle-' + m.id, defaultChecked: true, 'aria-label': m.id })));
+    }));
+  }
+
   var FIXTURES = {
     buttons: Buttons, overlays: Overlays, 'toast-modal': ToastModal, narrow: Narrow, rtl: Rtl, fieldset: FieldsetFx,
-    'context-loss': ContextLoss, modes: Modes, 'nested-metal': NestedMetal, 'flat-only': FlatOnly
+    'context-loss': ContextLoss, modes: Modes, 'nested-metal': NestedMetal, 'flat-only': FlatOnly, metals: Metals
   };
 
-  var wanted = (params.get('fixture') || Object.keys(FIXTURES).concat('first-paint').join(',')).split(',');
+  var wanted = (params.get('fixture') || Object.keys(FIXTURES).filter(function (n) { return n !== 'metals'; }).concat('first-paint').join(',')).split(',');
   function App() {
     return h(Fragment, null, wanted.filter(function (n) { return FIXTURES[n]; }).map(function (n) {
       return h('section', { key: n, className: 'fixture', 'data-fixture': n, 'aria-label': n }, h('h2', null, n), h(FIXTURES[n]));

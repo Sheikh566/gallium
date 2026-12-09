@@ -1,14 +1,13 @@
 import { RM, onMotionChange } from './motion';
-import { Spring, ROOM, readSprings } from './spring';
+import { RoomSpring, ROOM, readSprings, readViscosity } from './spring';
 import { VS, FS } from './shaders';
-import { parseColor, lin, luma, floorColor } from './color';
+import { lin, floorColor } from './color';
+import { readThemeFor, scopeRoot, watch, invalidateThemes, onThemeChange, materialOf, type Theme } from './theme';
+import { applyLabel, forgetLabel, metalLabel } from './ink';
 import type { Item, Model } from './types';
 
-export interface Theme {
-  zen: number[]; wall: number[]; key: number[]; win: number[]; shade: number[];
-  f0: Record<string, number[]>;
-  dark: boolean;
-}
+export { readThemeFor };
+export type { Theme };
 
 export const E = {
   ok: null as boolean | null,
@@ -20,8 +19,8 @@ export const E = {
   items: [] as Item[],
   raf: 0,
   last: 0,
-  yaw: new Spring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
-  pitch: new Spring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
+  yaw: new RoomSpring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
+  pitch: new RoomSpring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
   pointer: { x: -1e4, y: -1e4 },
   theme: null as Theme | null,
   io: null as IntersectionObserver | null,
@@ -49,7 +48,7 @@ function build(gl: WebGL2RenderingContext): boolean {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil', 'uOrg']
+  ['uRes', 'uDpr', 'uN', 'uA', 'uB', 'uC', 'uK', 'uR', 'uRot', 'uZen', 'uWall', 'uKey', 'uWin', 'uShade', 'uFloor', 'uF0', 'uMisc', 'uCtr', 'uAlpha', 'uCeil', 'uOrg', 'uLook', 'uAcc', 'uAcc2']
     .forEach((n) => { E.U[n] = gl.getUniformLocation(pr, n); });
   gl.enable(gl.SCISSOR_TEST);
   return true;
@@ -81,44 +80,15 @@ export function init(): boolean {
   return E.ok;
 }
 
-let themes = new WeakMap<Element, Theme>();
-const watched = new WeakSet<Element>();
-let mo: MutationObserver | null = null;
-
-function watch(el: Element): void {
-  if (!mo || watched.has(el)) return;
-  watched.add(el);
-  mo.observe(el, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
-}
-
-export function readThemeFor(el: Element): Theme {
-  const hit = themes.get(el);
-  if (hit) return hit;
-  const cs = getComputedStyle(el);
-  const raw = (n: string) => cs.getPropertyValue(n).trim() || cs.getPropertyValue('--ga-' + n.slice(2)).trim();
-  const tok = (n: string, fb: number[]) => lin(parseColor(raw(n), fb));
-  const ground = parseColor(raw('--ground'), [0.9, 0.9, 0.88, 1]);
-  const T: Theme = {
-    zen: tok('--env-zenith', [0.79, 0.79, 0.79, 1]), wall: tok('--env-wall', [0.45, 0.46, 0.48, 1]),
-    key: tok('--env-key', [1, 0.97, 0.93, 1]), win: tok('--env-window', [0.9, 0.94, 1, 1]),
-    shade: tok('--env-shade', [0.11, 0.12, 0.13, 1]),
-    f0: { gallium: tok('--gallium-f0', [0.89, 0.89, 0.9, 1]), gilt: tok('--gilt-f0', [0.94, 0.79, 0.48, 1]) },
-    dark: luma(ground) < 0.2
-  };
-  themes.set(el, T);
-  return T;
-}
-
 function themeOf(it: Item): Theme {
   if (!it.themeEl) {
-    it.themeEl = it.host.closest('[data-theme]') || document.documentElement;
+    it.themeEl = scopeRoot(it.host);
     watch(it.themeEl);
   }
   return readThemeFor(it.themeEl);
 }
 
-function readTheme(): void {
-  themes = new WeakMap();
+function themeChanged(): void {
   E.items.forEach((it) => { it.themeEl = null; });
   E.theme = readThemeFor(document.documentElement);
   readSprings(true);
@@ -128,10 +98,9 @@ function readTheme(): void {
 }
 
 function setupGlobal(): void {
-  mo = new MutationObserver(readTheme);
+  onThemeChange(themeChanged);
   watch(document.documentElement);
-  readTheme();
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) {}
+  invalidateThemes();
   window.addEventListener('pointermove', (e) => {
     E.pointer.x = e.clientX; E.pointer.y = e.clientY;
     if (RM || E.still || !E.items.some((it) => it.roomTracking !== false)) return;
@@ -191,8 +160,8 @@ const SETTLE_STEPS = 240;
 
 export function settle(model: Model): void {
   if (!model.step) return;
-  const now = performance.now();
-  for (let i = 0; i < SETTLE_STEPS && model.step(1 / 60, now); i++);
+  const now = performance.now(), steps = Math.ceil(SETTLE_STEPS * Math.max(1, readViscosity()));
+  for (let i = 0; i < steps && model.step(1 / 60, now); i++);
 }
 
 const HIDDEN_DRAWS_PER_FRAME = 4;
@@ -352,12 +321,19 @@ function paint(s: Slot, now: number): void {
   }
   else if (sc.studio && T.dark) fl = T.wall.map((v) => v * 2.2);
   gl.uniform3fv(U.uFloor, fl);
-  gl.uniform3fv(U.uF0, T.f0[sc.alloy as string] || T.f0.gallium);
+  const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null), lift = ceil ? (T.dark ? ceil[1] : ceil[0]) : 1;
+  const mat = materialOf(T, sc.alloy || m.alloy || T.alloy);
+  if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift) {
+    it.look = { theme: T, material: mat, ceil: lift };
+    applyLabel(it.host, metalLabel(T, mat, lift, !ceil));
+  }
+  gl.uniform3fv(U.uF0, mat.f0);
+  gl.uniform4f(U.uLook, mat.finish, mat.film, T.studio, T.meniscus);
+  gl.uniform3fv(U.uAcc, T.accent); gl.uniform3fv(U.uAcc2, T.accent2);
   gl.uniform4f(U.uMisc, sc.wobble || 0, sc.seed || 0, sc.sag || 0, (sc.shadow == null ? 1 : sc.shadow) * (T.dark ? 0.62 : 0.3));
   gl.uniform2f(U.uCtr, sc.center ? sc.center[0] : W / 2, sc.center ? sc.center[1] : H / 2);
   gl.uniform1f(U.uAlpha, sc.alpha == null ? 1 : sc.alpha);
-  const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
-  gl.uniform1f(U.uCeil, ceil ? (T.dark ? ceil[1] : ceil[0]) : 1);
+  gl.uniform1f(U.uCeil, lift);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -372,6 +348,7 @@ export function remove(it: Item): void {
   E.io!.unobserve(it.host); E.ro!.unobserve(it.host); delete it.host.__gaItem;
   if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
   it.host.removeAttribute('data-ga-painted');
+  forgetLabel(it.host);
 }
 
 /** True when the WebGL2 renderer is running; false means the flat fallback. */
@@ -385,5 +362,5 @@ export function setRoomTracking(on: boolean): void {
 }
 /** Re-reads the env-*, ground and spring-* tokens after a runtime change. */
 export function refreshTheme(): void {
-  if (E.ok) readTheme();
+  if (E.ok) invalidateThemes();
 }

@@ -1,0 +1,87 @@
+/* Gallium looks, generated from tokens.json by scripts/generate-tokens.mjs. Do not edit by hand. */
+/* Use with tokens.css. Put data-look="name" on <html> or any element. A look sets each token under both names,
+   so a region below :root does not keep the root's resolved --ga-* values. The selector outranks the theme
+   blocks of tokens.css, so a look wins on the same element whatever the import order. */
+@layer gallium.tokens, gallium.components;
+
+@layer gallium.tokens {
+  /* noir: Rim-lit black chrome. */
+  [data-look="noir"][data-look][data-look] {
+    --alloy: obsidian;
+    --studio: noir;
+    --env-accent: #c9d4ff;
+    --env-accent-2: #ffd9c2;
+    --meniscus-scale: 0.85;
+    --viscosity: 1;
+    --ga-alloy: obsidian;
+    --ga-studio: noir;
+    --ga-env-accent: #c9d4ff;
+    --ga-env-accent-2: #ffd9c2;
+    --ga-meniscus-scale: 0.85;
+    --ga-viscosity: 1;
+  }
+
+  /* holo: Holographic chrome that shifts through purple, blue and pink. */
+  [data-look="holo"][data-look][data-look] {
+    --alloy: bismuth;
+    --studio: neon;
+    --env-accent: #b04dff;
+    --env-accent-2: #3d8bff;
+    --meniscus-scale: 1.1;
+    --viscosity: 0.9;
+    --ga-alloy: bismuth;
+    --ga-studio: neon;
+    --ga-env-accent: #b04dff;
+    --ga-env-accent-2: #3d8bff;
+    --ga-meniscus-scale: 1.1;
+    --ga-viscosity: 0.9;
+  }
+
+  /* pearl: Soft pastel pearl with a satin finish. */
+  [data-look="pearl"][data-look][data-look] {
+    --alloy: pearl;
+    --studio: aurora;
+    --env-accent: #ffb8d9;
+    --env-accent-2: #a8e6ff;
+    --meniscus-scale: 1.35;
+    --viscosity: 1.5;
+    --ga-alloy: pearl;
+    --ga-studio: aurora;
+    --ga-env-accent: #ffb8d9;
+    --ga-env-accent-2: #a8e6ff;
+    --ga-meniscus-scale: 1.35;
+    --ga-viscosity: 1.5;
+  }
+
+  /* forge: Warm copper under a low sun. */
+  [data-look="forge"][data-look][data-look] {
+    --alloy: copper;
+    --studio: horizon;
+    --env-accent: #ff7a2e;
+    --env-accent-2: #c25a3a;
+    --meniscus-scale: 1.15;
+    --viscosity: 1.7;
+    --ga-alloy: copper;
+    --ga-studio: horizon;
+    --ga-env-accent: #ff7a2e;
+    --ga-env-accent-2: #c25a3a;
+    --ga-meniscus-scale: 1.15;
+    --ga-viscosity: 1.7;
+  }
+
+  /* mercury: Thin, fast mirror chrome. */
+  [data-look="mercury"][data-look][data-look] {
+    --alloy: gallium;
+    --studio: loft;
+    --env-accent: #ff8a4c;
+    --env-accent-2: #6c63ff;
+    --meniscus-scale: 0.75;
+    --viscosity: 0.6;
+    --ga-alloy: gallium;
+    --ga-studio: loft;
+    --ga-env-accent: #ff8a4c;
+    --ga-env-accent-2: #6c63ff;
+    --ga-meniscus-scale: 0.75;
+    --ga-viscosity: 0.6;
+  }
+}

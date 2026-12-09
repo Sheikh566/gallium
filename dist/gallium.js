@@ -139,6 +139,14 @@ var Gallium = (() => {
   }
 
   // src/renderer/spring.ts
+  var VISCOSITY_RANGE = [0.5, 2];
+  var viscosity = 1;
+  function readViscosity() {
+    return viscosity;
+  }
+  function thickDamping(z, v) {
+    return v > 1 ? 1 - (1 - z) / (v * v) : z * Math.pow(v, 0.75);
+  }
   var Spring = class {
     constructor(x, k, z) {
       this.v = 0;
@@ -156,6 +164,9 @@ var Gallium = (() => {
       this.x = this.t = x;
       this.v = 0;
     }
+    thickness() {
+      return viscosity;
+    }
     step(dt) {
       if (RM) {
         const moving = this.x !== this.t;
@@ -163,9 +174,15 @@ var Gallium = (() => {
         this.v = 0;
         return moving;
       }
-      const w = Math.sqrt(this.k), c = 2 * this.z * w, n = Math.max(1, Math.ceil(dt / 6e-3)), s = dt / n;
+      const visc = this.thickness();
+      let k = this.k, z = this.z;
+      if (visc !== 1) {
+        k /= visc * visc;
+        z = thickDamping(z, visc);
+      }
+      const w = Math.sqrt(k), c = 2 * z * w, n = Math.max(1, Math.ceil(dt / 6e-3)), s = dt / n;
       for (let i = 0; i < n; i++) {
-        const a = this.k * (this.t - this.x) - c * this.v;
+        const a = k * (this.t - this.x) - c * this.v;
         this.v += a * s;
         this.x += this.v * s;
       }
@@ -175,6 +192,11 @@ var Gallium = (() => {
         return false;
       }
       return true;
+    }
+  };
+  var RoomSpring = class extends Spring {
+    thickness() {
+      return 1;
     }
   };
   var LEAD = [420, 0.52];
@@ -199,6 +221,11 @@ var Gallium = (() => {
       out[0] = ok ? Math.min(5e3, Math.max(1, v[0])) : def[0];
       out[1] = ok ? Math.min(2, Math.max(0.05, v[1])) : def[1];
     }
+    viscosity = parseViscosity(cs.getPropertyValue("--viscosity").trim() || cs.getPropertyValue("--ga-viscosity").trim());
+  }
+  function parseViscosity(raw) {
+    const v = raw ? Number(raw) : NaN;
+    return isFinite(v) ? Math.min(VISCOSITY_RANGE[1], Math.max(VISCOSITY_RANGE[0], v)) : 1;
   }
   function addRipple(list2, x, y, amp) {
     if (RM) return;
@@ -210,8 +237,147 @@ var Gallium = (() => {
     return list2.length > 0;
   }
 
+  // src/renderer/metal.ts
+  var STUDIOS = ["loft", "noir", "horizon", "aurora", "neon"];
+  var SATIN_WIDTH = 0.12;
+  var SATIN_SPREAD = 0.35;
+  var PI = Math.PI;
+  var clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  var ss = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  var wrap = (a) => {
+    const x = a + PI;
+    return x - 2 * PI * Math.floor(x / (2 * PI)) - PI;
+  };
+  var fract = (x) => x - Math.floor(x);
+  var step = (edge, x) => x < edge ? 0 : 1;
+  var mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  var scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  var add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  var mul = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+  var tone = (x) => clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1);
+  function widen(blur) {
+    return (a, b, x) => {
+      const s = Math.sign(a - b) * blur;
+      return ss(a + s, b - s, x);
+    };
+  }
+  function ground(L, el, e) {
+    const f = mix(scale(L.floor, 0.42), L.shade, 0.85 * e(-0.12, -0.75, el));
+    return mix(L.shade, f, e(0, -0.08, el));
+  }
+  function loft(L, r, e) {
+    const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
+    if (el < 0) return ground(L, el, e);
+    let c = mix(L.shade, scale(L.wall, 0.7), e(0.02, 0.34, el));
+    const bands = Math.pow(0.5 + 0.5 * Math.sin(az * 3 + 0.7), 6);
+    c = mix(c, scale(L.wall, 2.3), bands * e(0.06, 0.3, el) * e(0.8, 0.55, el));
+    c = mix(c, scale(L.key, 1.5), e(0.08, 0, Math.abs(wrap(az + 2.6)) - 0.3) * e(0.04, 0, Math.abs(el - 0.2) - 0.09));
+    let fl = e(0.08, 0, Math.abs(az - 0.95) - 0.26) * e(0.64, 0.5, el);
+    fl += e(0.08, 0, Math.abs(az + 2.35) - 0.34) * e(0.56, 0.42, el);
+    fl += e(0.06, 0, Math.abs(az - 2.9) - 0.12) * e(0.4, 0.3, el);
+    c = mix(c, L.shade, clamp(fl, 0, 1));
+    const wa = az + 0.55, win = e(0.03, 0, Math.abs(wa) - 0.42) * e(0.02, 0, Math.abs(el - 0.28) - 0.17);
+    const u = (wa + 0.42) / 0.84;
+    let mull = 1 - step(0.045, Math.abs(fract(u * 3 + 0.5) - 0.5));
+    mull = Math.max(mull, 1 - step(0.012, Math.abs(el - 0.31))) * (1 - L.finish);
+    c = mix(c, scale(L.win, 2.4), win * (1 - mull));
+    const zf = 0.92 + 0.3 * r[0] - 0.12 * r[1] + 0.22 * ss(0.32, 0, Math.hypot(r[0] - 0.16, r[1] - 0.12)) - 0.1 * ss(0.15, 0.45, Math.hypot(r[0], r[1]));
+    c = mix(c, scale(L.zen, L.ceil * zf), ss(0.62, 0.9, el));
+    c = mix(c, scale(L.key, 3.5), e(0.06, 0, Math.abs(wrap(az - 2.1)) - 0.36) * e(0.05, 0, Math.abs(el - 0.58) - 0.13));
+    return mix(c, scale(L.key, 2.2), e(0.03, 0, Math.abs(az + 1.75) - 0.045) * e(0.05, 0, Math.abs(el - 0.24) - 0.19));
+  }
+  function noir(L, r, e) {
+    const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
+    if (el < 0) return ground(L, el, e);
+    let c = scale(L.shade, 1 + 0.8 * e(0.45, 0.05, el));
+    const band = e(0.07, 0, Math.abs(el - 0.2) - 0.07);
+    const strip = Math.max(e(0.05, 0, Math.abs(wrap(az - 2.1)) - 0.1) * e(0.06, 0, Math.abs(el - 0.35) - 0.25), e(0.05, 0, Math.abs(wrap(az + 0.9)) - 0.06) * e(0.06, 0, Math.abs(el - 0.3) - 0.2));
+    c = mix(c, scale(L.key, 6), band);
+    c = mix(c, scale(L.key, 8), strip);
+    return mix(c, scale(L.shade, L.ceil * (1.3 + 0.5 * r[0])), ss(0.62, 0.9, el));
+  }
+  function horizon(L, r, e) {
+    const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
+    if (el < 0) return ground(L, el, e);
+    let c = mix(scale(mix(L.key, L.accent, 0.85), 0.95), add(scale(L.accent2, 0.45), scale(L.zen, 0.25)), e(0.04, 0.35, el));
+    c = mix(c, scale(L.zen, 1.05), e(0.35, 0.62, el));
+    c = mix(c, add(scale(L.accent, 2), scale(L.key, 0.35)), e(0.05, 0, Math.abs(el - 0.1) - 0.025));
+    c = mix(c, scale(L.key, 5), e(0.1, 0, Math.hypot(wrap(az + 0.6), (el - 0.16) * 1.4) - 0.08));
+    c = mix(c, L.shade, e(0.025, 0, el - 0.02 - 0.06 * (0.5 + 0.5 * Math.sin(az * 2.3 + 0.4)) * (0.5 + 0.5 * Math.sin(az * 5.1))));
+    return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+  }
+  function aurora(L, r, e) {
+    const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
+    if (el < 0) return ground(L, el, e);
+    let c = mix(L.shade, scale(L.wall, 0.8), ss(0, 0.5, el));
+    const b1 = Math.pow(0.5 + 0.5 * Math.sin(az * 2 + el * 6 + 0.3), 3), b2 = Math.pow(0.5 + 0.5 * Math.sin(az * 3 - el * 5 + 2.4), 3);
+    c = add(c, scale(add(scale(mix(L.accent, L.key, 0.2), b1), scale(mix(L.accent2, L.key, 0.2), b2)), 1.6 * ss(0.02, 0.35, el) * ss(0.8, 0.5, el)));
+    return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+  }
+  function neon(L, r, e) {
+    const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
+    if (el < 0) return ground(L, el, e);
+    let c = scale(L.shade, 1 + 0.5 * ss(0, 0.5, el));
+    const a1 = Math.abs(az + 0.7) - 1.1, a2 = Math.abs(wrap(az - 2.3));
+    c = add(c, add(scale(L.accent, 0.6 * Math.exp(-Math.abs(el - 0.2) * 6) * e(0.5, 0, a1)), scale(L.accent2, 0.5 * Math.exp(-a2 * 4) * e(0.3, 0, Math.abs(el - 0.32) - 0.26))));
+    c = mix(c, scale(L.accent, 3), e(0.05, 0, Math.abs(el - 0.2) - 0.04) * e(0.08, 0, a1));
+    c = mix(c, scale(L.accent2, 3), e(0.05, 0, a2 - 0.08) * e(0.06, 0, Math.abs(el - 0.32) - 0.26));
+    const top = add(scale(L.shade, 1.5), scale(mix(L.accent, L.accent2, ss(-0.8, 0.8, r[0])), 0.1));
+    return mix(c, scale(top, L.ceil), ss(0.6, 0.9, el));
+  }
+  var ROOMS = [loft, noir, horizon, aurora, neon];
+  function room(L, r) {
+    return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH));
+  }
+  var norm = (v) => scale(v, 1 / Math.hypot(v[0], v[1], v[2]));
+  var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function satin(L, r) {
+    const a = norm(cross(r, Math.abs(r[2]) < 0.99 ? [0, 0, 1] : [1, 0, 0])), b = cross(r, a), q = L.finish * SATIN_SPREAD;
+    let c = scale(room(L, r), 2);
+    for (let i = 0; i < 8; i++) {
+      const t = i * 0.785398;
+      c = add(c, room(L, norm(add(r, scale(add(scale(a, Math.cos(t)), scale(b, Math.sin(t))), q)))));
+    }
+    return scale(c, 1 / 10);
+  }
+  function filmTint(film, ct, rv) {
+    const g = 1 - ct, ph = 1.32 + 1.9 * g + 0.8 * g * (rv[0] + 0.6 * rv[1]), amp = film * (0.3 + 0.7 * ss(0, 0.4, g));
+    const w = [1, 1.19, 1.43];
+    return w.map((k) => Math.max(1 + amp * Math.cos(6.2832 * ph * k), 0));
+  }
+  function flatTop(L, f0, film, rot) {
+    const cy = Math.cos(rot[0]), sy = Math.sin(rot[0]), cp = Math.cos(rot[1]), sp = Math.sin(rot[1]);
+    const rv = [sy, -sp * cy, cp * cy];
+    let col = mul(L.finish > 0 ? satin(L, rv) : room(L, rv), f0);
+    if (film > 0) col = mul(col, filmTint(film, 1, rv));
+    return col.map((v) => Math.pow(tone(v), 1 / 2.2));
+  }
+
   // src/renderer/shaders.ts
   var VS = "#version 300 es\nin vec2 aP;void main(){gl_Position=vec4(aP,0.0,1.0);}";
+  var loft2 = (name, e, mullion) => [
+    "vec3 " + name + "(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);",
+    " if(el<0.0){vec3 f=mix(uFloor*0.42,uShade,0.85*" + e + "(-0.12,-0.75,el));return mix(uShade,f," + e + "(0.0,-0.08,el));}",
+    " vec3 c=mix(uShade,uWall*0.7," + e + "(0.02,0.34,el));",
+    " float bands=pow(0.5+0.5*sin(az*3.0+0.7),6.0);c=mix(c,uWall*2.3,bands*" + e + "(0.06,0.3,el)*" + e + "(0.8,0.55,el));",
+    " float bc=mod(az+2.6+PI,2.0*PI)-PI;c=mix(c,uKey*1.5," + e + "(0.08,0.0,abs(bc)-0.3)*" + e + "(0.04,0.0,abs(el-0.2)-0.09));",
+    " float fl=" + e + "(0.08,0.0,abs(az-0.95)-0.26)*" + e + "(0.64,0.5,el);",
+    " fl+=" + e + "(0.08,0.0,abs(az+2.35)-0.34)*" + e + "(0.56,0.42,el);",
+    " fl+=" + e + "(0.06,0.0,abs(az-2.9)-0.12)*" + e + "(0.4,0.3,el);",
+    " c=mix(c,uShade,clamp(fl,0.0,1.0));",
+    " float wa=az+0.55;float win=" + e + "(0.03,0.0,abs(wa)-0.42)*" + e + "(0.02,0.0,abs(el-0.28)-0.17);",
+    " float u=(wa+0.42)/0.84;float mull=1.0-step(0.045,abs(fract(u*3.0+0.5)-0.5));mull=max(mull,1.0-step(0.012,abs(el-0.31)));" + mullion,
+    " c=mix(c,uWin*2.4,win*(1.0-mull));",
+    " vec3 zen=uZen*uCeil*(0.92+0.3*r.x-0.12*r.y+0.22*ss(0.32,0.0,length(r.xy-vec2(0.16,0.12)))-0.1*ss(0.15,0.45,length(r.xy)));c=mix(c,zen,ss(0.62,0.9,el));",
+    " float ka=mod(az-2.1+PI,2.0*PI)-PI;float key=" + e + "(0.06,0.0,abs(ka)-0.36)*" + e + "(0.05,0.0,abs(el-0.58)-0.13);",
+    " c=mix(c,uKey*3.5,key);",
+    " float st=" + e + "(0.03,0.0,abs(az+1.75)-0.045)*" + e + "(0.05,0.0,abs(el-0.24)-0.19);",
+    " c=mix(c,uKey*2.2,st);",
+    " return c;}"
+  ];
   var FS = [
     "#version 300 es",
     "precision highp float;",
@@ -221,8 +387,10 @@ var Gallium = (() => {
     "uniform float uK; uniform vec4 uR[6]; uniform vec2 uRot;",
     "uniform vec3 uZen, uWall, uKey, uWin, uShade, uFloor, uF0;",
     "uniform vec4 uMisc; uniform vec2 uCtr; uniform float uAlpha; uniform float uCeil; uniform vec2 uOrg;",
+    "uniform vec4 uLook; uniform vec3 uAcc, uAcc2;",
     "const float PI=3.14159265;",
     "float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}",
+    "float sw(float a,float b,float x){float s=sign(a-b)*uLook.x*" + SATIN_WIDTH.toFixed(3) + ";return ss(a+s,b-s,x);}",
     "float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
     "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);",
     " return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}",
@@ -259,7 +427,7 @@ var Gallium = (() => {
     "  if(i==0){acc=v;}else if(uC[i].z>0.5){float ks=max(uK,0.01);float ts=clamp(0.5-0.5*(acc.x+d)/ks,0.0,1.0);acc.x=mix(acc.x,-d,ts)+ks*ts*(1.0-ts);}else{float k=max(uK,0.01);float t=clamp(0.5+0.5*(d-acc.x)/k,0.0,1.0);",
     "   acc=vec4(mix(d,acc.x,t)-k*t*(1.0-t),mix(v.y,acc.y,t),mix(v.z,acc.z,t),mix(v.w,acc.w,t));}}",
     " return acc;}",
-    "float heightAt(vec2 p,out float dOut){vec4 s=scene(p);",
+    "float heightAt(vec2 p,out float dOut){vec4 s=scene(p);s.z*=uLook.w;",
     " float d=s.x;if(uMisc.x>0.0)d+=uMisc.x*((vnoise(p*0.028+uMisc.y)-0.5)*2.0+0.45*(vnoise(p*0.066+uMisc.y*1.7)-0.5));",
     " dOut=d;float depth=max(-d,0.0);float hgt;float x;",
     " if(s.z<0.0){hgt=s.y*sqrt(depth*(-s.z));x=min(depth/10.0,1.0);}",
@@ -270,24 +438,46 @@ var Gallium = (() => {
     " for(int j=0;j<6;j++){vec4 Q=uR[j];if(Q.w<=0.0)continue;float r=length(p-Q.xy);float t=Q.z;float f=t*240.0;",
     "  hgt+=Q.w*x*exp(-t*3.2)*(exp(-pow((r-f)/16.0,2.0))*cos((r-f)*0.38)-1.4*exp(-t*9.0)*exp(-r*r/260.0));}",
     " return hgt;}",
-    "vec3 room(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);",
-    " if(el<0.0){vec3 f=mix(uFloor*0.42,uShade,0.85*ss(-0.12,-0.75,el));return mix(uShade,f,ss(0.0,-0.08,el));}",
-    " vec3 c=mix(uShade,uWall*0.7,ss(0.02,0.34,el));",
-    " float bands=pow(0.5+0.5*sin(az*3.0+0.7),6.0);c=mix(c,uWall*2.3,bands*ss(0.06,0.3,el)*ss(0.8,0.55,el));",
-    " float bc=mod(az+2.6+PI,2.0*PI)-PI;c=mix(c,uKey*1.5,ss(0.08,0.0,abs(bc)-0.3)*ss(0.04,0.0,abs(el-0.2)-0.09));",
-    " float fl=ss(0.08,0.0,abs(az-0.95)-0.26)*ss(0.64,0.5,el);",
-    " fl+=ss(0.08,0.0,abs(az+2.35)-0.34)*ss(0.56,0.42,el);",
-    " fl+=ss(0.06,0.0,abs(az-2.9)-0.12)*ss(0.4,0.3,el);",
-    " c=mix(c,uShade,clamp(fl,0.0,1.0));",
-    " float wa=az+0.55;float win=ss(0.03,0.0,abs(wa)-0.42)*ss(0.02,0.0,abs(el-0.28)-0.17);",
-    " float u=(wa+0.42)/0.84;float mull=1.0-step(0.045,abs(fract(u*3.0+0.5)-0.5));mull=max(mull,1.0-step(0.012,abs(el-0.31)));",
-    " c=mix(c,uWin*2.4,win*(1.0-mull));",
-    " vec3 zen=uZen*uCeil*(0.92+0.3*r.x-0.12*r.y+0.22*ss(0.32,0.0,length(r.xy-vec2(0.16,0.12)))-0.1*ss(0.15,0.45,length(r.xy)));c=mix(c,zen,ss(0.62,0.9,el));",
-    " float ka=mod(az-2.1+PI,2.0*PI)-PI;float key=ss(0.06,0.0,abs(ka)-0.36)*ss(0.05,0.0,abs(el-0.58)-0.13);",
-    " c=mix(c,uKey*3.5,key);",
-    " float st=ss(0.03,0.0,abs(az+1.75)-0.045)*ss(0.05,0.0,abs(el-0.24)-0.19);",
-    " c=mix(c,uKey*2.2,st);",
+    ...loft2("loft", "ss", ""),
+    ...loft2("loftSoft", "sw", "mull*=1.0-uLook.x;"),
+    "vec3 ground(float el){vec3 f=mix(uFloor*0.42,uShade,0.85*sw(-0.12,-0.75,el));return mix(uShade,f,sw(0.0,-0.08,el));}",
+    "float wrap(float a){return mod(a+PI,2.0*PI)-PI;}",
+    "vec3 noir(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
+    " vec3 c=uShade*(1.0+0.8*sw(0.45,0.05,el));",
+    " float band=sw(0.07,0.0,abs(el-0.2)-0.07);",
+    " float strip=max(sw(0.05,0.0,abs(wrap(az-2.1))-0.1)*sw(0.06,0.0,abs(el-0.35)-0.25),sw(0.05,0.0,abs(wrap(az+0.9))-0.06)*sw(0.06,0.0,abs(el-0.3)-0.2));",
+    " c=mix(c,uKey*6.0,band);c=mix(c,uKey*8.0,strip);",
+    " c=mix(c,uShade*uCeil*(1.3+0.5*r.x),ss(0.62,0.9,el));",
     " return c;}",
+    "vec3 horizon(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
+    " vec3 c=mix(mix(uKey,uAcc,0.85)*0.95,uAcc2*0.45+uZen*0.25,sw(0.04,0.35,el));",
+    " c=mix(c,uZen*1.05,sw(0.35,0.62,el));",
+    " c=mix(c,uAcc*2.0+uKey*0.35,sw(0.05,0.0,abs(el-0.1)-0.025));",
+    " c=mix(c,uKey*5.0,sw(0.1,0.0,length(vec2(wrap(az+0.6),(el-0.16)*1.4))-0.08));",
+    " c=mix(c,uShade,sw(0.025,0.0,el-0.02-0.06*(0.5+0.5*sin(az*2.3+0.4))*(0.5+0.5*sin(az*5.1))));",
+    " c=mix(c,uZen*uCeil*(0.92+0.3*r.x-0.12*r.y),ss(0.6,0.9,el));",
+    " return c;}",
+    "vec3 aurora(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
+    " vec3 c=mix(uShade,uWall*0.8,ss(0.0,0.5,el));",
+    " float b1=pow(0.5+0.5*sin(az*2.0+el*6.0+0.3),3.0),b2=pow(0.5+0.5*sin(az*3.0-el*5.0+2.4),3.0);",
+    " c+=(mix(uAcc,uKey,0.2)*b1+mix(uAcc2,uKey,0.2)*b2)*1.6*ss(0.02,0.35,el)*ss(0.8,0.5,el);",
+    " c=mix(c,uZen*uCeil*(0.92+0.3*r.x-0.12*r.y),ss(0.6,0.9,el));",
+    " return c;}",
+    "vec3 neon(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
+    " vec3 c=uShade*(1.0+0.5*ss(0.0,0.5,el));",
+    " float a1=abs(az+0.7)-1.1,a2=abs(wrap(az-2.3));",
+    " c+=uAcc*0.6*exp(-abs(el-0.2)*6.0)*sw(0.5,0.0,a1)+uAcc2*0.5*exp(-a2*4.0)*sw(0.3,0.0,abs(el-0.32)-0.26);",
+    " c=mix(c,uAcc*3.0,sw(0.05,0.0,abs(el-0.2)-0.04)*sw(0.08,0.0,a1));",
+    " c=mix(c,uAcc2*3.0,sw(0.05,0.0,a2-0.08)*sw(0.06,0.0,abs(el-0.32)-0.26));",
+    " c=mix(c,(uShade*1.5+mix(uAcc,uAcc2,ss(-0.8,0.8,r.x))*0.1)*uCeil,ss(0.6,0.9,el));",
+    " return c;}",
+    "vec3 room(vec3 r){if(uLook.z<0.5)return uLook.x>0.0?loftSoft(r):loft(r);if(uLook.z<1.5)return noir(r);if(uLook.z<2.5)return horizon(r);if(uLook.z<3.5)return aurora(r);return neon(r);}",
+    "vec3 satin(vec3 r){vec3 a=normalize(cross(r,abs(r.z)<0.99?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0)));vec3 b=cross(r,a);",
+    " float q=uLook.x*" + SATIN_SPREAD.toFixed(3) + ";vec3 c=room(r)*2.0;",
+    " for(int i=0;i<8;i++){float t=float(i)*0.785398;c+=room(normalize(r+q*(cos(t)*a+sin(t)*b)));}",
+    " return c/10.0;}",
+    "vec3 film(float ct,vec3 rv){float g=1.0-ct;float ph=1.32+1.9*g+0.8*g*(rv.x+0.6*rv.y);",
+    " return max(1.0+uLook.y*(0.3+0.7*ss(0.0,0.4,g))*cos(6.2832*ph*vec3(1.0,1.19,1.43)),0.0);}",
     "vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}",
     "void main(){vec2 fc=gl_FragCoord.xy-uOrg;vec2 p=vec2(fc.x/uDpr,uRes.y-fc.y/uDpr);",
     " float d;float h0=heightAt(p,d);",
@@ -304,7 +494,7 @@ var Gallium = (() => {
     " float cy=cos(uRot.x),sy=sin(uRot.x);rv=vec3(cy*rv.x+sy*rv.z,rv.y,-sy*rv.x+cy*rv.z);",
     " float cp=cos(uRot.y),sp=sin(uRot.y);rv=vec3(rv.x,cp*rv.y-sp*rv.z,sp*rv.y+cp*rv.z);",
     " float ct=clamp(dot(n,-I),0.0,1.0);vec3 F=uF0+(1.0-uF0)*pow(1.0-ct,5.0);",
-    " vec3 col=room(rv)*F;",
+    " vec3 col=(uLook.x>0.0?satin(rv):room(rv))*F;if(uLook.y>0.0)col*=film(ct,rv);",
     " col=pow(aces(col),vec3(1.0/2.2));",
     " float cov=clamp(0.5-d*uDpr,0.0,1.0);",
     " vec4 m=vec4(col*cov,cov);o=(m+(1.0-cov)*vec4(0.0,0.0,0.0,sh))*uAlpha;}"
@@ -367,6 +557,208 @@ var Gallium = (() => {
     return parseColor(root, [0.9, 0.9, 0.88, 1]);
   }
 
+  // src/renderer/theme.ts
+  var MENISCUS_RANGE = [0.6, 1.5];
+  var BUILT_IN_F0 = { gallium: [0.89, 0.89, 0.9, 1], gilt: [0.94, 0.79, 0.48, 1] };
+  var ON_TOKEN_TAKEN = /* @__PURE__ */ new Set(["gilt"]);
+  var INK_ON_DARK = [238 / 255, 240 / 255, 242 / 255, 1];
+  var INK_ON_LIGHT = [21 / 255, 23 / 255, 26 / 255, 1];
+  var warned = /* @__PURE__ */ new Set();
+  function warnOnce(key, message) {
+    if (warned.has(key)) return;
+    warned.add(key);
+    console.warn(message);
+  }
+  function parseNumber(raw, fallback, lo, hi) {
+    const v = raw ? Number(raw) : NaN;
+    return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+  }
+  function parseStudio(raw) {
+    return Math.max(0, STUDIOS.indexOf(raw));
+  }
+  function unquote(raw) {
+    return raw.replace(/^(["'])(.*)\1$/, "$2").trim();
+  }
+  var vec = (c) => lin(c);
+  var themes = /* @__PURE__ */ new WeakMap();
+  var watched = /* @__PURE__ */ new WeakSet();
+  var listeners2 = /* @__PURE__ */ new Set();
+  var observer = null;
+  function onThemeChange(fn) {
+    listeners2.add(fn);
+    return () => {
+      listeners2.delete(fn);
+    };
+  }
+  function invalidateThemes() {
+    themes = /* @__PURE__ */ new WeakMap();
+    listeners2.forEach((fn) => fn());
+  }
+  function ensureObserver() {
+    if (observer || typeof MutationObserver === "undefined") return observer;
+    observer = new MutationObserver(invalidateThemes);
+    try {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", invalidateThemes);
+    } catch (e) {
+    }
+    return observer;
+  }
+  function watch(el) {
+    const mo = ensureObserver();
+    if (!mo || watched.has(el)) return;
+    watched.add(el);
+    mo.observe(el, { attributes: true, attributeFilter: ["data-theme", "data-look", "class", "style"] });
+  }
+  function scopeRoot(host) {
+    return host.closest("[data-theme], [data-look]") || document.documentElement;
+  }
+  function readThemeFor(el) {
+    const hit = themes.get(el);
+    if (hit) return hit;
+    const cs = getComputedStyle(el);
+    const read = (n) => cs.getPropertyValue("--" + n).trim() || cs.getPropertyValue("--ga-" + n).trim();
+    const color = (n, fb) => parseColor(read(n), fb);
+    const tok = (n, fb) => vec(color(n, fb));
+    const ground2 = color("ground", [0.9, 0.9, 0.88, 1]);
+    const dark = luma(ground2) < 0.2;
+    const zenith = color("env-zenith", [0.79, 0.79, 0.79, 1]);
+    const T = {
+      zen: vec(zenith),
+      wall: tok("env-wall", [0.45, 0.46, 0.48, 1]),
+      key: tok("env-key", [1, 0.97, 0.93, 1]),
+      win: tok("env-window", [0.9, 0.94, 1, 1]),
+      shade: tok("env-shade", [0.11, 0.12, 0.13, 1]),
+      accent: tok("env-accent", [1, 0.48, 0.27, 1]),
+      accent2: tok("env-accent-2", [0.42, 0.36, 1, 1]),
+      zenith,
+      studio: parseStudio(unquote(read("studio"))),
+      meniscus: parseNumber(read("meniscus-scale"), 1, MENISCUS_RANGE[0], MENISCUS_RANGE[1]),
+      alloy: unquote(read("alloy")) || "gallium",
+      dark,
+      ink: color("ink", dark ? INK_ON_DARK : INK_ON_LIGHT),
+      inkOnDark: color("ink-on-dark", INK_ON_DARK),
+      inkOnLight: color("ink-on-light", INK_ON_LIGHT),
+      materials: /* @__PURE__ */ new Map(),
+      read
+    };
+    themes.set(el, T);
+    return T;
+  }
+  function materialOf(T, name) {
+    const hit = T.materials.get(name);
+    if (hit) return hit;
+    const f0 = parseColor(T.read(name + "-f0"), BUILT_IN_F0[name] || null);
+    let m;
+    if (!f0) {
+      warnOnce("alloy:" + name, "Gallium: no --" + name + '-f0 is defined for alloy "' + name + '", so it renders as gallium.');
+      m = materialOf(T, "gallium");
+    } else {
+      m = {
+        name,
+        f0: vec(f0),
+        finish: parseNumber(T.read(name + "-finish"), 0, 0, 1),
+        film: parseNumber(T.read(name + "-film"), 0, 0, 1),
+        flat: parseColor(T.read(name + "-flat"), null),
+        on: ON_TOKEN_TAKEN.has(name) ? null : parseColor(T.read("on-" + name), null)
+      };
+    }
+    T.materials.set(name, m);
+    return m;
+  }
+
+  // src/renderer/ink.ts
+  var INK_ATTR = "data-ga-ink";
+  var ON_METAL = "--ga-on-metal";
+  var METAL_FILL = "--ga-metal-fill";
+  var LABEL_CONTRAST = 7;
+  var MIN_CONTRAST = 4.5;
+  var SAMPLE_ROTATIONS = [[0, 0], [0.42, -0.18], [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
+  var MARKED = "[" + INK_ATTR + '], [style*="' + ON_METAL + '"], [style*="' + METAL_FILL + '"]';
+  function contrast(a, b) {
+    const la = luma(a), lb = luma(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  function polarity(c) {
+    return luma(c) > 0.179 ? "light" : "dark";
+  }
+  function sameColor(a, b) {
+    return Math.round(a[0] * 255) === Math.round(b[0] * 255) && Math.round(a[1] * 255) === Math.round(b[1] * 255) && Math.round(a[2] * 255) === Math.round(b[2] * 255);
+  }
+  function hex(c) {
+    const b = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0");
+    return "#" + b(c[0]) + b(c[1]) + b(c[2]) + (c[3] != null && c[3] < 1 ? b(c[3]) : "");
+  }
+  function lighting(T, ceil, finish) {
+    return { zen: T.zen, wall: T.wall, key: T.key, win: T.win, shade: T.shade, floor: T.shade, accent: T.accent, accent2: T.accent2, studio: T.studio, ceil, finish };
+  }
+  function metalTops(T, m, ceil) {
+    const L = lighting(T, ceil, m.finish);
+    return SAMPLE_ROTATIONS.map((rot) => [...flatTop(L, m.f0, m.film, rot), 1]);
+  }
+  function chooseInk(T, m, tops) {
+    const worst = (ink) => Math.min(...tops.map((t) => contrast(ink, t)));
+    if (m.on) return { side: polarity(m.on), color: m.on, override: m.on, best: worst(m.on) };
+    const natural = worst(T.ink);
+    if (natural >= LABEL_CONTRAST) return { side: null, color: T.ink, override: null, best: natural };
+    const onDark = worst(T.inkOnDark), onLight = worst(T.inkOnLight);
+    const light = onDark >= onLight, best = Math.max(onDark, onLight), color = light ? T.inkOnDark : T.inkOnLight;
+    if (best < MIN_CONTRAST) warnOnce("ink:" + m.name, 'Gallium: labels on alloy "' + m.name + '" reach only ' + best.toFixed(1) + ":1. Set --on-" + m.name + " or adjust its tokens.");
+    return { side: sameColor(color, T.ink) ? null : light ? "light" : "dark", color, override: null, best };
+  }
+  function setAttr(el, name, v) {
+    if (el.getAttribute(name) === v) return false;
+    if (v == null) el.removeAttribute(name);
+    else el.setAttribute(name, v);
+    return true;
+  }
+  function setProp(el, name, v) {
+    const now = el.style.getPropertyValue(name).trim();
+    if (now === (v || "")) return false;
+    if (v == null) el.style.removeProperty(name);
+    else el.style.setProperty(name, v);
+    return true;
+  }
+  var labels = /* @__PURE__ */ new Map();
+  function write(host, l) {
+    const parent = host.parentElement, nested = !!(parent && parent.closest(MARKED));
+    const ink = l.ink;
+    const side = ink ? ink.side || (nested ? polarity(ink.color) : null) : null;
+    const on = ink ? ink.override || (nested ? ink.color : null) : null;
+    let changed = setAttr(host, INK_ATTR, side);
+    changed = setProp(host, ON_METAL, on ? hex(on) : null) || changed;
+    return setProp(host, METAL_FILL, l.fill ? hex(l.fill) : nested ? "initial" : null) || changed;
+  }
+  function applyLabel(host, l) {
+    labels.set(host, l);
+    if (!write(host, l)) return;
+    labels.forEach((inner, el) => {
+      if (el !== host && host.contains(el)) write(el, inner);
+    });
+  }
+  function forgetLabel(host) {
+    labels.delete(host);
+  }
+  function metalLabel(T, m, ceil, labelled) {
+    return { ink: labelled ? chooseInk(T, m, metalTops(T, m, ceil)) : null, fill: m.flat };
+  }
+  function flatLabel(T, m) {
+    return { ink: chooseInk(T, m, [m.flat || T.zenith]), fill: m.flat };
+  }
+  function trackFlat(host, alloy) {
+    const apply = () => {
+      const root = scopeRoot(host);
+      watch(root);
+      const T = readThemeFor(root);
+      applyLabel(host, flatLabel(T, materialOf(T, alloy || T.alloy)));
+    };
+    apply();
+    const off = onThemeChange(apply);
+    return () => {
+      off();
+      forgetLabel(host);
+    };
+  }
+
   // src/renderer/engine.ts
   var E = {
     ok: null,
@@ -378,8 +770,8 @@ var Gallium = (() => {
     items: [],
     raf: 0,
     last: 0,
-    yaw: new Spring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
-    pitch: new Spring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
+    yaw: new RoomSpring(RM ? 0 : 0.42, ROOM[0], ROOM[1]),
+    pitch: new RoomSpring(RM ? 0 : -0.18, ROOM[0], ROOM[1]),
     pointer: { x: -1e4, y: -1e4 },
     theme: null,
     io: null,
@@ -427,7 +819,7 @@ var Gallium = (() => {
     const loc = gl.getAttribLocation(pr, "aP");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil", "uOrg"].forEach((n) => {
+    ["uRes", "uDpr", "uN", "uA", "uB", "uC", "uK", "uR", "uRot", "uZen", "uWall", "uKey", "uWin", "uShade", "uFloor", "uF0", "uMisc", "uCtr", "uAlpha", "uCeil", "uOrg", "uLook", "uAcc", "uAcc2"].forEach((n) => {
       E.U[n] = gl.getUniformLocation(pr, n);
     });
     gl.enable(gl.SCISSOR_TEST);
@@ -481,42 +873,14 @@ var Gallium = (() => {
     }
     return E.ok;
   }
-  var themes = /* @__PURE__ */ new WeakMap();
-  var watched = /* @__PURE__ */ new WeakSet();
-  var mo = null;
-  function watch(el) {
-    if (!mo || watched.has(el)) return;
-    watched.add(el);
-    mo.observe(el, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
-  }
-  function readThemeFor(el) {
-    const hit = themes.get(el);
-    if (hit) return hit;
-    const cs = getComputedStyle(el);
-    const raw = (n) => cs.getPropertyValue(n).trim() || cs.getPropertyValue("--ga-" + n.slice(2)).trim();
-    const tok = (n, fb) => lin(parseColor(raw(n), fb));
-    const ground = parseColor(raw("--ground"), [0.9, 0.9, 0.88, 1]);
-    const T = {
-      zen: tok("--env-zenith", [0.79, 0.79, 0.79, 1]),
-      wall: tok("--env-wall", [0.45, 0.46, 0.48, 1]),
-      key: tok("--env-key", [1, 0.97, 0.93, 1]),
-      win: tok("--env-window", [0.9, 0.94, 1, 1]),
-      shade: tok("--env-shade", [0.11, 0.12, 0.13, 1]),
-      f0: { gallium: tok("--gallium-f0", [0.89, 0.89, 0.9, 1]), gilt: tok("--gilt-f0", [0.94, 0.79, 0.48, 1]) },
-      dark: luma(ground) < 0.2
-    };
-    themes.set(el, T);
-    return T;
-  }
   function themeOf(it) {
     if (!it.themeEl) {
-      it.themeEl = it.host.closest("[data-theme]") || document.documentElement;
+      it.themeEl = scopeRoot(it.host);
       watch(it.themeEl);
     }
     return readThemeFor(it.themeEl);
   }
-  function readTheme() {
-    themes = /* @__PURE__ */ new WeakMap();
+  function themeChanged() {
     E.items.forEach((it) => {
       it.themeEl = null;
     });
@@ -531,13 +895,9 @@ var Gallium = (() => {
     wake();
   }
   function setupGlobal() {
-    mo = new MutationObserver(readTheme);
+    onThemeChange(themeChanged);
     watch(document.documentElement);
-    readTheme();
-    try {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
-    } catch (e) {
-    }
+    invalidateThemes();
     window.addEventListener("pointermove", (e) => {
       E.pointer.x = e.clientX;
       E.pointer.y = e.clientY;
@@ -619,8 +979,8 @@ var Gallium = (() => {
   var SETTLE_STEPS = 240;
   function settle(model) {
     if (!model.step) return;
-    const now = performance.now();
-    for (let i = 0; i < SETTLE_STEPS && model.step(1 / 60, now); i++) ;
+    const now = performance.now(), steps = Math.ceil(SETTLE_STEPS * Math.max(1, readViscosity()));
+    for (let i = 0; i < steps && model.step(1 / 60, now); i++) ;
   }
   var HIDDEN_DRAWS_PER_FRAME = 4;
   var MAX_STEP = 0.05;
@@ -634,9 +994,9 @@ var Gallium = (() => {
     const elapsed = E.last ? (now - E.last) / 1e3 : 1 / 60;
     const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
     E.last = now;
-    let room = E.yaw.step(dt);
-    room = E.pitch.step(dt) || room;
-    let any = room, spare = HIDDEN_DRAWS_PER_FRAME;
+    let room2 = E.yaw.step(dt);
+    room2 = E.pitch.step(dt) || room2;
+    let any = room2, spare = HIDDEN_DRAWS_PER_FRAME;
     for (let i = 0; i < E.items.length; i++) {
       const it = E.items[i];
       const leaving = !!(it.model.pending && it.model.pending());
@@ -651,7 +1011,7 @@ var Gallium = (() => {
         continue;
       }
       const act = it.model.step ? it.model.step(leaving ? exitDt : dt, now) : false;
-      if (it.visible && (act || it.dirty || room && it.roomTracking !== false)) {
+      if (it.visible && (act || it.dirty || room2 && it.roomTracking !== false)) {
         queue.push(it);
         it.dirty = false;
       }
@@ -826,15 +1186,23 @@ var Gallium = (() => {
       });
     } else if (sc.studio && T.dark) fl = T.wall.map((v) => v * 2.2);
     gl.uniform3fv(U.uFloor, fl);
-    gl.uniform3fv(U.uF0, T.f0[sc.alloy] || T.f0.gallium);
+    const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null), lift = ceil ? T.dark ? ceil[1] : ceil[0] : 1;
+    const mat = materialOf(T, sc.alloy || m.alloy || T.alloy);
+    if (!it.look || it.look.theme !== T || it.look.material !== mat || it.look.ceil !== lift) {
+      it.look = { theme: T, material: mat, ceil: lift };
+      applyLabel(it.host, metalLabel(T, mat, lift, !ceil));
+    }
+    gl.uniform3fv(U.uF0, mat.f0);
+    gl.uniform4f(U.uLook, mat.finish, mat.film, T.studio, T.meniscus);
+    gl.uniform3fv(U.uAcc, T.accent);
+    gl.uniform3fv(U.uAcc2, T.accent2);
     gl.uniform4f(U.uMisc, sc.wobble || 0, sc.seed || 0, sc.sag || 0, (sc.shadow == null ? 1 : sc.shadow) * (T.dark ? 0.62 : 0.3));
     gl.uniform2f(U.uCtr, sc.center ? sc.center[0] : W / 2, sc.center ? sc.center[1] : H / 2);
     gl.uniform1f(U.uAlpha, sc.alpha == null ? 1 : sc.alpha);
-    const ceil = sc.ceiling || (sc.small ? [1.25, 3] : null);
-    gl.uniform1f(U.uCeil, ceil ? T.dark ? ceil[1] : ceil[0] : 1);
+    gl.uniform1f(U.uCeil, lift);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function add(it) {
+  function add2(it) {
     E.items.push(it);
     it.host.__gaItem = it;
     it.visible = true;
@@ -856,6 +1224,7 @@ var Gallium = (() => {
     delete it.host.__gaItem;
     if (it.ctx) it.ctx.clearRect(0, 0, it.canvas.width, it.canvas.height);
     it.host.removeAttribute("data-ga-painted");
+    forgetLabel(it.host);
   }
   function supported() {
     return !!init();
@@ -869,7 +1238,7 @@ var Gallium = (() => {
     }
   }
   function refreshTheme() {
-    if (E.ok) readTheme();
+    if (E.ok) invalidateThemes();
   }
 
   // src/provider.ts
@@ -1022,7 +1391,7 @@ var Gallium = (() => {
       model.wake = (rf) => {
         touch(it, rf);
       };
-      add(it);
+      add2(it);
       item.current = it;
       return it;
     };
@@ -1066,6 +1435,12 @@ var Gallium = (() => {
       }
       if (host && canvas) bind(host, canvas);
     });
+    const matte = isFlat || !live && !E.lost;
+    R3.useEffect(() => {
+      const host = hostRef.current;
+      if (!matte || !host) return;
+      return trackFlat(host, model.alloy);
+    }, [matte, model.alloy]);
     R3.useEffect(() => {
       const it = item.current;
       if (it && it.roomTracking !== g.roomTracking) {
@@ -1178,10 +1553,10 @@ var Gallium = (() => {
     React4.useEffect(() => {
       const el = ref.current;
       if (!el || typeof MutationObserver === "undefined") return;
-      const mo2 = new MutationObserver(check);
-      for (let f = el.closest("fieldset"); f; f = f.parentElement && f.parentElement.closest("fieldset")) mo2.observe(f, { attributes: true, attributeFilter: ["disabled"] });
+      const mo = new MutationObserver(check);
+      for (let f = el.closest("fieldset"); f; f = f.parentElement && f.parentElement.closest("fieldset")) mo.observe(f, { attributes: true, attributeFilter: ["disabled"] });
       return () => {
-        mo2.disconnect();
+        mo.disconnect();
       };
     }, []);
     return off;
@@ -1772,7 +2147,7 @@ var Gallium = (() => {
   }
   function SliderImpl(p, ref) {
     const g = useGallium();
-    const min2 = p.min == null ? 0 : p.min, max2 = p.max == null ? 100 : p.max, step = p.step == null ? 1 : p.step;
+    const min2 = p.min == null ? 0 : p.min, max2 = p.max == null ? 100 : p.max, step2 = p.step == null ? 1 : p.step;
     const range2 = Array.isArray(p.value !== void 0 ? p.value : p.defaultValue);
     const ctrl = p.value !== void 0;
     const st = R8.useState(() => p.defaultValue != null ? p.defaultValue : min2);
@@ -1940,7 +2315,7 @@ var Gallium = (() => {
       type: "range",
       min: min2,
       max: max2,
-      step,
+      step: step2,
       value: vals[i],
       disabled: p.disabled,
       name: p.name,
@@ -2175,9 +2550,9 @@ var Gallium = (() => {
   var n2 = (v) => String(Math.round(v * 100) / 100);
   var at = (r, a) => n2(-Math.sin(a) * r) + " " + n2(-Math.cos(a) * r);
   function star(points, outer, inner, join2, turn = 0) {
-    const step = Math.PI / points;
+    const step2 = Math.PI / points;
     let d = "M" + at(outer, turn);
-    for (let i = 0; i < points; i++) d += join2 + at(inner, turn + (2 * i + 1) * step) + (join2 === "Q" ? " " : "L") + at(outer, turn + (2 * i + 2) * step);
+    for (let i = 0; i < points; i++) d += join2 + at(inner, turn + (2 * i + 1) * step2) + (join2 === "Q" ? " " : "L") + at(outer, turn + (2 * i + 2) * step2);
     return d + "Z";
   }
   function ellipse(cx2, cy, rx, ry, a) {
@@ -2300,11 +2675,11 @@ var Gallium = (() => {
         return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true, tint: 0.6 };
       }
     }));
-    const tone2 = p.tone || "neutral";
-    const live = useMetal(host, cvs, M, [tone2], true);
+    const tone3 = p.tone || "neutral";
+    const live = useMetal(host, cvs, M, [tone3], true);
     return h(
       "span",
-      Object.assign(omit(p, ["tone", "children", "className"]), { ref, className: cx("ga-badge", "ga-badge--" + tone2, p.className), "data-tone": tone2 }),
+      Object.assign(omit(p, ["tone", "children", "className"]), { ref, className: cx("ga-badge", "ga-badge--" + tone3, p.className), "data-tone": tone3 }),
       h("span", { ref: host, className: cx("ga-badge__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
       p.children
     );
@@ -2696,7 +3071,7 @@ var Gallium = (() => {
   // src/components/Toast.ts
   var React17 = __toESM(require_react(), 1);
   var R16 = React17;
-  function useCountdown(open, duration, tone2, fire) {
+  function useCountdown(open, duration, tone3, fire) {
     const T = useConst(() => ({ left: 0, at: 0, id: null, hover: false, focus: false, hidden: false, on: false }));
     const fr = useLatest(fire);
     const stop = () => {
@@ -2733,7 +3108,7 @@ var Gallium = (() => {
           T.id = null;
         }
       };
-    }, [open, duration, tone2]);
+    }, [open, duration, tone3]);
     R16.useEffect(() => {
       const doc = document;
       const vis = () => {
@@ -2763,7 +3138,7 @@ var Gallium = (() => {
   var Toast = R16.forwardRef(function Toast2(p, ref) {
     const g = useGallium();
     const open = p.open !== false;
-    const tone2 = p.tone || "neutral";
+    const tone3 = p.tone || "neutral";
     const [shown, setShown] = R16.useState(open);
     const host = R16.useRef(null), cvs = R16.useRef(null), pr = useLatest(p);
     const fork = useForkRef(host, ref);
@@ -2774,7 +3149,7 @@ var Gallium = (() => {
         rip: [],
         seed: nextSeed() * 3.3 % 47,
         fired: !open,
-        tone: tone2,
+        tone: tone3,
         spread: new Spring(0, 150, 0.5),
         pending: () => !M2.open && !M2.fired,
         land: () => {
@@ -2834,13 +3209,13 @@ var Gallium = (() => {
       }
     }, []);
     R16.useEffect(() => {
-      if (M.tone === tone2) return;
-      M.tone = tone2;
+      if (M.tone === tone3) return;
+      M.tone = tone3;
       if (M.open) {
         M.land();
         M.wake && M.wake();
       }
-    }, [tone2]);
+    }, [tone3]);
     const live = useMetal(host, cvs, M, [p.alloy || g.alloy]);
     R16.useEffect(() => {
       if (!open && !M.fired && !animating(live)) {
@@ -2850,7 +3225,7 @@ var Gallium = (() => {
         pr.current.onClosed && pr.current.onClosed();
       }
     }, [open, live]);
-    const timer = useCountdown(open, p.duration, tone2, () => {
+    const timer = useCountdown(open, p.duration, tone3, () => {
       pr.current.onDismiss && pr.current.onDismiss();
     });
     const rest = omit(p, [
@@ -2869,8 +3244,8 @@ var Gallium = (() => {
       "onFocus",
       "onBlur"
     ]);
-    const err = tone2 === "error";
-    const mark = tone2 === "loading" ? h("span", { className: "ga-toast__mark ga-toast__spin", "aria-hidden": true }, h(Spinner, { size: 22, alloy: p.alloy })) : tone2 !== "neutral" ? h("span", { className: "ga-toast__mark ga-toast__dot", "aria-hidden": true }) : null;
+    const err = tone3 === "error";
+    const mark = tone3 === "loading" ? h("span", { className: "ga-toast__mark ga-toast__spin", "aria-hidden": true }, h(Spinner, { size: 22, alloy: p.alloy })) : tone3 !== "neutral" ? h("span", { className: "ga-toast__mark ga-toast__dot", "aria-hidden": true }) : null;
     return h(
       "div",
       Object.assign(rest, {
@@ -2879,8 +3254,8 @@ var Gallium = (() => {
         "aria-live": err ? "assertive" : "polite",
         "aria-atomic": true,
         "data-state": open ? "open" : "closed",
-        "data-tone": tone2,
-        className: cx("ga-toast", "ga-toast--" + tone2, open && "is-open", !open && !shown && "is-closed", !live && "ga-flat", p.className),
+        "data-tone": tone3,
+        className: cx("ga-toast", "ga-toast--" + tone3, open && "is-open", !open && !shown && "is-closed", !live && "ga-flat", p.className),
         onPointerEnter: chain(() => timer.hover(true), p.onPointerEnter),
         onPointerLeave: chain(() => timer.hover(false), p.onPointerLeave),
         onFocus: chain(() => timer.focus(true), p.onFocus),
@@ -3241,7 +3616,7 @@ var Gallium = (() => {
     bottom: "top",
     top: "bottom"
   };
-  function clamp(start, value, end) {
+  function clamp2(start, value, end) {
     return max(start, min(value, end));
   }
   function evaluate(value, param) {
@@ -3592,7 +3967,7 @@ var Gallium = (() => {
       const maxPadding = min(paddingObject[maxProp], largestPossiblePadding);
       const max2 = clientSize - arrowDimensions[length] - maxPadding;
       const center = clientSize / 2 - arrowDimensions[length] / 2 + centerToReference;
-      const offset3 = clamp(minPadding, center, max2);
+      const offset3 = clamp2(minPadding, center, max2);
       const shouldAddOffset = !middlewareData.arrow && getAlignment(placement) != null && center !== offset3 && rects.reference[length] / 2 - (center < minPadding ? minPadding : maxPadding) - arrowDimensions[length] / 2 < 0;
       const alignmentOffset = shouldAddOffset ? center < minPadding ? center - minPadding : center - max2 : 0;
       return {
@@ -3825,7 +4200,7 @@ var Gallium = (() => {
         const mainAxis = getOppositeAxis(crossAxis);
         let mainAxisCoord = coords[mainAxis];
         let crossAxisCoord = coords[crossAxis];
-        const clampCoord = (axis, coord) => clamp(coord + overflow[axis === "y" ? "top" : "left"], coord, coord - overflow[axis === "y" ? "bottom" : "right"]);
+        const clampCoord = (axis, coord) => clamp2(coord + overflow[axis === "y" ? "top" : "left"], coord, coord - overflow[axis === "y" ? "bottom" : "right"]);
         if (checkMainAxis) {
           mainAxisCoord = clampCoord(mainAxis, mainAxisCoord);
         }
@@ -4154,21 +4529,21 @@ var Gallium = (() => {
     }
     const clientRect = element.getBoundingClientRect();
     const domElement = unwrapElement(element);
-    let scale = createCoords(1);
+    let scale2 = createCoords(1);
     if (includeScale) {
       if (offsetParent) {
         if (isElement(offsetParent)) {
-          scale = getScale(offsetParent);
+          scale2 = getScale(offsetParent);
         }
       } else {
-        scale = getScale(element);
+        scale2 = getScale(element);
       }
     }
     const visualOffsets = shouldAddVisualOffsets(domElement, isFixedStrategy, offsetParent) ? getVisualOffsets(domElement) : createCoords(0);
-    let x = (clientRect.left + visualOffsets.x) / scale.x;
-    let y = (clientRect.top + visualOffsets.y) / scale.y;
-    let width = clientRect.width / scale.x;
-    let height = clientRect.height / scale.y;
+    let x = (clientRect.left + visualOffsets.x) / scale2.x;
+    let y = (clientRect.top + visualOffsets.y) / scale2.y;
+    let width = clientRect.width / scale2.x;
+    let height = clientRect.height / scale2.y;
     if (domElement && offsetParent) {
       const win = getWindow(domElement);
       const offsetWin = isElement(offsetParent) ? getWindow(offsetParent) : offsetParent;
@@ -4230,7 +4605,7 @@ var Gallium = (() => {
       scrollLeft: 0,
       scrollTop: 0
     };
-    let scale = createCoords(1);
+    let scale2 = createCoords(1);
     const offsets = createCoords(0);
     const isOffsetParentAnElement = isHTMLElement(offsetParent);
     if (isOffsetParentAnElement || !isFixed) {
@@ -4239,17 +4614,17 @@ var Gallium = (() => {
       }
       if (isOffsetParentAnElement) {
         const offsetRect = getBoundingClientRect(offsetParent);
-        scale = getScale(offsetParent);
+        scale2 = getScale(offsetParent);
         offsets.x = offsetRect.x + offsetParent.clientLeft;
         offsets.y = offsetRect.y + offsetParent.clientTop;
       }
     }
     const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
     return {
-      width: rect.width * scale.x,
-      height: rect.height * scale.y,
-      x: rect.x * scale.x - scroll.scrollLeft * scale.x + offsets.x + htmlOffset.x,
-      y: rect.y * scale.y - scroll.scrollTop * scale.y + offsets.y + htmlOffset.y
+      width: rect.width * scale2.x,
+      height: rect.height * scale2.y,
+      x: rect.x * scale2.x - scroll.scrollLeft * scale2.x + offsets.x + htmlOffset.x,
+      y: rect.y * scale2.y - scroll.scrollTop * scale2.y + offsets.y + htmlOffset.y
     };
   }
   function getClientRects(element) {
@@ -4324,11 +4699,11 @@ var Gallium = (() => {
     const clientRect = getBoundingClientRect(element, true, strategy === "fixed");
     const top = clientRect.top + element.clientTop;
     const left = clientRect.left + element.clientLeft;
-    const scale = getScale(element);
-    const width = element.clientWidth * scale.x;
-    const height = element.clientHeight * scale.y;
-    const x = left * scale.x;
-    const y = top * scale.y;
+    const scale2 = getScale(element);
+    const width = element.clientWidth * scale2.x;
+    const height = element.clientHeight * scale2.y;
+    const x = left * scale2.x;
+    const y = top * scale2.y;
     return {
       width,
       height,
@@ -4802,7 +5177,7 @@ var Gallium = (() => {
     const open = ctrl ? !!p.open : st[0];
     const [active, setActive] = R20.useState(-1);
     const baseId = R20.useId();
-    const wrap = R20.useRef(null), trig = R20.useRef(null), host = R20.useRef(null), cvs = R20.useRef(null);
+    const wrap2 = R20.useRef(null), trig = R20.useRef(null), host = R20.useRef(null), cvs = R20.useRef(null);
     const list2 = R20.useRef(null);
     const rows = R20.useRef([]), picking = R20.useRef(0), pending = R20.useRef(null);
     const ta = useTypeahead();
@@ -4897,7 +5272,7 @@ var Gallium = (() => {
     R20.useEffect(() => {
       if (!open) return;
       function onDoc(e) {
-        if (!wrap.current || wrap.current.contains(e.target)) return;
+        if (!wrap2.current || wrap2.current.contains(e.target)) return;
         if (picking.current) {
           clearTimeout(picking.current);
           picking.current = 0;
@@ -5095,7 +5470,7 @@ var Gallium = (() => {
       }
     });
     flush();
-    const fork = useForkRef(wrap, ref);
+    const fork = useForkRef(wrap2, ref);
     const rest = omit(p, ["label", "trigger", "items", "variant", "size", "align", "side", "open", "defaultOpen", "onOpenChange", "alloy", "className", "aria-label", "renderItem"]);
     return h(
       "div",
@@ -5138,11 +5513,11 @@ var Gallium = (() => {
     const open = !p.disabled && (p.open != null ? !!p.open : st[0]);
     const pr = useLatest(p), openRef = useLatest(open);
     const id = R21.useId() + "-tip";
-    const wrap = R21.useRef(null), host = R21.useRef(null), cvs = R21.useRef(null);
+    const wrap2 = R21.useRef(null), host = R21.useRef(null), cvs = R21.useRef(null);
     const arrowEl = R21.useRef(null), timer = R21.useRef(0);
     const byUser = R21.useRef(false), counted = R21.useRef(false), pressed = R21.useRef(false);
-    const fork = useForkRef(wrap, ref);
-    const placed = usePlacement(open, wrap, host, { side: p.side || "top", align: p.align || "center", gap: GAP, arrow: arrowEl });
+    const fork = useForkRef(wrap2, ref);
+    const placed = usePlacement(open, wrap2, host, { side: p.side || "top", align: p.align || "center", gap: GAP, arrow: arrowEl });
     const M = useModel(() => {
       const M2 = {
         bleed: 16,
@@ -5669,11 +6044,11 @@ var Gallium = (() => {
     function ok(i) {
       return !!opts[i] && !opts[i].disabled;
     }
-    function step(from, d) {
+    function step2(from, d) {
       for (let i = from + d; i >= 0 && i < opts.length; i += d) if (ok(i)) return i;
       return ok(from) ? from : -1;
     }
-    const first = () => step(-1, 1), last = () => step(opts.length, -1);
+    const first = () => step2(-1, 1), last = () => step2(opts.length, -1);
     function setOpen(v, at2) {
       setOpenState(v);
       setActive(v ? at2 == null ? -1 : at2 : -1);
@@ -5726,13 +6101,13 @@ var Gallium = (() => {
       }
       if (k === "ArrowDown") {
         e.preventDefault();
-        setActive(step(active, 1));
+        setActive(step2(active, 1));
       } else if (k === "ArrowUp" && e.altKey) {
         e.preventDefault();
         choose(active);
       } else if (k === "ArrowUp") {
         e.preventDefault();
-        setActive(active < 0 ? last() : step(active, -1));
+        setActive(active < 0 ? last() : step2(active, -1));
       } else if (k === "Home") {
         e.preventDefault();
         setActive(first());
@@ -5742,12 +6117,12 @@ var Gallium = (() => {
       } else if (k === "PageDown") {
         e.preventDefault();
         let i = active;
-        for (let n = 0; n < 10; n++) i = step(i, 1);
+        for (let n = 0; n < 10; n++) i = step2(i, 1);
         setActive(i);
       } else if (k === "PageUp") {
         e.preventDefault();
         let i = active;
-        for (let n = 0; n < 10; n++) i = step(i, -1);
+        for (let n = 0; n < 10; n++) i = step2(i, -1);
         setActive(i);
       } else if (k === "Enter" || k === " " && !ta.typing()) {
         e.preventDefault();
@@ -5924,18 +6299,18 @@ var Gallium = (() => {
   // src/components/toastStore.ts
   var list = [];
   var counter = 0;
-  var listeners2 = /* @__PURE__ */ new Set();
+  var listeners3 = /* @__PURE__ */ new Set();
   function emit() {
-    listeners2.forEach((fn) => fn());
+    listeners3.forEach((fn) => fn());
   }
   function set(next) {
     list = next;
     emit();
   }
   function subscribe(fn) {
-    listeners2.add(fn);
+    listeners3.add(fn);
     return () => {
-      listeners2.delete(fn);
+      listeners3.delete(fn);
     };
   }
   function getToasts() {
@@ -5959,7 +6334,7 @@ var Gallium = (() => {
     if (o.dismissible !== void 0) n.dismissible = o.dismissible;
     return n;
   }
-  function add2(message, o = {}) {
+  function add3(message, o = {}) {
     const id = o.id != null ? String(o.id) : "ga-toast-" + ++counter;
     if (typeof document === "undefined") return id;
     const old = list.find((r2) => r2.id === id);
@@ -6011,16 +6386,16 @@ var Gallium = (() => {
     if (!list.some((r) => r.id === id)) return;
     set(list.map((r) => r.id === id ? patch(r, o) : r));
   }
-  var tone = (t) => (m, o) => add2(m, Object.assign({}, o, { tone: t }));
-  var toast = Object.assign((message, opts) => add2(message, opts), {
-    success: tone("success"),
-    error: tone("error"),
-    warning: tone("warning"),
-    loading: tone("loading"),
+  var tone2 = (t) => (m, o) => add3(m, Object.assign({}, o, { tone: t }));
+  var toast = Object.assign((message, opts) => add3(message, opts), {
+    success: tone2("success"),
+    error: tone2("error"),
+    warning: tone2("warning"),
+    loading: tone2("loading"),
     update,
     dismiss,
     promise(promise, msgs, opts = {}) {
-      const id = add2(msgs.loading, Object.assign({}, opts, { tone: "loading", duration: void 0 }));
+      const id = add3(msgs.loading, Object.assign({}, opts, { tone: "loading", duration: void 0 }));
       const say = (m, v) => typeof m === "function" ? m(v) : m;
       promise.then(
         (v) => update(id, { message: say(msgs.success, v), tone: "success", duration: opts.duration }),
@@ -6418,8 +6793,8 @@ var Gallium = (() => {
         scene: (w, hh, B) => {
           if (M2.O.x < 0.01) return { prims: [] };
           const r = 3 + 1.5 * M2.W.x;
-          const L = y ? hh : w, clamp2 = (v) => Math.min(L - PAD2, Math.max(PAD2, v));
-          const lo = clamp2(Math.min(M2.A.x, M2.Z.x)), hi = clamp2(Math.max(M2.A.x, M2.Z.x));
+          const L = y ? hh : w, clamp3 = (v) => Math.min(L - PAD2, Math.max(PAD2, v));
+          const lo = clamp3(Math.min(M2.A.x, M2.Z.x)), hi = clamp3(Math.max(M2.A.x, M2.Z.x));
           const thin = 1 / (1 + Math.max(0, hi - lo - (M2.Z.t - M2.A.t)) / 40 * 0.5);
           const a = Math.min(lo + r, (lo + hi) / 2), b = Math.max(hi - r, (lo + hi) / 2), c = (y ? w : hh) / 2;
           const prim = y ? [1, B + c, B + a, B + c, B + b, r, 0.9 * thin, r, 0, 0, 0, 0] : [1, B + a, B + c, B + b, B + c, r, 0.9 * thin, r, 0, 0, 0, 0];
@@ -6477,7 +6852,7 @@ var Gallium = (() => {
       if (drag.current) pr.current.onDrag(false);
     }, []);
     const at2 = (e) => localPoint(host.current, e)[y ? 1 : 0];
-    const scale = () => {
+    const scale2 = () => {
       const b = host.current, r = b.getBoundingClientRect(), o = y ? b.offsetHeight : b.offsetWidth;
       return o ? (y ? r.height : r.width) / o || 1 : 1;
     };
@@ -6493,12 +6868,12 @@ var Gallium = (() => {
       const g = measure2(vp, bar, p.axis, M.rtl), pos = at2(e);
       if (pos >= g.start && pos <= g.start + g.len) {
         if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
-        drag.current = { id: e.pointerId, from: y ? e.clientY : e.clientX, raw: g.raw, per: g.max / Math.max(1, g.track - g.len) / scale() };
+        drag.current = { id: e.pointerId, from: y ? e.clientY : e.clientX, raw: g.raw, per: g.max / Math.max(1, g.track - g.len) / scale2() };
         M.drag = true;
         M.heat();
         pr.current.onDrag(true);
-        const cross = (y ? bar.clientWidth : bar.clientHeight) / 2;
-        addRipple(M.rip, M.bleed + (y ? cross : pos), M.bleed + (y ? pos : cross), 0.8);
+        const cross2 = (y ? bar.clientWidth : bar.clientHeight) / 2;
+        addRipple(M.rip, M.bleed + (y ? cross2 : pos), M.bleed + (y ? pos : cross2), 0.8);
       } else {
         const by = (pos < g.start ? -1 : 1) * g.size * 0.9;
         const behavior = RM ? "instant" : "smooth";
@@ -7159,16 +7534,16 @@ var Gallium = (() => {
         return { prims: [[1, x, y, x, y, w / 2, 1, w / 2, 0, 0, 0, 0]], k: 1, center: [x, y], shadow: 0.7, small: true, tint: 0.6 };
       }
     }));
-    const tone2 = p.tone || "info";
-    const live = useMetal(host, cvs, M, [tone2], true);
+    const tone3 = p.tone || "info";
+    const live = useMetal(host, cvs, M, [tone3], true);
     const rest = omit(p, ["tone", "title", "children", "action", "onDismiss", "className", "role"]);
     return h(
       "div",
       Object.assign(rest, {
         ref,
-        role: p.role || (URGENT[tone2] ? "alert" : "status"),
-        "data-tone": tone2,
-        className: cx("ga-alert", "ga-alert--" + tone2, p.onDismiss && "ga-alert--dismissible", p.className)
+        role: p.role || (URGENT[tone3] ? "alert" : "status"),
+        "data-tone": tone3,
+        className: cx("ga-alert", "ga-alert--" + tone3, p.onDismiss && "ga-alert--dismissible", p.className)
       }),
       h("span", { ref: host, className: cx("ga-alert__bead", !live && "ga-flat"), "aria-hidden": true }, metalCanvas(cvs)),
       h(
@@ -7389,7 +7764,7 @@ var Gallium = (() => {
     return cache[key] = { group, decimal, digits };
   }
   var SPACE = /\s/;
-  function parseNumber(text, locale, format) {
+  function parseNumber2(text, locale, format) {
     const s = syntax(locale);
     const chars = [];
     for (const ch of text.trim()) chars.push(s.digits[ch] !== void 0 ? s.digits[ch] : ch);
@@ -7444,7 +7819,7 @@ var Gallium = (() => {
     const st = R34.useState(p.defaultValue == null ? null : p.defaultValue);
     const value = ctrl ? p.value == null ? null : p.value : st[0];
     const [draft, setDraft] = R34.useState(null);
-    const malformed = draft !== null && draft.trim() !== "" && isNaN(parseNumber(draft, p.locale, p.format));
+    const malformed = draft !== null && draft.trim() !== "" && isNaN(parseNumber2(draft, p.locale, p.format));
     const bad = !!(p.error || p.invalid || malformed);
     const inp = R34.useRef(null), fork = useForkRef(inp, ref);
     const dflt = useLatest(p.defaultValue == null ? null : p.defaultValue), bump = R34.useState(0)[1];
@@ -7453,7 +7828,7 @@ var Gallium = (() => {
       setDraft(null);
       bump((n) => n + 1);
     }, [p.form, p.name]);
-    const step = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step * 10;
+    const step2 = p.step && p.step > 0 ? p.step : 1, large = p.largeStep && p.largeStep > 0 ? p.largeStep : step2 * 10;
     const min2 = p.min, max2 = p.max, locked = !!(p.disabled || p.readOnly);
     const nf = R34.useMemo(() => {
       try {
@@ -7463,8 +7838,8 @@ var Gallium = (() => {
       }
     }, [p.locale, p.format && JSON.stringify(p.format)]);
     const fmt2 = (v) => v == null ? "" : nf.format(v);
-    const places = Math.max(decimals(step), decimals(min2 == null ? 0 : min2));
-    function clamp2(v) {
+    const places = Math.max(decimals(step2), decimals(min2 == null ? 0 : min2));
+    function clamp3(v) {
       if (min2 != null && v < min2) v = min2;
       if (max2 != null && v > max2) v = max2;
       return v;
@@ -7474,8 +7849,8 @@ var Gallium = (() => {
     }
     function settle2(text) {
       if (!text.trim()) return null;
-      const n = parseNumber(text, p.locale, p.format);
-      return isNaN(n) ? value : clamp2(n);
+      const n = parseNumber2(text, p.locale, p.format);
+      return isNaN(n) ? value : clamp3(n);
     }
     function commit(v) {
       setDraft(null);
@@ -7489,23 +7864,23 @@ var Gallium = (() => {
     function stepBy(d) {
       if (locked) return;
       const c = current();
-      commit(c == null ? clamp2(0) : clamp2(round2(c + d)));
+      commit(c == null ? clamp3(0) : clamp3(round2(c + d)));
     }
     function onKey(e) {
       let to;
       const c = current();
       switch (e.key) {
         case "ArrowUp":
-          to = c == null ? clamp2(0) : clamp2(round2(c + step));
+          to = c == null ? clamp3(0) : clamp3(round2(c + step2));
           break;
         case "ArrowDown":
-          to = c == null ? clamp2(0) : clamp2(round2(c - step));
+          to = c == null ? clamp3(0) : clamp3(round2(c - step2));
           break;
         case "PageUp":
-          to = c == null ? clamp2(0) : clamp2(round2(c + large));
+          to = c == null ? clamp3(0) : clamp3(round2(c + large));
           break;
         case "PageDown":
-          to = c == null ? clamp2(0) : clamp2(round2(c - large));
+          to = c == null ? clamp3(0) : clamp3(round2(c - large));
           break;
         case "Home":
           if (min2 == null) return;
@@ -7619,9 +7994,9 @@ var Gallium = (() => {
       h(
         "div",
         { className: "ga-field__box ga-number__box" },
-        stepper(-step, p.decrementLabel || g.strings.decrease, atMin, "\u2212", "ga-number__step--down"),
+        stepper(-step2, p.decrementLabel || g.strings.decrease, atMin, "\u2212", "ga-number__step--down"),
         input,
-        stepper(step, p.incrementLabel || g.strings.increase, atMax, "+", "ga-number__step--up")
+        stepper(step2, p.incrementLabel || g.strings.increase, atMax, "+", "ga-number__step--up")
       ),
       note ? h("p", { id: id + "-note", className: "ga-field__note" }, note) : null,
       p.name ? h("input", { type: "hidden", name: p.name, form: p.form, value: raw == null ? "" : String(raw), disabled: p.disabled }) : null
@@ -7900,12 +8275,12 @@ var Gallium = (() => {
         },
         scene: (w, hh, B) => {
           if (!M2.on) return { prims: [] };
-          const a = M2.a.x, b = Math.max(M2.b.x, a + 2), len3 = b - a, half = len3 / 2, cross = (M2.far - M2.near) / 2;
+          const a = M2.a.x, b = Math.max(M2.b.x, a + 2), len3 = b - a, half = len3 / 2, cross2 = (M2.far - M2.near) / 2;
           const thin = Math.sqrt(Math.min(1, M2.rest / Math.max(len3, 1)));
-          const main = B + a + half, mid = B + M2.near + cross, rad = Math.min(M2.rad, half, cross);
+          const main = B + a + half, mid = B + M2.near + cross2, rad = Math.min(M2.rad, half, cross2);
           const x = M2.row ? main : mid, y = M2.row ? mid : main;
           return {
-            prims: [[0, x, y, M2.row ? half : cross, M2.row ? cross : half, rad, 0.9 * Math.max(0.6, thin), 12, 0, 0.14, 0, 0]],
+            prims: [[0, x, y, M2.row ? half : cross2, M2.row ? cross2 : half, rad, 0.9 * Math.max(0.6, thin), 12, 0, 0.14, 0, 0]],
             k: 6,
             ripples: M2.rip,
             wobble: 0.35,
@@ -8864,12 +9239,12 @@ var Gallium = (() => {
     function ok(i) {
       return i >= 0 && !!opts[i] && !opts[i].disabled;
     }
-    function step(from, d) {
+    function step2(from, d) {
       const at2 = view.indexOf(from);
       for (let k = (at2 < 0 ? d > 0 ? -1 : view.length : at2) + d; k >= 0 && k < view.length; k += d) if (ok(view[k])) return view[k];
       return ok(from) && at2 >= 0 ? from : -1;
     }
-    const first = () => step(-1, 1), last = () => {
+    const first = () => step2(-1, 1), last = () => {
       for (let k = view.length - 1; k >= 0; k--) if (ok(view[k])) return view[k];
       return -1;
     };
@@ -8927,7 +9302,7 @@ var Gallium = (() => {
         if (!open) {
           const s = !multi && selectedOpt ? opts.indexOf(selectedOpt) : -1;
           setOpen(true, view.indexOf(s) >= 0 && ok(s) ? s : first());
-        } else setActive(active < 0 ? first() : step(active, 1));
+        } else setActive(active < 0 ? first() : step2(active, 1));
       } else if (k === "ArrowUp") {
         e.preventDefault();
         if (e.altKey) {
@@ -8935,7 +9310,7 @@ var Gallium = (() => {
           return;
         }
         if (!open) setOpen(true, last());
-        else setActive(active < 0 ? last() : step(active, -1));
+        else setActive(active < 0 ? last() : step2(active, -1));
       } else if ((k === "Home" || k === "End") && open) {
         e.preventDefault();
         setActive(k === "Home" ? first() : last());
@@ -9416,14 +9791,14 @@ var Gallium = (() => {
     function disabledDay(d) {
       return !inBounds(d);
     }
-    function clamp2(d) {
+    function clamp3(d) {
       if (min2 && d < min2) return min2;
       if (max2 && d > max2) return max2;
       return d;
     }
     function setOpen(v) {
       if (v) {
-        setFocus(clamp2(start || todayISO()));
+        setFocus(clamp3(start || todayISO()));
         setAnchor(null);
         setHover(null);
         moved.current = true;
@@ -9652,11 +10027,11 @@ var Gallium = (() => {
           "div",
           { className: "ga-date__header" },
           h("button", { type: "button", className: "ga-date__nav ga-date__nav--prev", "aria-label": S.previousMonth, disabled: prevOff, onClick: () => {
-            setFocus(clamp2(addMonths(focus, -1)));
+            setFocus(clamp3(addMonths(focus, -1)));
           } }, PREV),
           h("div", { id: monthId, className: "ga-date__month", "aria-live": "polite" }, fmt(p.locale, { month: "long", year: "numeric" }).format(new Date(utc(first)))),
           h("button", { type: "button", className: "ga-date__nav ga-date__nav--next", "aria-label": S.nextMonth, disabled: nextOff, onClick: () => {
-            setFocus(clamp2(addMonths(focus, 1)));
+            setFocus(clamp3(addMonths(focus, 1)));
           } }, NEXT)
         ),
         h(
@@ -9847,11 +10222,11 @@ var Gallium = (() => {
       return { groups: groups2, flat: flat2, sig: query + "\0" + flat2.map((it) => it.id).join("\0") };
     }, [p.items, f, query]);
     const ok = (i) => !!flat[i] && !flat[i].disabled;
-    function step(from, d) {
+    function step2(from, d) {
       for (let i = from + d; i >= 0 && i < flat.length; i += d) if (ok(i)) return i;
       return ok(from) ? from : -1;
     }
-    const first = () => step(-1, 1), last = () => step(flat.length, -1);
+    const first = () => step2(-1, 1), last = () => step2(flat.length, -1);
     useIsoLayoutEffect(() => {
       setActive(open ? first() : -1);
     }, [sig, open]);
@@ -9935,10 +10310,10 @@ var Gallium = (() => {
       const k = e.key;
       if (k === "ArrowDown") {
         e.preventDefault();
-        setActive(active < 0 ? first() : step(active, 1));
+        setActive(active < 0 ? first() : step2(active, 1));
       } else if (k === "ArrowUp") {
         e.preventDefault();
-        setActive(active < 0 ? last() : step(active, -1));
+        setActive(active < 0 ? last() : step2(active, -1));
       } else if (k === "Home" && flat.length) {
         e.preventDefault();
         setActive(first());
@@ -10162,7 +10537,7 @@ var Gallium = (() => {
     flat: "M3.5 8h9"
   };
   var Stat = R46.forwardRef(function Stat2(p, ref) {
-    const size3 = p.size || "md", tone2 = p.deltaTone || "neutral", loading = !!p.loading;
+    const size3 = p.size || "md", tone3 = p.deltaTone || "neutral", loading = !!p.loading;
     const labelId = R46.useId() + "label";
     const hasDelta = p.delta != null && p.delta !== false;
     const hasHint = p.hint != null && p.hint !== false;
@@ -10179,7 +10554,7 @@ var Gallium = (() => {
     const foot = loading ? hasDelta || hasHint ? h("div", { className: "ga-stat__foot" }, h(Skeleton, { width: "60%" })) : null : hasDelta || hasHint ? h(
       "div",
       { className: "ga-stat__foot" },
-      hasDelta ? h("span", { className: "ga-stat__delta", "data-tone": tone2, "data-direction": p.deltaDirection }, arrow3, h("span", null, p.delta)) : null,
+      hasDelta ? h("span", { className: "ga-stat__delta", "data-tone": tone3, "data-direction": p.deltaDirection }, arrow3, h("span", null, p.delta)) : null,
       hasDelta && hasHint ? " " : null,
       hasHint ? h("span", { className: "ga-stat__hint" }, p.hint) : null
     ) : null;
@@ -10207,15 +10582,15 @@ var Gallium = (() => {
   var React48 = __toESM(require_react(), 1);
   var R47 = React48;
   var EmptyState = R47.forwardRef(function EmptyState2(p, ref) {
-    const tone2 = p.tone || "neutral", level = p.headingLevel || 3;
+    const tone3 = p.tone || "neutral", level = p.headingLevel || 3;
     const hasAction = p.action != null && p.action !== false, hasSecondary = p.secondaryAction != null && p.secondaryAction !== false;
     const rest = omit(p, ["title", "description", "icon", "action", "secondaryAction", "tone", "compact", "headingLevel", "className"]);
     return h(
       "div",
-      Object.assign({ role: tone2 === "rust" ? "alert" : void 0 }, rest, {
+      Object.assign({ role: tone3 === "rust" ? "alert" : void 0 }, rest, {
         ref,
         className: cx("ga-empty", p.compact && "ga-empty--compact", p.className),
-        "data-tone": tone2
+        "data-tone": tone3
       }),
       p.icon != null ? h("div", { className: "ga-empty__icon", "aria-hidden": true }, p.icon) : null,
       h("h" + level, { className: "ga-empty__title" }, p.title),

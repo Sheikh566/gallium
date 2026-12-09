@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = (f) => resolve(root, 'dist', f);
 
-const STATIC_GROUPS = ['spacing', 'radius', 'focus', 'meniscus', 'spring', 'opacity'];
+const STATIC_GROUPS = ['spacing', 'radius', 'focus', 'meniscus', 'spring', 'opacity', 'material'];
 const LIGHT = ':root, [data-theme="light"]';
 const SYSTEM_DARK = ':root:not([data-theme="light"])';
 const DARK = '[data-theme="dark"]';
@@ -77,7 +77,34 @@ export function generate(json) {
     return out.join('\n');
   }
 
-  return { 'tokens.css': sheet(true), 'tokens.prefixed.css': sheet(false) };
+  const lookSelector = (name) => `[data-look="${name}"][data-look][data-look]`;
+
+  function looks(legacy) {
+    const out = [];
+    out.push(legacy
+      ? '/* Gallium looks, generated from tokens.json by scripts/generate-tokens.mjs. Do not edit by hand. */'
+      : '/* Gallium looks, prefixed tokens only (--ga-*), generated from tokens.json by scripts/generate-tokens.mjs. Do not edit by hand. */');
+    out.push(legacy
+      ? `/* Use with tokens.css. Put data-look="name" on <html> or any element. A look sets each token under both names,
+   so a region below :root does not keep the root's resolved --${prefix}* values. The selector outranks the theme
+   blocks of tokens.css, so a look wins on the same element whatever the import order. */`
+      : `/* Use with tokens.prefixed.css. Put data-look="name" on <html> or any element. The selector outranks the theme
+   blocks of tokens.prefixed.css, so a look wins on the same element whatever the import order. */`);
+    out.push(`@layer ${layers.join(', ')};`, '');
+    out.push(`@layer ${layer} {`);
+    json.looks.items.forEach((look, i) => {
+      if (i) out.push('');
+      out.push(comment(`${look.name}: ${look.usage}`, '  '), `  ${lookSelector(look.name)} {`);
+      const entries = Object.entries(look.tokens);
+      if (legacy) for (const [n, v] of entries) out.push(decl(n, v, '    '));
+      for (const [n, v] of entries) out.push(decl(prefix + n, v, '    '));
+      out.push('  }');
+    });
+    out.push('}', '');
+    return out.join('\n');
+  }
+
+  return { 'tokens.css': sheet(true), 'tokens.prefixed.css': sheet(false), 'looks.css': looks(true), 'looks.prefixed.css': looks(false) };
 }
 
 function main(argv) {
@@ -91,7 +118,7 @@ function main(argv) {
       console.error(`Out of date with dist/tokens.json: ${stale.map((f) => `dist/${f}`).join(', ')}. Run: node scripts/generate-tokens.mjs`);
       process.exit(1);
     }
-    console.log('dist/tokens.css and dist/tokens.prefixed.css match dist/tokens.json.');
+    console.log(`${Object.keys(files).map((f) => `dist/${f}`).join(', ')} match dist/tokens.json.`);
     return;
   }
   for (const [f, text] of Object.entries(files)) writeFileSync(dist(f), text);
