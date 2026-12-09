@@ -1,6 +1,7 @@
-# Typechecks, tests and builds every push to main and every pull request, then checks the published package:
+# Typechecks, tests and builds pushes to main and pull requests, then checks the published package:
 # bundle size and tree-shaking, the per-component CSS, React 18 and 19, real browsers (Chromium, Firefox, WebKit),
 # and the packed tarball in a fresh consumer, a Next.js App Router app and the dashboard example.
+# Each job runs only when the files it reads have changed; the `changes` job decides which.
 name: CI
 
 on:
@@ -11,8 +12,52 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      unit: ${{ steps.filter.outputs.unit }}
+      browser: ${{ steps.filter.outputs.browser }}
+      consumer: ${{ steps.filter.outputs.consumer }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            package: &package
+              - src/**
+              - dist/**
+              - scripts/**
+              - package.json
+              - package-lock.json
+              - tsconfig.json
+              - tsup.config.ts
+              - .github/workflows/ci.yml
+            unit:
+              - *package
+              - test/**
+              - vitest.config.ts
+            browser:
+              - *package
+              - test/browser/**
+              - playwright.config.ts
+            consumer:
+              - *package
+              - README.md
+              - examples/dashboard/**
+
   test:
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +88,8 @@ jobs:
 
   browser:
     name: browser (${{ matrix.browser }})
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -61,10 +108,25 @@ jobs:
       - run: npm run build
 
       # @playwright/test is not a devDependency, so package.json and the lockfile stay as they are.
-      - name: Install Playwright and ${{ matrix.browser }}
+      - name: Install Playwright
+        id: playwright
         run: |
           npm install --no-save @playwright/test
-          npx playwright install --with-deps ${{ matrix.browser }}
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
+
+      - name: Download ${{ matrix.browser }} and its system libraries
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Install the system libraries for the cached ${{ matrix.browser }}
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.browser }}
 
       - name: Real-browser suite (playwright.config.ts, test/browser/gallium.spec.ts)
         run: npx playwright test --project=${{ matrix.browser }}
@@ -77,13 +139,12 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # The test job covers React 18, the version package.json installs.
   react-compat:
-    name: react-compat (React ${{ matrix.react }})
+    name: react-compat (React 19)
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        react: [18, 19]
     steps:
       - uses: actions/checkout@v4
 
@@ -94,15 +155,16 @@ jobs:
 
       - run: npm ci
 
-      - name: Install React ${{ matrix.react }}
-        if: matrix.react != 18
-        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }} @types/react@${{ matrix.react }} @types/react-dom@${{ matrix.react }}
+      - name: Install React 19
+        run: npm install --no-save react@19 react-dom@19 @types/react@19 @types/react-dom@19
 
       - run: node -p "'React ' + require('react').version + ', ReactDOM ' + require('react-dom').version"
       - run: npm test
 
   consumer-smoke:
     name: consumer & tarball smoke test
+    needs: changes
+    if: needs.changes.outputs.consumer == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
