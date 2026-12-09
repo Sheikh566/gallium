@@ -84,7 +84,8 @@
     if (!isNaN(saved)) scroller.scrollTop = saved;
     var current = scroller.querySelector('[aria-current="page"]');
     if (current) {
-      var top = current.offsetTop - scroller.offsetTop, bottom = top + current.offsetHeight;
+      var box = scroller.getBoundingClientRect(), row = current.getBoundingClientRect();
+      var top = row.top - box.top + scroller.scrollTop, bottom = top + row.height;
       if (top < scroller.scrollTop || bottom > scroller.scrollTop + scroller.clientHeight) {
         scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 2);
       }
