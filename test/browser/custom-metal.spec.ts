@@ -24,7 +24,7 @@ async function loadMetals(page: Page, theme: 'light' | 'dark', ids: string[]) {
 
 interface Contrast { median: number; p10: number; coverage: number; ink: string; side: string | null }
 
-function contractContrast(page: Page, testId: string): Promise<Contrast> {
+function labelContrast(page: Page, testId: string): Promise<Contrast> {
   return page.evaluate((id) => {
     const rgba = (css: string): number[] => {
       const c = document.createElement('canvas'); c.width = c.height = 1;
@@ -39,9 +39,7 @@ function contractContrast(page: Page, testId: string): Promise<Contrast> {
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     const btn = document.querySelector('[data-testid="' + id + '"]') as HTMLElement;
     const label = btn.querySelector('.ga-btn__label') as HTMLElement, canvas = btn.querySelector('canvas.ga-metal') as HTMLCanvasElement;
-    const cs = getComputedStyle(btn), tok = (n: string) => cs.getPropertyValue('--' + n).trim() || cs.getPropertyValue('--ga-' + n).trim();
-    const side = btn.getAttribute('data-ga-ink'), on = btn.style.getPropertyValue('--ga-on-metal').trim();
-    const ink = on || (side === 'light' ? tok('ink-on-dark') : side === 'dark' ? tok('ink-on-light') : getComputedStyle(label).color);
+    const side = btn.getAttribute('data-ga-ink'), ink = getComputedStyle(label).color;
     let behind = [255, 255, 255];
     for (let n = btn.parentElement; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0.99) { behind = c; break; } }
     const tl = lum(over(rgba(ink), behind));
@@ -94,7 +92,7 @@ for (const theme of ['light', 'dark'] as const) {
     test('every built-in alloy keeps its labels at 7:1 on rendered metal in the loft', async ({ page }) => {
       test.skip(!(await loadMetals(page, theme, ALLOYS)), 'needs WebGL2');
       for (const id of ALLOYS) {
-        const c = await contractContrast(page, 'btn-' + id);
+        const c = await labelContrast(page, 'btn-' + id);
         test.info().annotations.push({ type: 'contrast', description: `${id}: ink ${c.ink} (${c.side || 'natural'}), median ${c.median.toFixed(2)}:1, p10 ${c.p10.toFixed(2)}:1` });
         expect(c.coverage, id).toBeGreaterThan(0.95);
         expect(c.median, id + ' median').toBeGreaterThanOrEqual(7);
@@ -105,7 +103,7 @@ for (const theme of ['light', 'dark'] as const) {
     test('every look keeps its labels at 7:1 on rendered metal', async ({ page }) => {
       test.skip(!(await loadMetals(page, theme, LOOKS)), 'needs WebGL2');
       for (const id of LOOKS) {
-        const c = await contractContrast(page, 'btn-' + id);
+        const c = await labelContrast(page, 'btn-' + id);
         test.info().annotations.push({ type: 'contrast', description: `${id}: ink ${c.ink} (${c.side || 'natural'}), median ${c.median.toFixed(2)}:1, p10 ${c.p10.toFixed(2)}:1` });
         expect(c.coverage, id).toBeGreaterThan(0.95);
         expect(c.median, id + ' median').toBeGreaterThanOrEqual(7);
