@@ -22,13 +22,11 @@
     --env-shade: #1c1e21;
     --gallium-f0: #e3e4e6;
     --gilt-f0: #f0c97a;
-    --env-accent: #ff8a4c;
-    --env-accent-2: #6c63ff;
-    --copper-f0: #fbcbaa;
-    --copper-flat: #d2b89f;
+    --copper-f0: #ffd2a0;
+    --copper-flat: #d3b993;
     --rose-f0: #f9cfc4;
     --rose-flat: #d0b9b5;
-    --obsidian-f0: #4a4d52;
+    --obsidian-f0: #50545a;
     --obsidian-flat: #34373e;
     --bismuth-f0: #ece6f6;
     --bismuth-flat: #c4b6da;
@@ -71,8 +69,6 @@
     --ga-env-shade: var(--env-shade);
     --ga-gallium-f0: var(--gallium-f0);
     --ga-gilt-f0: var(--gilt-f0);
-    --ga-env-accent: var(--env-accent);
-    --ga-env-accent-2: var(--env-accent-2);
     --ga-copper-f0: var(--copper-f0);
     --ga-copper-flat: var(--copper-flat);
     --ga-rose-f0: var(--rose-f0);
@@ -124,13 +120,11 @@
       --env-shade: #040405;
       --gallium-f0: #e3e4e6;
       --gilt-f0: #f0c97a;
-      --env-accent: #ff8a4c;
-      --env-accent-2: #6c63ff;
-      --copper-f0: #fbcbaa;
-      --copper-flat: #4b372d;
+      --copper-f0: #ffd2a0;
+      --copper-flat: #4a3828;
       --rose-f0: #f9cfc4;
       --rose-flat: #493839;
-      --obsidian-f0: #4a4d52;
+      --obsidian-f0: #50545a;
       --obsidian-flat: #1a1b1e;
       --bismuth-f0: #ece6f6;
       --bismuth-flat: #3c345c;
@@ -177,13 +171,11 @@
     --env-shade: #040405;
     --gallium-f0: #e3e4e6;
     --gilt-f0: #f0c97a;
-    --env-accent: #ff8a4c;
-    --env-accent-2: #6c63ff;
-    --copper-f0: #fbcbaa;
-    --copper-flat: #4b372d;
+    --copper-f0: #ffd2a0;
+    --copper-flat: #4a3828;
     --rose-f0: #f9cfc4;
     --rose-flat: #493839;
-    --obsidian-f0: #4a4d52;
+    --obsidian-f0: #50545a;
     --obsidian-flat: #1a1b1e;
     --bismuth-f0: #ece6f6;
     --bismuth-flat: #3c345c;
@@ -226,8 +218,6 @@
     --ga-env-shade: var(--env-shade);
     --ga-gallium-f0: var(--gallium-f0);
     --ga-gilt-f0: var(--gilt-f0);
-    --ga-env-accent: var(--env-accent);
-    --ga-env-accent-2: var(--env-accent-2);
     --ga-copper-f0: var(--copper-f0);
     --ga-copper-flat: var(--copper-flat);
     --ga-rose-f0: var(--rose-f0);
@@ -288,9 +278,11 @@
     --spring-press: 300 0.36;
     --spring-room: 28 0.9;
     --opacity-disabled: 0.45;
-    /* The metal and its studio. The renderer reads these from the nearest [data-theme] or [data-look] element, else :root. An alloy is a name with three tokens: --name-f0 (colour), --name-finish and --name-film. */
+    /* The metal, its studio and the studio's two coloured lights. The renderer reads these from the nearest [data-theme] or [data-look] element, else :root. They have one value for both themes, so a [data-theme] region inside a look keeps the look's values. An alloy is a name with three tokens: --name-f0 (colour), --name-finish and --name-film. */
     --alloy: gallium;
     --studio: loft;
+    --env-accent: #ff8a4c;
+    --env-accent-2: #6c63ff;
     --meniscus-scale: 1;
     --viscosity: 1;
     --gallium-finish: 0;
@@ -335,6 +327,8 @@
     --ga-opacity-disabled: var(--opacity-disabled);
     --ga-alloy: var(--alloy);
     --ga-studio: var(--studio);
+    --ga-env-accent: var(--env-accent);
+    --ga-env-accent-2: var(--env-accent-2);
     --ga-meniscus-scale: var(--meniscus-scale);
     --ga-viscosity: var(--viscosity);
     --ga-gallium-finish: var(--gallium-finish);

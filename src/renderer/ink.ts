@@ -22,7 +22,11 @@ export const METAL_FILL = '--ga-metal-fill';
 export const LABEL_CONTRAST = 7;
 export const MIN_CONTRAST = 4.5;
 
-export const SAMPLE_ROTATIONS: Array<[number, number]> = [[0, 0], [0.42, -0.18], [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
+const REST_ROTATION: [number, number] = [0.42, -0.18];
+
+export const SAMPLE_ROTATIONS: Array<[number, number]> = [[0, 0], REST_ROTATION, [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
+
+export const SAMPLE_OFFSETS: Array<[number, number]> = [[0, 0], [-120, 0], [120, 0], [0, -50], [0, 50], [-120, -50], [120, -50], [-120, 50], [120, 50]];
 
 const MARKED = '[' + INK_ATTR + '], [style*="' + ON_METAL + '"], [style*="' + METAL_FILL + '"]';
 
@@ -48,10 +52,10 @@ export function lighting(T: Theme, ceil: number, finish: number): Lighting {
   return { zen: T.zen, wall: T.wall, key: T.key, win: T.win, shade: T.shade, floor: T.shade, accent: T.accent, accent2: T.accent2, studio: T.studio, ceil, finish };
 }
 
-/** The display colour of a surface's flat top for each of the room turns the ink must hold under. */
+/** The display colour of a surface's flat top at each sampled room turn and each sampled point across the face. */
 export function metalTops(T: Theme, m: Material, ceil: number): RGBA[] {
   const L = lighting(T, ceil, m.finish);
-  return SAMPLE_ROTATIONS.map((rot) => [...flatTop(L, m.f0 as Vec3, m.film, rot), 1]);
+  return SAMPLE_ROTATIONS.flatMap((rot) => SAMPLE_OFFSETS.map((at) => [...flatTop(L, m.f0 as Vec3, m.film, rot, at), 1]));
 }
 
 /** Picks the label ink for tops (the colours under the label), following the 7:1 rule. */
@@ -102,9 +106,16 @@ export function forgetLabel(host: HTMLElement): void {
   labels.delete(host);
 }
 
-/** The label ink and fill of a surface painted as metal. labelled is false for small beads and glyphs, which carry no text. */
+/**
+ * The label ink and fill of a surface painted as metal. labelled is false for small beads and glyphs, which carry no
+ * text. The fill is the alloy's flat colour, unless the chosen ink does not hold on the colour the surface shows before
+ * metal paints (that flat colour, else env-zenith); then it is the metal's own top at rest, as in a dark studio by day.
+ */
 export function metalLabel(T: Theme, m: Material, ceil: number, labelled: boolean): MetalLabel {
-  return { ink: labelled ? chooseInk(T, m, metalTops(T, m, ceil)) : null, fill: m.flat };
+  if (!labelled) return { ink: null, fill: m.flat };
+  const ink = chooseInk(T, m, metalTops(T, m, ceil));
+  if (contrast(ink.color, m.flat || T.zenith) >= LABEL_CONTRAST) return { ink, fill: m.flat };
+  return { ink, fill: [...flatTop(lighting(T, ceil, m.finish), m.f0 as Vec3, m.film, REST_ROTATION), 1] };
 }
 
 /** The label ink and fill of a flat surface: the label sits on the alloy's flat colour, else env-zenith. */

@@ -1,8 +1,8 @@
 "use client";
 import {
   Tabs
-} from "../chunks/chunk-X4JES7N4.mjs";
-import "../chunks/chunk-5UEDGJKB.mjs";
+} from "../chunks/chunk-7A34G6UR.mjs";
+import "../chunks/chunk-UQTPIMLU.mjs";
 import "../chunks/chunk-I4LJLY42.mjs";
 import "../chunks/chunk-L5JDR3PL.mjs";
 export {

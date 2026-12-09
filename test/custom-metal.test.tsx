@@ -296,6 +296,24 @@ describe('surfaces', () => {
     expect(inkState(screen.getByRole('button', { name: 'Teal' }))).toEqual({ ink: 'dark', on: '#0a2a28', fill: '' });
   });
 
+  it('pick up a look set on a plain ancestor after mount, and drop it when the attribute goes', async () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = '[data-look="warm"] { --alloy: copper; --copper-f0: #ffd2a0; --studio: horizon; }';
+    document.head.appendChild(sheet);
+    render(<div data-testid="plain" style={DAY}><Toggle aria-label="Late" /></div>);
+    await wait(80);
+    expect(last('uF0')).toEqual(lin([0.89, 0.89, 0.9, 1]));
+    act(() => { screen.getByTestId('plain').setAttribute('data-look', 'warm'); });
+    await wait(80);
+    expect(last('uF0')).toEqual(linHex('#ffd2a0'));
+    expect(last('uLook')![2]).toBe(2);
+    act(() => { screen.getByTestId('plain').removeAttribute('data-look'); });
+    await wait(80);
+    expect(last('uF0')).toEqual(lin([0.89, 0.89, 0.9, 1]));
+    expect(last('uLook')![2]).toBe(0);
+    sheet.remove();
+  });
+
   it('pin a gallium Button inside a black chrome Pool to its own ink', async () => {
     render(
       <div data-theme="light" style={{ ...DAY, ...OBSIDIAN, '--alloy': 'obsidian' } as React.CSSProperties}>

@@ -58,6 +58,7 @@ let themes = new WeakMap<Element, Theme>();
 const watched = new WeakSet<Element>();
 const listeners = new Set<() => void>();
 let observer: MutationObserver | null = null;
+const SCOPE_ATTRS = ['data-theme', 'data-look'];
 
 export function onThemeChange(fn: () => void): () => void {
   listeners.add(fn);
@@ -72,6 +73,7 @@ export function invalidateThemes(): void {
 function ensureObserver(): MutationObserver | null {
   if (observer || typeof MutationObserver === 'undefined') return observer;
   observer = new MutationObserver(invalidateThemes);
+  new MutationObserver(invalidateThemes).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: SCOPE_ATTRS });
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateThemes); } catch (e) {}
   return observer;
 }
@@ -80,7 +82,7 @@ export function watch(el: Element): void {
   const mo = ensureObserver();
   if (!mo || watched.has(el)) return;
   watched.add(el);
-  mo.observe(el, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'class', 'style'] });
+  mo.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
 }
 
 /** The element whose tokens light a surface: the nearest [data-theme] or [data-look], else <html>. */

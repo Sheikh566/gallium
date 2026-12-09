@@ -10,7 +10,7 @@ export interface Lighting {
   finish: number;
 }
 
-export const SATIN_WIDTH = 0.12;
+export const SATIN_WIDTH = 0.35;
 export const SATIN_SPREAD = 0.35;
 
 type Edge = (a: number, b: number, x: number) => number;
@@ -58,35 +58,43 @@ function loft(L: Lighting, r: Vec3, e: Edge): Vec3 {
   return mix(c, scale(L.key, 2.2), e(0.03, 0, Math.abs(az + 1.75) - 0.045) * e(0.05, 0, Math.abs(el - 0.24) - 0.19));
 }
 
+const luma = (c: Vec3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const withY = (c: Vec3, y: number): Vec3 => scale(c, y / Math.max(luma(c), 1e-3));
+const ONE: Vec3 = [1, 1, 1];
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
 function noir(L: Lighting, r: Vec3, e: Edge): Vec3 {
   const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
   if (el < 0) return ground(L, el, e);
   let c = scale(L.shade, 1 + 0.8 * e(0.45, 0.05, el));
-  const band = e(0.07, 0, Math.abs(el - 0.2) - 0.07);
+  const band = e(0.08, 0, Math.abs(el - 0.24) - 0.19);
   const strip = Math.max(e(0.05, 0, Math.abs(wrap(az - 2.1)) - 0.1) * e(0.06, 0, Math.abs(el - 0.35) - 0.25), e(0.05, 0, Math.abs(wrap(az + 0.9)) - 0.06) * e(0.06, 0, Math.abs(el - 0.3) - 0.2));
-  c = mix(c, scale(L.key, 6), band);
+  c = mix(c, scale(mul(L.key, mix(ONE, withY(L.accent, 1), 0.25)), 5), band);
   c = mix(c, scale(L.key, 8), strip);
-  return mix(c, scale(L.shade, L.ceil * (1.3 + 0.5 * r[0])), ss(0.62, 0.9, el));
+  const sx = r[0] - 0.2, sy = r[1] - 0.08;
+  const top = add(scale(L.shade, 1.3), scale(withY(mix(L.key, L.accent2, 0.65), 0.07), Math.exp(-(sx * sx + sy * sy) * 5)));
+  return mix(c, scale(top, L.ceil), ss(0.62, 0.9, el));
 }
 
 function horizon(L: Lighting, r: Vec3, e: Edge): Vec3 {
   const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
   if (el < 0) return ground(L, el, e);
-  let c = mix(scale(mix(L.key, L.accent, 0.85), 0.95), add(scale(L.accent2, 0.45), scale(L.zen, 0.25)), e(0.04, 0.35, el));
-  c = mix(c, scale(L.zen, 1.05), e(0.35, 0.62, el));
-  c = mix(c, add(scale(L.accent, 2), scale(L.key, 0.35)), e(0.05, 0, Math.abs(el - 0.1) - 0.025));
+  const sky = mix(withY(mix(L.accent, L.accent2, 0.45), 0.022), withY(mix(L.accent, L.key, 0.3), 0.06), ss(-0.5, 0.5, r[0] * 0.83 - r[1] * 0.56));
+  let c = mix(add(withY(L.accent, 0.45), scale(L.key, 0.08)), sky, e(0.1, 0.6, el));
+  c = mix(c, add(scale(L.accent, 2), scale(L.key, 0.35)), e(0.05, 0, Math.abs(el - 0.1) - 0.03));
   c = mix(c, scale(L.key, 5), e(0.1, 0, Math.hypot(wrap(az + 0.6), (el - 0.16) * 1.4) - 0.08));
   c = mix(c, L.shade, e(0.025, 0, el - 0.02 - 0.06 * (0.5 + 0.5 * Math.sin(az * 2.3 + 0.4)) * (0.5 + 0.5 * Math.sin(az * 5.1))));
-  return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+  return mix(c, scale(sky, L.ceil), ss(0.6, 0.9, el));
 }
 
 function aurora(L: Lighting, r: Vec3, e: Edge): Vec3 {
   const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
   if (el < 0) return ground(L, el, e);
-  let c = mix(L.shade, scale(L.wall, 0.8), ss(0, 0.5, el));
+  let c = mix(L.shade, scale(L.wall, 0.8), e(0, 0.5, el));
   const b1 = Math.pow(0.5 + 0.5 * Math.sin(az * 2 + el * 6 + 0.3), 3), b2 = Math.pow(0.5 + 0.5 * Math.sin(az * 3 - el * 5 + 2.4), 3);
   c = add(c, scale(add(scale(mix(L.accent, L.key, 0.2), b1), scale(mix(L.accent2, L.key, 0.2), b2)), 1.6 * ss(0.02, 0.35, el) * ss(0.8, 0.5, el)));
-  return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+  const tint = mix(ONE, withY(mix(L.accent, L.accent2, ss(-0.5, 0.5, r[0] - 0.5 * r[1])), 1), lerp(0.22, 0.45, ss(0.05, 0.4, luma(L.zen))));
+  return mix(c, mul(scale(L.zen, L.ceil * (0.95 + 0.2 * r[0])), tint), ss(0.6, 0.9, el));
 }
 
 function neon(L: Lighting, r: Vec3, e: Edge): Vec3 {
@@ -97,15 +105,16 @@ function neon(L: Lighting, r: Vec3, e: Edge): Vec3 {
   c = add(c, add(scale(L.accent, 0.6 * Math.exp(-Math.abs(el - 0.2) * 6) * e(0.5, 0, a1)), scale(L.accent2, 0.5 * Math.exp(-a2 * 4) * e(0.3, 0, Math.abs(el - 0.32) - 0.26))));
   c = mix(c, scale(L.accent, 3), e(0.05, 0, Math.abs(el - 0.2) - 0.04) * e(0.08, 0, a1));
   c = mix(c, scale(L.accent2, 3), e(0.05, 0, a2 - 0.08) * e(0.06, 0, Math.abs(el - 0.32) - 0.26));
-  const top = add(scale(L.shade, 1.5), scale(mix(L.accent, L.accent2, ss(-0.8, 0.8, r[0])), 0.1));
-  return mix(c, scale(top, L.ceil), ss(0.6, 0.9, el));
+  const t = r[0] + 0.45 * r[1], acc = L.accent;
+  const h = mix(mix(L.accent2, acc, ss(-0.45, 0, t)), [acc[2], acc[1], acc[0]], ss(0, 0.45, t));
+  return mix(c, scale(add(L.shade, withY(h, 0.045)), L.ceil), ss(0.6, 0.9, el));
 }
 
 const ROOMS = [loft, noir, horizon, aurora, neon];
 
 /** Mirrors the shader's room(): the colour the studio reflects along direction r. */
 export function room(L: Lighting, r: Vec3): Vec3 {
-  return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH));
+  return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
 }
 
 const norm = (v: Vec3): Vec3 => scale(v, 1 / Math.hypot(v[0], v[1], v[2]));
@@ -113,7 +122,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0
 
 /** Mirrors the shader's satin(): room() averaged over a ring of directions around r, wider as finish rises. */
 export function satin(L: Lighting, r: Vec3): Vec3 {
-  const a = norm(cross(r, Math.abs(r[2]) < 0.99 ? [0, 0, 1] : [1, 0, 0])), b = cross(r, a), q = L.finish * SATIN_SPREAD;
+  const a = norm(cross(r, Math.abs(r[2]) < 0.99 ? [0, 0, 1] : [1, 0, 0])), b = cross(r, a), q = L.finish * SATIN_SPREAD * (0.3 + 1.7 * ss(0.85, 0.4, r[2]));
   let c = scale(room(L, r), 2);
   for (let i = 0; i < 8; i++) {
     const t = i * 0.785398;
@@ -124,20 +133,28 @@ export function satin(L: Lighting, r: Vec3): Vec3 {
 
 /** Mirrors the shader's film(): the thin-film tint for a view cosine ct and reflected ray rv. */
 export function filmTint(film: number, ct: number, rv: Vec3): Vec3 {
-  const g = 1 - ct, ph = 1.32 + 1.9 * g + 0.8 * g * (rv[0] + 0.6 * rv[1]), amp = film * (0.3 + 0.7 * ss(0, 0.4, g));
+  const g = 1 - ct, ph = 1.32 + 1.9 * g + (0.5 + 0.8 * g) * (rv[0] + 0.6 * rv[1]), amp = film * (0.3 + 0.7 * ss(0, 0.4, g));
   const w: Vec3 = [1, 1.19, 1.43];
-  return w.map((k) => Math.max(1 + amp * Math.cos(6.2832 * ph * k), 0)) as Vec3;
+  const t = w.map((k) => Math.max(1 + amp * Math.cos(6.2832 * ph * k), 0)) as Vec3;
+  return scale(t, 1 / (luma(t) + (1 - luma(t)) * ss(0, 0.4, g)));
 }
 
+/** The shader's eye distance in CSS pixels: a point at offset (dx, dy) from a surface's centre sees it at this depth. */
+export const EYE = 900;
+
 /**
- * The display colour (0–1, as written to the canvas) of a flat top facing the viewer, with the room turned by
- * rot = [yaw, pitch]. Mirrors the shader's path for a level surface: reflection, Fresnel at normal incidence, film,
- * tone map and gamma.
+ * The display colour (0–1, as written to the canvas) of a flat top, with the room turned by rot = [yaw, pitch], at
+ * offset at = [dx, dy] CSS pixels from the surface's centre. Mirrors the shader's path for a level surface:
+ * perspective reflection, Fresnel, film, tone map and gamma.
  */
-export function flatTop(L: Lighting, f0: Vec3, film: number, rot: [number, number]): Vec3 {
+export function flatTop(L: Lighting, f0: Vec3, film: number, rot: [number, number], at: [number, number] = [0, 0]): Vec3 {
+  const len = Math.hypot(at[0], at[1], EYE), ct = EYE / len;
+  const r0: Vec3 = [at[0] / len, -at[1] / len, ct];
   const cy = Math.cos(rot[0]), sy = Math.sin(rot[0]), cp = Math.cos(rot[1]), sp = Math.sin(rot[1]);
-  const rv: Vec3 = [sy, -sp * cy, cp * cy];
-  let col = mul(L.finish > 0 ? satin(L, rv) : room(L, rv), f0);
-  if (film > 0) col = mul(col, filmTint(film, 1, rv));
+  const yx = cy * r0[0] + sy * r0[2], yz = -sy * r0[0] + cy * r0[2];
+  const rv: Vec3 = [yx, cp * r0[1] - sp * yz, sp * r0[1] + cp * yz];
+  const fr = Math.pow(1 - ct, 5);
+  let col = mul(L.finish > 0 ? satin(L, rv) : room(L, rv), f0.map((f) => f + (1 - f) * fr) as Vec3);
+  if (film > 0) col = mul(col, filmTint(film, ct, rv));
   return col.map((v) => Math.pow(tone(v), 1 / 2.2)) as Vec3;
 }

@@ -22,13 +22,11 @@
     --ga-env-shade: #1c1e21;
     --ga-gallium-f0: #e3e4e6;
     --ga-gilt-f0: #f0c97a;
-    --ga-env-accent: #ff8a4c;
-    --ga-env-accent-2: #6c63ff;
-    --ga-copper-f0: #fbcbaa;
-    --ga-copper-flat: #d2b89f;
+    --ga-copper-f0: #ffd2a0;
+    --ga-copper-flat: #d3b993;
     --ga-rose-f0: #f9cfc4;
     --ga-rose-flat: #d0b9b5;
-    --ga-obsidian-f0: #4a4d52;
+    --ga-obsidian-f0: #50545a;
     --ga-obsidian-flat: #34373e;
     --ga-bismuth-f0: #ece6f6;
     --ga-bismuth-flat: #c4b6da;
@@ -75,13 +73,11 @@
       --ga-env-shade: #040405;
       --ga-gallium-f0: #e3e4e6;
       --ga-gilt-f0: #f0c97a;
-      --ga-env-accent: #ff8a4c;
-      --ga-env-accent-2: #6c63ff;
-      --ga-copper-f0: #fbcbaa;
-      --ga-copper-flat: #4b372d;
+      --ga-copper-f0: #ffd2a0;
+      --ga-copper-flat: #4a3828;
       --ga-rose-f0: #f9cfc4;
       --ga-rose-flat: #493839;
-      --ga-obsidian-f0: #4a4d52;
+      --ga-obsidian-f0: #50545a;
       --ga-obsidian-flat: #1a1b1e;
       --ga-bismuth-f0: #ece6f6;
       --ga-bismuth-flat: #3c345c;
@@ -128,13 +124,11 @@
     --ga-env-shade: #040405;
     --ga-gallium-f0: #e3e4e6;
     --ga-gilt-f0: #f0c97a;
-    --ga-env-accent: #ff8a4c;
-    --ga-env-accent-2: #6c63ff;
-    --ga-copper-f0: #fbcbaa;
-    --ga-copper-flat: #4b372d;
+    --ga-copper-f0: #ffd2a0;
+    --ga-copper-flat: #4a3828;
     --ga-rose-f0: #f9cfc4;
     --ga-rose-flat: #493839;
-    --ga-obsidian-f0: #4a4d52;
+    --ga-obsidian-f0: #50545a;
     --ga-obsidian-flat: #1a1b1e;
     --ga-bismuth-f0: #ece6f6;
     --ga-bismuth-flat: #3c345c;
@@ -190,9 +184,11 @@
     --ga-spring-press: 300 0.36;
     --ga-spring-room: 28 0.9;
     --ga-opacity-disabled: 0.45;
-    /* The metal and its studio. The renderer reads these from the nearest [data-theme] or [data-look] element, else :root. An alloy is a name with three tokens: --name-f0 (colour), --name-finish and --name-film. */
+    /* The metal, its studio and the studio's two coloured lights. The renderer reads these from the nearest [data-theme] or [data-look] element, else :root. They have one value for both themes, so a [data-theme] region inside a look keeps the look's values. An alloy is a name with three tokens: --name-f0 (colour), --name-finish and --name-film. */
     --ga-alloy: gallium;
     --ga-studio: loft;
+    --ga-env-accent: #ff8a4c;
+    --ga-env-accent-2: #6c63ff;
     --ga-meniscus-scale: 1;
     --ga-viscosity: 1;
     --ga-gallium-finish: 0;

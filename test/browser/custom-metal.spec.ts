@@ -9,6 +9,7 @@ const STUDIOS = ['noir', 'horizon', 'aurora', 'neon'].map((s) => 'studio-' + s);
 const LOOKS = ['noir', 'holo', 'pearl', 'forge', 'mercury'].map((l) => 'look-' + l);
 const REST_ROTATION: [number, number] = [0.42, -0.18];
 const FLAT_TOP_TOLERANCE = 3;
+const FACE_POINTS: Array<[number, number]> = [[0, 0], [-40, -15], [40, 15]];
 
 async function loadMetals(page: Page, theme: 'light' | 'dark', ids: string[]) {
   await page.goto(HARNESS + '?fixture=metals&theme=' + theme + '&metals=' + ids.join(','));
@@ -59,18 +60,18 @@ function contractContrast(page: Page, testId: string): Promise<Contrast> {
   }, testId);
 }
 
-function centre(page: Page, selector: string, at?: (w: number, h: number, dpr: number) => [number, number]): Promise<number[]> {
-  return page.evaluate(({ sel, fx }) => {
+function centre(page: Page, selector: string, at?: (w: number, h: number, dpr: number) => [number, number], offset: [number, number] = [0, 0]): Promise<number[]> {
+  return page.evaluate(({ sel, fx, off }) => {
     const canvas = document.querySelector(sel + ' canvas.ga-metal') as HTMLCanvasElement;
     const dpr = canvas.width / canvas.getBoundingClientRect().width;
     const [x, y] = fx ? (new Function('return ' + fx)() as (w: number, h: number, d: number) => [number, number])(canvas.width, canvas.height, dpr) : [canvas.width / 2, canvas.height / 2];
-    const d = canvas.getContext('2d')!.getImageData(Math.round(x) - 2, Math.round(y) - 2, 5, 5).data, sum = [0, 0, 0];
+    const d = canvas.getContext('2d')!.getImageData(Math.round(x + off[0] * dpr) - 2, Math.round(y + off[1] * dpr) - 2, 5, 5).data, sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
     return sum.map((v) => v / 25);
-  }, { sel: selector, fx: at ? at.toString() : null });
+  }, { sel: selector, fx: at ? at.toString() : null, off: offset });
 }
 
-async function estimate(page: Page, id: string): Promise<number[]> {
+async function estimate(page: Page, id: string, at: [number, number] = [0, 0]): Promise<number[]> {
   const raw = await page.getByTestId('scope-' + id).evaluate((el) => {
     const cs = getComputedStyle(el), read = (n: string) => cs.getPropertyValue('--' + n).trim() || cs.getPropertyValue('--ga-' + n).trim();
     const alloy = read('alloy') || 'gallium';
@@ -85,7 +86,7 @@ async function estimate(page: Page, id: string): Promise<number[]> {
     zen: v('env-zenith'), wall: v('env-wall'), key: v('env-key'), win: v('env-window'), shade: v('env-shade'), floor: v('env-shade'),
     accent: v('env-accent'), accent2: v('env-accent-2'), studio: parseStudio(raw.studio), ceil: 1, finish
   };
-  return flatTop(L, v('f0'), parseNumber(raw.film, 0, 0, 1), REST_ROTATION).map((c) => c * 255);
+  return flatTop(L, v('f0'), parseNumber(raw.film, 0, 0, 1), REST_ROTATION, at).map((c) => c * 255);
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -112,14 +113,16 @@ for (const theme of ['light', 'dark'] as const) {
       }
     });
 
-    test(`the JS flat-top estimate matches the rendered flat top within ${FLAT_TOP_TOLERANCE}/255 per channel`, async ({ page }) => {
+    test(`the JS flat-top estimate matches the rendered flat top within ${FLAT_TOP_TOLERANCE}/255 per channel, at the centre and across the face`, async ({ page }) => {
       const ids = [...ALLOYS, ...STUDIOS, ...LOOKS];
       test.skip(!(await loadMetals(page, theme, ids)), 'needs WebGL2');
       for (const id of ids) {
-        const want = await estimate(page, id), got = await centre(page, '[data-testid="pool-' + id + '"]');
-        const diff = Math.max(...got.map((g, i) => Math.abs(g - want[i])));
-        test.info().annotations.push({ type: 'flat top', description: `${id}: rendered ${got.map((g) => g.toFixed(1)).join(',')} estimated ${want.map((g) => g.toFixed(1)).join(',')} (max ${diff.toFixed(1)})` });
-        expect(diff, id).toBeLessThanOrEqual(FLAT_TOP_TOLERANCE);
+        for (const at of FACE_POINTS) {
+          const want = await estimate(page, id, at), got = await centre(page, '[data-testid="pool-' + id + '"]', undefined, at);
+          const diff = Math.max(...got.map((g, i) => Math.abs(g - want[i])));
+          test.info().annotations.push({ type: 'flat top', description: `${id} at ${at}: rendered ${got.map((g) => g.toFixed(1)).join(',')} estimated ${want.map((g) => g.toFixed(1)).join(',')} (max ${diff.toFixed(1)})` });
+          expect(diff, id + ' at ' + at).toBeLessThanOrEqual(FLAT_TOP_TOLERANCE);
+        }
       }
     });
   });
@@ -133,4 +136,17 @@ test('--alloy on a scope recolours a Toggle bead, which passes no alloy', async 
   const copper = await centre(page, '[data-testid="toggle-alloy-copper"] .ga-toggle__track', bead);
   test.info().annotations.push({ type: 'bead', description: `gallium ${gallium.map(Math.round)}, copper ${copper.map(Math.round)}` });
   expect(warmth(copper)).toBeGreaterThan(warmth(gallium) + 25);
+});
+
+test('a [data-theme] region inside a look keeps the look\'s accents, alloy and studio', async ({ page }) => {
+  await page.goto(HARNESS + '?fixture=flat-only');
+  await page.waitForFunction(() => (window as any).__ready === true);
+  const read = await page.evaluate(() => {
+    const look = document.createElement('div'), inner = document.createElement('div');
+    look.setAttribute('data-look', 'holo'); inner.setAttribute('data-theme', 'dark');
+    look.appendChild(inner); document.body.appendChild(look);
+    const cs = getComputedStyle(inner);
+    return ['env-accent', 'env-accent-2', 'alloy', 'studio'].flatMap((n) => [cs.getPropertyValue('--' + n).trim(), cs.getPropertyValue('--ga-' + n).trim()]);
+  });
+  expect(read).toEqual(['#b04dff', '#b04dff', '#3d8bff', '#3d8bff', 'bismuth', 'bismuth', 'neon', 'neon']);
 });

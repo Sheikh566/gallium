@@ -239,7 +239,7 @@ var Gallium = (() => {
 
   // src/renderer/metal.ts
   var STUDIOS = ["loft", "noir", "horizon", "aurora", "neon"];
-  var SATIN_WIDTH = 0.12;
+  var SATIN_WIDTH = 0.35;
   var SATIN_SPREAD = 0.35;
   var PI = Math.PI;
   var clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -289,33 +289,40 @@ var Gallium = (() => {
     c = mix(c, scale(L.key, 3.5), e(0.06, 0, Math.abs(wrap(az - 2.1)) - 0.36) * e(0.05, 0, Math.abs(el - 0.58) - 0.13));
     return mix(c, scale(L.key, 2.2), e(0.03, 0, Math.abs(az + 1.75) - 0.045) * e(0.05, 0, Math.abs(el - 0.24) - 0.19));
   }
+  var luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  var withY = (c, y) => scale(c, y / Math.max(luma(c), 1e-3));
+  var ONE = [1, 1, 1];
+  var lerp = (a, b, t) => a + (b - a) * t;
   function noir(L, r, e) {
     const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
     if (el < 0) return ground(L, el, e);
     let c = scale(L.shade, 1 + 0.8 * e(0.45, 0.05, el));
-    const band = e(0.07, 0, Math.abs(el - 0.2) - 0.07);
+    const band = e(0.08, 0, Math.abs(el - 0.24) - 0.19);
     const strip = Math.max(e(0.05, 0, Math.abs(wrap(az - 2.1)) - 0.1) * e(0.06, 0, Math.abs(el - 0.35) - 0.25), e(0.05, 0, Math.abs(wrap(az + 0.9)) - 0.06) * e(0.06, 0, Math.abs(el - 0.3) - 0.2));
-    c = mix(c, scale(L.key, 6), band);
+    c = mix(c, scale(mul(L.key, mix(ONE, withY(L.accent, 1), 0.25)), 5), band);
     c = mix(c, scale(L.key, 8), strip);
-    return mix(c, scale(L.shade, L.ceil * (1.3 + 0.5 * r[0])), ss(0.62, 0.9, el));
+    const sx = r[0] - 0.2, sy = r[1] - 0.08;
+    const top = add(scale(L.shade, 1.3), scale(withY(mix(L.key, L.accent2, 0.65), 0.07), Math.exp(-(sx * sx + sy * sy) * 5)));
+    return mix(c, scale(top, L.ceil), ss(0.62, 0.9, el));
   }
   function horizon(L, r, e) {
     const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
     if (el < 0) return ground(L, el, e);
-    let c = mix(scale(mix(L.key, L.accent, 0.85), 0.95), add(scale(L.accent2, 0.45), scale(L.zen, 0.25)), e(0.04, 0.35, el));
-    c = mix(c, scale(L.zen, 1.05), e(0.35, 0.62, el));
-    c = mix(c, add(scale(L.accent, 2), scale(L.key, 0.35)), e(0.05, 0, Math.abs(el - 0.1) - 0.025));
+    const sky = mix(withY(mix(L.accent, L.accent2, 0.45), 0.022), withY(mix(L.accent, L.key, 0.3), 0.06), ss(-0.5, 0.5, r[0] * 0.83 - r[1] * 0.56));
+    let c = mix(add(withY(L.accent, 0.45), scale(L.key, 0.08)), sky, e(0.1, 0.6, el));
+    c = mix(c, add(scale(L.accent, 2), scale(L.key, 0.35)), e(0.05, 0, Math.abs(el - 0.1) - 0.03));
     c = mix(c, scale(L.key, 5), e(0.1, 0, Math.hypot(wrap(az + 0.6), (el - 0.16) * 1.4) - 0.08));
     c = mix(c, L.shade, e(0.025, 0, el - 0.02 - 0.06 * (0.5 + 0.5 * Math.sin(az * 2.3 + 0.4)) * (0.5 + 0.5 * Math.sin(az * 5.1))));
-    return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+    return mix(c, scale(sky, L.ceil), ss(0.6, 0.9, el));
   }
   function aurora(L, r, e) {
     const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
     if (el < 0) return ground(L, el, e);
-    let c = mix(L.shade, scale(L.wall, 0.8), ss(0, 0.5, el));
+    let c = mix(L.shade, scale(L.wall, 0.8), e(0, 0.5, el));
     const b1 = Math.pow(0.5 + 0.5 * Math.sin(az * 2 + el * 6 + 0.3), 3), b2 = Math.pow(0.5 + 0.5 * Math.sin(az * 3 - el * 5 + 2.4), 3);
     c = add(c, scale(add(scale(mix(L.accent, L.key, 0.2), b1), scale(mix(L.accent2, L.key, 0.2), b2)), 1.6 * ss(0.02, 0.35, el) * ss(0.8, 0.5, el)));
-    return mix(c, scale(L.zen, L.ceil * (0.92 + 0.3 * r[0] - 0.12 * r[1])), ss(0.6, 0.9, el));
+    const tint = mix(ONE, withY(mix(L.accent, L.accent2, ss(-0.5, 0.5, r[0] - 0.5 * r[1])), 1), lerp(0.22, 0.45, ss(0.05, 0.4, luma(L.zen))));
+    return mix(c, mul(scale(L.zen, L.ceil * (0.95 + 0.2 * r[0])), tint), ss(0.6, 0.9, el));
   }
   function neon(L, r, e) {
     const el = r[2], az = Math.atan2(r[1], r[0] + 1e-7);
@@ -325,17 +332,18 @@ var Gallium = (() => {
     c = add(c, add(scale(L.accent, 0.6 * Math.exp(-Math.abs(el - 0.2) * 6) * e(0.5, 0, a1)), scale(L.accent2, 0.5 * Math.exp(-a2 * 4) * e(0.3, 0, Math.abs(el - 0.32) - 0.26))));
     c = mix(c, scale(L.accent, 3), e(0.05, 0, Math.abs(el - 0.2) - 0.04) * e(0.08, 0, a1));
     c = mix(c, scale(L.accent2, 3), e(0.05, 0, a2 - 0.08) * e(0.06, 0, Math.abs(el - 0.32) - 0.26));
-    const top = add(scale(L.shade, 1.5), scale(mix(L.accent, L.accent2, ss(-0.8, 0.8, r[0])), 0.1));
-    return mix(c, scale(top, L.ceil), ss(0.6, 0.9, el));
+    const t = r[0] + 0.45 * r[1], acc = L.accent;
+    const h2 = mix(mix(L.accent2, acc, ss(-0.45, 0, t)), [acc[2], acc[1], acc[0]], ss(0, 0.45, t));
+    return mix(c, scale(add(L.shade, withY(h2, 0.045)), L.ceil), ss(0.6, 0.9, el));
   }
   var ROOMS = [loft, noir, horizon, aurora, neon];
   function room(L, r) {
-    return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH));
+    return (ROOMS[L.studio] || loft)(L, r, widen(L.finish * SATIN_WIDTH * ss(0.85, 0.45, r[2])));
   }
   var norm = (v) => scale(v, 1 / Math.hypot(v[0], v[1], v[2]));
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   function satin(L, r) {
-    const a = norm(cross(r, Math.abs(r[2]) < 0.99 ? [0, 0, 1] : [1, 0, 0])), b = cross(r, a), q = L.finish * SATIN_SPREAD;
+    const a = norm(cross(r, Math.abs(r[2]) < 0.99 ? [0, 0, 1] : [1, 0, 0])), b = cross(r, a), q = L.finish * SATIN_SPREAD * (0.3 + 1.7 * ss(0.85, 0.4, r[2]));
     let c = scale(room(L, r), 2);
     for (let i = 0; i < 8; i++) {
       const t = i * 0.785398;
@@ -344,15 +352,21 @@ var Gallium = (() => {
     return scale(c, 1 / 10);
   }
   function filmTint(film, ct, rv) {
-    const g = 1 - ct, ph = 1.32 + 1.9 * g + 0.8 * g * (rv[0] + 0.6 * rv[1]), amp = film * (0.3 + 0.7 * ss(0, 0.4, g));
+    const g = 1 - ct, ph = 1.32 + 1.9 * g + (0.5 + 0.8 * g) * (rv[0] + 0.6 * rv[1]), amp = film * (0.3 + 0.7 * ss(0, 0.4, g));
     const w = [1, 1.19, 1.43];
-    return w.map((k) => Math.max(1 + amp * Math.cos(6.2832 * ph * k), 0));
+    const t = w.map((k) => Math.max(1 + amp * Math.cos(6.2832 * ph * k), 0));
+    return scale(t, 1 / (luma(t) + (1 - luma(t)) * ss(0, 0.4, g)));
   }
-  function flatTop(L, f0, film, rot) {
+  var EYE = 900;
+  function flatTop(L, f0, film, rot, at2 = [0, 0]) {
+    const len3 = Math.hypot(at2[0], at2[1], EYE), ct = EYE / len3;
+    const r0 = [at2[0] / len3, -at2[1] / len3, ct];
     const cy = Math.cos(rot[0]), sy = Math.sin(rot[0]), cp = Math.cos(rot[1]), sp = Math.sin(rot[1]);
-    const rv = [sy, -sp * cy, cp * cy];
-    let col = mul(L.finish > 0 ? satin(L, rv) : room(L, rv), f0);
-    if (film > 0) col = mul(col, filmTint(film, 1, rv));
+    const yx = cy * r0[0] + sy * r0[2], yz = -sy * r0[0] + cy * r0[2];
+    const rv = [yx, cp * r0[1] - sp * yz, sp * r0[1] + cp * yz];
+    const fr = Math.pow(1 - ct, 5);
+    let col = mul(L.finish > 0 ? satin(L, rv) : room(L, rv), f0.map((f) => f + (1 - f) * fr));
+    if (film > 0) col = mul(col, filmTint(film, ct, rv));
     return col.map((v) => Math.pow(tone(v), 1 / 2.2));
   }
 
@@ -390,7 +404,8 @@ var Gallium = (() => {
     "uniform vec4 uLook; uniform vec3 uAcc, uAcc2;",
     "const float PI=3.14159265;",
     "float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}",
-    "float sw(float a,float b,float x){float s=sign(a-b)*uLook.x*" + SATIN_WIDTH.toFixed(3) + ";return ss(a+s,b-s,x);}",
+    "float gB;",
+    "float sw(float a,float b,float x){float s=sign(a-b)*gB;return ss(a+s,b-s,x);}",
     "float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
     "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);",
     " return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}",
@@ -442,26 +457,30 @@ var Gallium = (() => {
     ...loft2("loftSoft", "sw", "mull*=1.0-uLook.x;"),
     "vec3 ground(float el){vec3 f=mix(uFloor*0.42,uShade,0.85*sw(-0.12,-0.75,el));return mix(uShade,f,sw(0.0,-0.08,el));}",
     "float wrap(float a){return mod(a+PI,2.0*PI)-PI;}",
+    "float luma(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}",
+    "vec3 withY(vec3 c,float y){return c*(y/max(luma(c),1e-3));}",
     "vec3 noir(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
     " vec3 c=uShade*(1.0+0.8*sw(0.45,0.05,el));",
-    " float band=sw(0.07,0.0,abs(el-0.2)-0.07);",
+    " float band=sw(0.08,0.0,abs(el-0.24)-0.19);",
     " float strip=max(sw(0.05,0.0,abs(wrap(az-2.1))-0.1)*sw(0.06,0.0,abs(el-0.35)-0.25),sw(0.05,0.0,abs(wrap(az+0.9))-0.06)*sw(0.06,0.0,abs(el-0.3)-0.2));",
-    " c=mix(c,uKey*6.0,band);c=mix(c,uKey*8.0,strip);",
-    " c=mix(c,uShade*uCeil*(1.3+0.5*r.x),ss(0.62,0.9,el));",
+    " c=mix(c,uKey*mix(vec3(1.0),withY(uAcc,1.0),0.25)*5.0,band);c=mix(c,uKey*8.0,strip);",
+    " vec2 s=r.xy-vec2(0.2,0.08);",
+    " c=mix(c,(uShade*1.3+withY(mix(uKey,uAcc2,0.65),0.07)*exp(-dot(s,s)*5.0))*uCeil,ss(0.62,0.9,el));",
     " return c;}",
     "vec3 horizon(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
-    " vec3 c=mix(mix(uKey,uAcc,0.85)*0.95,uAcc2*0.45+uZen*0.25,sw(0.04,0.35,el));",
-    " c=mix(c,uZen*1.05,sw(0.35,0.62,el));",
-    " c=mix(c,uAcc*2.0+uKey*0.35,sw(0.05,0.0,abs(el-0.1)-0.025));",
+    " vec3 sky=mix(withY(mix(uAcc,uAcc2,0.45),0.022),withY(mix(uAcc,uKey,0.3),0.06),ss(-0.5,0.5,dot(r.xy,vec2(0.83,-0.56))));",
+    " vec3 c=mix(withY(uAcc,0.45)+uKey*0.08,sky,sw(0.1,0.6,el));",
+    " c=mix(c,uAcc*2.0+uKey*0.35,sw(0.05,0.0,abs(el-0.1)-0.03));",
     " c=mix(c,uKey*5.0,sw(0.1,0.0,length(vec2(wrap(az+0.6),(el-0.16)*1.4))-0.08));",
     " c=mix(c,uShade,sw(0.025,0.0,el-0.02-0.06*(0.5+0.5*sin(az*2.3+0.4))*(0.5+0.5*sin(az*5.1))));",
-    " c=mix(c,uZen*uCeil*(0.92+0.3*r.x-0.12*r.y),ss(0.6,0.9,el));",
+    " c=mix(c,sky*uCeil,ss(0.6,0.9,el));",
     " return c;}",
     "vec3 aurora(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
-    " vec3 c=mix(uShade,uWall*0.8,ss(0.0,0.5,el));",
+    " vec3 c=mix(uShade,uWall*0.8,sw(0.0,0.5,el));",
     " float b1=pow(0.5+0.5*sin(az*2.0+el*6.0+0.3),3.0),b2=pow(0.5+0.5*sin(az*3.0-el*5.0+2.4),3.0);",
     " c+=(mix(uAcc,uKey,0.2)*b1+mix(uAcc2,uKey,0.2)*b2)*1.6*ss(0.02,0.35,el)*ss(0.8,0.5,el);",
-    " c=mix(c,uZen*uCeil*(0.92+0.3*r.x-0.12*r.y),ss(0.6,0.9,el));",
+    " vec3 tint=mix(vec3(1.0),withY(mix(uAcc,uAcc2,ss(-0.5,0.5,r.x-0.5*r.y)),1.0),mix(0.22,0.45,ss(0.05,0.4,luma(uZen))));",
+    " c=mix(c,uZen*uCeil*(0.95+0.2*r.x)*tint,ss(0.6,0.9,el));",
     " return c;}",
     "vec3 neon(vec3 r){float el=r.z;float az=atan(r.y,r.x+1e-7);if(el<0.0)return ground(el);",
     " vec3 c=uShade*(1.0+0.5*ss(0.0,0.5,el));",
@@ -469,15 +488,17 @@ var Gallium = (() => {
     " c+=uAcc*0.6*exp(-abs(el-0.2)*6.0)*sw(0.5,0.0,a1)+uAcc2*0.5*exp(-a2*4.0)*sw(0.3,0.0,abs(el-0.32)-0.26);",
     " c=mix(c,uAcc*3.0,sw(0.05,0.0,abs(el-0.2)-0.04)*sw(0.08,0.0,a1));",
     " c=mix(c,uAcc2*3.0,sw(0.05,0.0,a2-0.08)*sw(0.06,0.0,abs(el-0.32)-0.26));",
-    " c=mix(c,(uShade*1.5+mix(uAcc,uAcc2,ss(-0.8,0.8,r.x))*0.1)*uCeil,ss(0.6,0.9,el));",
+    " float t=r.x+0.45*r.y;vec3 h=mix(mix(uAcc2,uAcc,ss(-0.45,0.0,t)),uAcc.zyx,ss(0.0,0.45,t));",
+    " c=mix(c,(uShade+withY(h,0.045))*uCeil,ss(0.6,0.9,el));",
     " return c;}",
-    "vec3 room(vec3 r){if(uLook.z<0.5)return uLook.x>0.0?loftSoft(r):loft(r);if(uLook.z<1.5)return noir(r);if(uLook.z<2.5)return horizon(r);if(uLook.z<3.5)return aurora(r);return neon(r);}",
+    "vec3 room(vec3 r){gB=uLook.x*" + SATIN_WIDTH.toFixed(3) + "*ss(0.85,0.45,r.z);",
+    " if(uLook.z<0.5)return uLook.x>0.0?loftSoft(r):loft(r);if(uLook.z<1.5)return noir(r);if(uLook.z<2.5)return horizon(r);if(uLook.z<3.5)return aurora(r);return neon(r);}",
     "vec3 satin(vec3 r){vec3 a=normalize(cross(r,abs(r.z)<0.99?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0)));vec3 b=cross(r,a);",
-    " float q=uLook.x*" + SATIN_SPREAD.toFixed(3) + ";vec3 c=room(r)*2.0;",
+    " float q=uLook.x*" + SATIN_SPREAD.toFixed(3) + "*(0.3+1.7*ss(0.85,0.4,r.z));vec3 c=room(r)*2.0;",
     " for(int i=0;i<8;i++){float t=float(i)*0.785398;c+=room(normalize(r+q*(cos(t)*a+sin(t)*b)));}",
     " return c/10.0;}",
-    "vec3 film(float ct,vec3 rv){float g=1.0-ct;float ph=1.32+1.9*g+0.8*g*(rv.x+0.6*rv.y);",
-    " return max(1.0+uLook.y*(0.3+0.7*ss(0.0,0.4,g))*cos(6.2832*ph*vec3(1.0,1.19,1.43)),0.0);}",
+    "vec3 film(float ct,vec3 rv){float g=1.0-ct;float ph=1.32+1.9*g+(0.5+0.8*g)*(rv.x+0.6*rv.y);",
+    " vec3 t=max(1.0+uLook.y*(0.3+0.7*ss(0.0,0.4,g))*cos(6.2832*ph*vec3(1.0,1.19,1.43)),0.0);return t/mix(luma(t),1.0,ss(0.0,0.4,g));}",
     "vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}",
     "void main(){vec2 fc=gl_FragCoord.xy-uOrg;vec2 p=vec2(fc.x/uDpr,uRes.y-fc.y/uDpr);",
     " float d;float h0=heightAt(p,d);",
@@ -489,7 +510,7 @@ var Gallium = (() => {
     " float hx=heightAt(p+vec2(e,0.0),dd)-heightAt(p-vec2(e,0.0),dd);",
     " float hy=heightAt(p+vec2(0.0,e),dd)-heightAt(p-vec2(0.0,e),dd);",
     " vec3 n=normalize(vec3(-hx/(2.0*e),hy/(2.0*e),1.0));",
-    " vec3 I=normalize(vec3((p.x-uCtr.x),-(p.y-uCtr.y),-900.0));",
+    " vec3 I=normalize(vec3((p.x-uCtr.x),-(p.y-uCtr.y),-" + EYE.toFixed(1) + "));",
     " vec3 rv=reflect(I,n);",
     " float cy=cos(uRot.x),sy=sin(uRot.x);rv=vec3(cy*rv.x+sy*rv.z,rv.y,-sy*rv.x+cy*rv.z);",
     " float cp=cos(uRot.y),sp=sin(uRot.y);rv=vec3(rv.x,cp*rv.y-sp*rv.z,sp*rv.y+cp*rv.z);",
@@ -542,7 +563,7 @@ var Gallium = (() => {
   function lin(c) {
     return c.slice(0, 3).map((v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
   }
-  function luma(c) {
+  function luma2(c) {
     const l = lin(c);
     return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
   }
@@ -584,6 +605,7 @@ var Gallium = (() => {
   var watched = /* @__PURE__ */ new WeakSet();
   var listeners2 = /* @__PURE__ */ new Set();
   var observer = null;
+  var SCOPE_ATTRS = ["data-theme", "data-look"];
   function onThemeChange(fn) {
     listeners2.add(fn);
     return () => {
@@ -597,6 +619,7 @@ var Gallium = (() => {
   function ensureObserver() {
     if (observer || typeof MutationObserver === "undefined") return observer;
     observer = new MutationObserver(invalidateThemes);
+    new MutationObserver(invalidateThemes).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: SCOPE_ATTRS });
     try {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", invalidateThemes);
     } catch (e) {
@@ -607,7 +630,7 @@ var Gallium = (() => {
     const mo = ensureObserver();
     if (!mo || watched.has(el)) return;
     watched.add(el);
-    mo.observe(el, { attributes: true, attributeFilter: ["data-theme", "data-look", "class", "style"] });
+    mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] });
   }
   function scopeRoot(host) {
     return host.closest("[data-theme], [data-look]") || document.documentElement;
@@ -620,7 +643,7 @@ var Gallium = (() => {
     const color = (n, fb) => parseColor(read(n), fb);
     const tok = (n, fb) => vec(color(n, fb));
     const ground2 = color("ground", [0.9, 0.9, 0.88, 1]);
-    const dark = luma(ground2) < 0.2;
+    const dark = luma2(ground2) < 0.2;
     const zenith = color("env-zenith", [0.79, 0.79, 0.79, 1]);
     const T = {
       zen: vec(zenith),
@@ -672,14 +695,16 @@ var Gallium = (() => {
   var METAL_FILL = "--ga-metal-fill";
   var LABEL_CONTRAST = 7;
   var MIN_CONTRAST = 4.5;
-  var SAMPLE_ROTATIONS = [[0, 0], [0.42, -0.18], [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
+  var REST_ROTATION = [0.42, -0.18];
+  var SAMPLE_ROTATIONS = [[0, 0], REST_ROTATION, [-0.32, -0.24], [0.32, -0.24], [-0.32, 0.24], [0.32, 0.24]];
+  var SAMPLE_OFFSETS = [[0, 0], [-120, 0], [120, 0], [0, -50], [0, 50], [-120, -50], [120, -50], [-120, 50], [120, 50]];
   var MARKED = "[" + INK_ATTR + '], [style*="' + ON_METAL + '"], [style*="' + METAL_FILL + '"]';
   function contrast(a, b) {
-    const la = luma(a), lb = luma(b);
+    const la = luma2(a), lb = luma2(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
   }
   function polarity(c) {
-    return luma(c) > 0.179 ? "light" : "dark";
+    return luma2(c) > 0.179 ? "light" : "dark";
   }
   function sameColor(a, b) {
     return Math.round(a[0] * 255) === Math.round(b[0] * 255) && Math.round(a[1] * 255) === Math.round(b[1] * 255) && Math.round(a[2] * 255) === Math.round(b[2] * 255);
@@ -693,7 +718,7 @@ var Gallium = (() => {
   }
   function metalTops(T, m, ceil) {
     const L = lighting(T, ceil, m.finish);
-    return SAMPLE_ROTATIONS.map((rot) => [...flatTop(L, m.f0, m.film, rot), 1]);
+    return SAMPLE_ROTATIONS.flatMap((rot) => SAMPLE_OFFSETS.map((at2) => [...flatTop(L, m.f0, m.film, rot, at2), 1]));
   }
   function chooseInk(T, m, tops) {
     const worst = (ink) => Math.min(...tops.map((t) => contrast(ink, t)));
@@ -739,7 +764,10 @@ var Gallium = (() => {
     labels.delete(host);
   }
   function metalLabel(T, m, ceil, labelled) {
-    return { ink: labelled ? chooseInk(T, m, metalTops(T, m, ceil)) : null, fill: m.flat };
+    if (!labelled) return { ink: null, fill: m.flat };
+    const ink = chooseInk(T, m, metalTops(T, m, ceil));
+    if (contrast(ink.color, m.flat || T.zenith) >= LABEL_CONTRAST) return { ink, fill: m.flat };
+    return { ink, fill: [...flatTop(lighting(T, ceil, m.finish), m.f0, m.film, REST_ROTATION), 1] };
   }
   function flatLabel(T, m) {
     return { ink: chooseInk(T, m, [m.flat || T.zenith]), fill: m.flat };

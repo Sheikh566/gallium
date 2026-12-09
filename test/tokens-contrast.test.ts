@@ -144,6 +144,16 @@ describe('alloys, studios and looks', () => {
     for (const n of ['brass', 'patina', 'rust']) expect(names, n).not.toContain(`${n}-f0`);
   });
 
+  it('keeps the accents out of the theme blocks, so a [data-theme] region inside a look keeps the look\'s accents', () => {
+    for (const sheet of [css, prefixed]) {
+      for (const sel of [':root, [data-theme="light"]', ':root:not([data-theme="light"])', '[data-theme="dark"]']) {
+        const vars = decls(sheet, sel);
+        for (const n of ['env-accent', 'env-accent-2', 'ga-env-accent', 'ga-env-accent-2', 'alloy', 'studio']) expect(vars[n], `${sel} --${n}`).toBeUndefined();
+      }
+    }
+    expect([value('env-accent'), value('env-accent-2')]).toEqual(['#ff8a4c', '#6c63ff']);
+  });
+
   it('defaults to gallium in the loft, at scale 1 and viscosity 1', () => {
     expect([value('alloy'), value('studio'), value('meniscus-scale'), value('viscosity')]).toEqual(['gallium', 'loft', '1', '1']);
   });
