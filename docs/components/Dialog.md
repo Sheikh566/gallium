@@ -42,6 +42,7 @@ Dialog is a modal window for a short decision or a focused task, built on the na
 - For a panel of settings or details beside the page, use [Drawer](Drawer.md).
 - Never open a dialog from inside a dialog.
 - The native element handles focus trapping, Escape and the top layer.
+- While a dialog is open the page behind does not scroll: the document root has `overflow: hidden` until the last one closes.
 
 ## Metal
 On the liquid surface, the puddle opens from a drop at the centre with a splash ripple, and the text fades in once it has settled. Closing shrinks it back to a drop; then the element closes, focus returns to whatever opened it, and `onClosed` is called. Buttons inside a gallium dialog are the one place metal sits on metal: a bead resting on a pool. A matte dialog fades in and closes after 220ms (at once under reduced motion). Without WebGL2 a liquid dialog is flat `env-zenith` and closes at once.

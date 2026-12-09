@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+Touch
+- Focusing a text control no longer zooms the page in iOS Safari. On a coarse pointer, `TextField`, `Textarea`, `NumberInput` and `Combobox` set their text at 16px, the size below which Safari zooms in and stays zoomed.
+- The page behind an open `Dialog`, `Drawer` or `CommandPalette` no longer scrolls. While one is open the document root has `overflow: hidden`, and keeps its scrollbar gutter so the page does not shift.
+- Tapping a `NumberInput` stepper changes the value without focusing the field, so the on-screen keyboard stays down. A mouse press still focuses it.
+- Two quick taps on a control no longer zoom the page: controls set `touch-action: manipulation`.
+
 Fixes
+- The `Combobox` chevron opens and closes the list. It ignored pointer events, so a press on it only focused the field.
 - When the WebGL2 context is lost, a frame that was already queued no longer runs. It used to draw with the lost context and set `data-ga-painted` on surfaces again; the flat fallback still showed, but the attribute was wrong until the context came back.
 
 ## 0.6.5 - 2026-12-09

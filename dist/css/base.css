@@ -11,6 +11,8 @@
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
+/* Without this, two quick taps on a control make touch browsers zoom the page. */
+:where([class^="ga-"], [class*=" ga-"]):where(button, a, input, textarea, label, summary, [role], [tabindex]) { touch-action: manipulation; }
 .ga-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ga-space-3, var(--space-3, 12px)) var(--ga-space-6, var(--space-6, 24px)); }
 
 /* ---------- fallback without WebGL2: flat, honest, legible ---------- */
@@ -50,6 +52,10 @@
 }
 [data-density="compact"] :is(.ga-field__input, .ga-select__trigger, .ga-combo__control, .ga-date__trigger) { font-size: 14px; }
 [data-density="compact"] .ga-btn:not(.ga-btn--sm, .ga-btn--lg) { font-size: 14px; }
+/* iOS Safari zooms the page, and leaves it zoomed, when a focused text control's font is under 16px. */
+@media (pointer: coarse) {
+  .ga-field :is(input, textarea).ga-field__input, .ga-number__box .ga-field__input.ga-number__input, .ga-combo .ga-combo__input { font-size: 16px; }
+}
 
 /* ---------- Windows High Contrast / forced colours ---------- */
 /* Fills and box-shadows vanish in forced colours: give wells and panels real borders, and mark the active, selected

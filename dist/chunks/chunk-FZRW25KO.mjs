@@ -170,9 +170,12 @@ var NumberInput = R.forwardRef(function NumberInput2(p, ref) {
     e.preventDefault();
     if (!locked) commit(to);
   }
+  const byTouch = R.useRef(false);
   function press(d) {
     stepBy(d);
-    if (inp.current && document.activeElement !== inp.current) inp.current.focus();
+    const touch = byTouch.current;
+    byTouch.current = false;
+    if (!touch && inp.current && document.activeElement !== inp.current) inp.current.focus();
   }
   const shown = draft !== null ? draft : fmt(value);
   const raw = malformed ? null : current();
@@ -215,6 +218,9 @@ var NumberInput = R.forwardRef(function NumberInput2(p, ref) {
     "aria-controls": id,
     disabled: locked || off,
     className: cx("ga-number__step", cls),
+    onPointerDown: (e) => {
+      byTouch.current = e.pointerType === "touch";
+    },
     onMouseDown: (e) => {
       e.preventDefault();
     },
@@ -271,4 +277,4 @@ var NumberInput = R.forwardRef(function NumberInput2(p, ref) {
 export {
   NumberInput
 };
-//# sourceMappingURL=chunk-EDXN7LG3.mjs.map
+//# sourceMappingURL=chunk-FZRW25KO.mjs.map

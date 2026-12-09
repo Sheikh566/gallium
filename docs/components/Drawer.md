@@ -35,7 +35,7 @@ The header always has a close button, named by the provider's `strings.close` (d
 - Use it for the details of a selected row, filters or settings: content the person reads or edits while keeping their place on the page.
 - Put the main action last in `actions`, as a gallium Button. Keep everything else matte.
 - On narrow screens, prefer `side="bottom"`.
-- It uses the same native `<dialog>` as Dialog: focus is trapped inside, Escape asks to close, and focus returns to whatever opened it.
+- It uses the same native `<dialog>` as Dialog: focus is trapped inside, Escape asks to close, and focus returns to whatever opened it. While it is open the page behind does not scroll.
 
 ## Metal
 The panel is matte. Once it has slid in, a gallium line extends along its inner edge (the edge facing the page); a top or bottom drawer gets a short grab handle instead. Closing retracts the line to a drop, then the panel slides away and `onClosed` is called. The metal sits in a frame that stays still while the panel moves. Without WebGL2 the line is flat and the panel closes without waiting. Under reduced motion the panel appears and leaves at once.

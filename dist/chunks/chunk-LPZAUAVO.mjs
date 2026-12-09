@@ -2,7 +2,7 @@
 import {
   useModalShell,
   withTrigger
-} from "./chunk-IKS4OKJ2.mjs";
+} from "./chunk-XG5T5S6L.mjs";
 import {
   RM,
   Spring,
@@ -146,4 +146,4 @@ var Dialog = R.forwardRef(function Dialog2(p, ref) {
 export {
   Dialog
 };
-//# sourceMappingURL=chunk-2W32Q6A4.mjs.map
+//# sourceMappingURL=chunk-LPZAUAVO.mjs.map

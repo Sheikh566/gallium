@@ -131,9 +131,12 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
     e.preventDefault();
     if (!locked) commit(to);
   }
+  const byTouch = R.useRef(false);
   function press(d: number) {
     stepBy(d);
-    if (inp.current && document.activeElement !== inp.current) inp.current.focus();
+    const touch = byTouch.current;
+    byTouch.current = false;
+    if (!touch && inp.current && document.activeElement !== inp.current) inp.current.focus();
   }
 
   const shown = draft !== null ? draft : fmt(value);
@@ -150,6 +153,7 @@ export const NumberInput = R.forwardRef<HTMLInputElement, NumberInputProps>(func
   const stepper = (d: number, label: string, off: boolean, glyph: string, cls: string) => h('button', {
     type: 'button', tabIndex: -1, 'aria-label': label, 'aria-controls': id, disabled: locked || off,
     className: cx('ga-number__step', cls),
+    onPointerDown: (e: React.PointerEvent) => { byTouch.current = e.pointerType === 'touch'; },
     onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); },
     onClick: () => { press(d); }
   }, h('span', { 'aria-hidden': true }, glyph));

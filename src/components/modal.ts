@@ -11,10 +11,27 @@ export const MODAL_CLOSE = 'ga-modal-close';
 
 const stack: HTMLDialogElement[] = [];
 
+let unlockScroll: (() => void) | null = null;
+
+function lockScroll(): () => void {
+  const root = document.documentElement, s = root.style;
+  const overflow = s.overflow, gutter = s.getPropertyValue('scrollbar-gutter');
+  const scrollbar = window.innerWidth - root.clientWidth;
+  s.overflow = 'hidden';
+  if (scrollbar > 0) s.setProperty('scrollbar-gutter', 'stable');
+  return () => { s.overflow = overflow; s.setProperty('scrollbar-gutter', gutter); };
+}
+
+function syncScrollLock(): void {
+  if (stack.length && !unlockScroll) unlockScroll = lockScroll();
+  else if (!stack.length && unlockScroll) { unlockScroll(); unlockScroll = null; }
+}
+
 export function trackModal(d: HTMLDialogElement): void {
   const i = stack.indexOf(d);
   if (i >= 0) stack.splice(i, 1);
   stack.push(d);
+  syncScrollLock();
   document.dispatchEvent(new Event(MODAL_OPEN));
 }
 
@@ -22,7 +39,9 @@ export function releaseModal(d: HTMLDialogElement | null): void {
   const i = d ? stack.indexOf(d) : -1;
   if (i < 0) return;
   stack.splice(i, 1);
-  if (typeof document !== 'undefined') document.dispatchEvent(new Event(MODAL_CLOSE));
+  if (typeof document === 'undefined') return;
+  syncScrollLock();
+  document.dispatchEvent(new Event(MODAL_CLOSE));
 }
 
 export function getActiveModal(): HTMLDialogElement | null {

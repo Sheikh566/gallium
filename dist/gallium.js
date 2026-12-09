@@ -2906,17 +2906,39 @@ var Gallium = (() => {
   var MODAL_OPEN = "ga-modal-open";
   var MODAL_CLOSE = "ga-modal-close";
   var stack = [];
+  var unlockScroll = null;
+  function lockScroll() {
+    const root = document.documentElement, s = root.style;
+    const overflow = s.overflow, gutter = s.getPropertyValue("scrollbar-gutter");
+    const scrollbar = window.innerWidth - root.clientWidth;
+    s.overflow = "hidden";
+    if (scrollbar > 0) s.setProperty("scrollbar-gutter", "stable");
+    return () => {
+      s.overflow = overflow;
+      s.setProperty("scrollbar-gutter", gutter);
+    };
+  }
+  function syncScrollLock() {
+    if (stack.length && !unlockScroll) unlockScroll = lockScroll();
+    else if (!stack.length && unlockScroll) {
+      unlockScroll();
+      unlockScroll = null;
+    }
+  }
   function trackModal(d) {
     const i = stack.indexOf(d);
     if (i >= 0) stack.splice(i, 1);
     stack.push(d);
+    syncScrollLock();
     document.dispatchEvent(new Event(MODAL_OPEN));
   }
   function releaseModal(d) {
     const i = d ? stack.indexOf(d) : -1;
     if (i < 0) return;
     stack.splice(i, 1);
-    if (typeof document !== "undefined") document.dispatchEvent(new Event(MODAL_CLOSE));
+    if (typeof document === "undefined") return;
+    syncScrollLock();
+    document.dispatchEvent(new Event(MODAL_CLOSE));
   }
   function getActiveModal() {
     for (let i = stack.length - 1; i >= 0; i--) {
@@ -7498,9 +7520,12 @@ var Gallium = (() => {
       e.preventDefault();
       if (!locked) commit(to);
     }
+    const byTouch = R34.useRef(false);
     function press(d) {
       stepBy(d);
-      if (inp.current && document.activeElement !== inp.current) inp.current.focus();
+      const touch2 = byTouch.current;
+      byTouch.current = false;
+      if (!touch2 && inp.current && document.activeElement !== inp.current) inp.current.focus();
     }
     const shown = draft !== null ? draft : fmt2(value);
     const raw = malformed ? null : current();
@@ -7543,6 +7568,9 @@ var Gallium = (() => {
       "aria-controls": id,
       disabled: locked || off,
       className: cx("ga-number__step", cls),
+      onPointerDown: (e) => {
+        byTouch.current = e.pointerType === "touch";
+      },
       onMouseDown: (e) => {
         e.preventDefault();
       },
