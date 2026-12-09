@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.6 - 2026-12-09
 
 Touch
 - Focusing a text control no longer zooms the page in iOS Safari. On a coarse pointer, `TextField`, `Textarea`, `NumberInput` and `Combobox` set their text at 16px, the size below which Safari zooms in and stays zoomed.
