@@ -219,12 +219,12 @@ toast.promise(save(batch), { loading: 'Saving batch', success: 'Batch saved', er
 
 The metal reflects a studio set by these CSS tokens:
 
-- `--env-zenith`: the ceiling. It sets how bright flat tops read, so it sets label contrast. Keep it within the ranges in `tokens.json`.
+- `--env-zenith`: the ceiling. In the loft and aurora studios it sets how bright flat tops read, so it sets label contrast. Keep it within the ranges in `tokens.json`.
 - `--env-wall`, `--env-key`, `--env-window`, `--env-shade`: walls, softbox, window, and the darks that give metal its contrast.
-- `--studio`: the room the metal reflects, `loft` (default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of studios that have coloured lights.
+- `--studio`: the room the metal reflects, `loft` (default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of every studio except the loft. Noir, horizon and neon are dark rooms in both themes, so labels there switch to `--ink-on-dark` by day too.
 - `--alloy`: the default alloy of a scope, `gallium` unless set. It reaches every metal surface without an alloy of its own.
 - `--<name>-f0`, `--<name>-finish`, `--<name>-film`: an alloy's colour, its finish from mirror (0) to satin (1), and its iridescent film from none (0) to strong (1). Any name with an `-f0` is an alloy. `--<name>-flat` and `--on-<name>` optionally set its flat fill and label colour.
-- `--meniscus-scale`: rim width and dome height, from 0.6 to 1.5 (default 1).
+- `--meniscus-scale`: rim width on every surface, from 0.6 to 1.5 (default 1). A puddle's rim height scales with it; a Glyph's dome grows with its square root.
 - `--viscosity`: the speed of every liquid spring, from 0.5 (fast) to 2 (slow), default 1. Read from `:root` only.
 - `--ink-on-dark`, `--ink-on-light`: the label inks the renderer switches to when `--ink` would fall below 7:1 on the metal.
 - `--ground`: the page colour, which tells the renderer whether the theme is dark. The studio floor takes the nearest opaque background behind a component, else `--ground`.
@@ -233,7 +233,7 @@ The metal reflects a studio set by these CSS tokens:
 - `--focus-offset`, `--focus-offset-tight`, `--focus-offset-metal`: how far focus rings sit outside a control (3px, 2px, 4px).
 - `--chart-1` to `--chart-6`: series colours for charts you draw yourself, in a fixed order checked for colour-blind readers in both themes. See [`docs/charts.md`](docs/charts.md).
 
-`tokens.css` ships Daylight and Night. It follows `prefers-color-scheme`; pin a theme with `data-theme="light"` or `"dark"` on `<html>`, or on any element to theme just that region. Regions nest both ways (a light card on a dark page, a dark panel on a light one), and the metal in each region reflects that region's studio. The renderer reads metal tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when the colour scheme changes, or the `data-theme`, `data-look`, `class` or `style` of `<html>` or of a region that lights a surface. After any other token change, call `refreshTheme()`.
+`tokens.css` ships Daylight and Night. It follows `prefers-color-scheme`; pin a theme with `data-theme="light"` or `"dark"` on `<html>`, or on any element to theme just that region. Regions nest both ways (a light card on a dark page, a dark panel on a light one), and the metal in each region reflects that region's studio. The renderer reads metal tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when the colour scheme changes, when `data-theme` or `data-look` changes on any element, or when the `class` or `style` of `<html>` or of a region that lights a surface changes. After any other token change, call `refreshTheme()`.
 
 **CSS layers.** Every rule sits in `@layer gallium.tokens, gallium.components`, so your unlayered CSS overrides Gallium without `!important`. With Tailwind v4, declare the order once and load the prefixed tokens:
 
@@ -252,7 +252,7 @@ The metal reflects a studio set by these CSS tokens:
 - The custom widgets follow the WAI-ARIA Authoring Practices: Segmented (radio group), Menu (menu button), Select (select-only combobox), Combobox (list autocomplete), DateRangePicker (date grid in a dialog), CommandPalette (combobox in a modal dialog), Tabs, Accordion, ToggleGroup, Tooltip, Popover and Drawer (modal dialog). DataTable is a native `<table>` with `aria-sort`. AppShell gives a page its skip link and its `aside`, `header` and `main` landmarks.
 - Focus rings are drawn in the DOM above the metal: a solid 2px ring, 3px outside a control (2px for items packed in a row, 4px around liquid buttons).
 - Text on metal has a contrast of 7:1 or better in both themes, with help from a soft halo. The browser suite measures it on rendered pixels in Chromium, Firefox and WebKit: about 10:1 on Daylight and 9:1 on Night under a liquid Button's label, before the halo.
-- On other alloys and studios the renderer picks the label ink per surface: `--ink` where it reaches 7:1, else `--ink-on-dark` or `--ink-on-light`. Every built-in alloy in the default studio, and every look, is tested to 7:1 in both themes. For an alloy of your own, the console warns when no ink reaches 4.5:1.
+- On other alloys and studios the renderer picks the label ink per surface: `--ink` where it reaches 7:1, else `--ink-on-dark` or `--ink-on-light`. Every built-in alloy in the default studio, and every look, is tested to 7:1 in both themes (gilt holds at least 6:1 at the corners of a large surface with the room turned far, as before). For an alloy of your own, the console warns when no ink reaches 4.5:1.
 - Status colours are teal and orange, so success and error never depend on telling red from green. They always come with a word.
 - `prefers-reduced-motion` snaps springs, turns off ripples and holds the reflected room still. The metal still renders.
 

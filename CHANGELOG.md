@@ -8,10 +8,11 @@ Custom metal
 - Five alloys ship beside gallium and gilt: copper, rose, obsidian, bismuth and pearl.
 - `--alloy` sets the default alloy of a scope. It reaches every metal surface, including the nine components with no `alloy` prop: Toggle, Slider, Checkbox, RadioGroup, Segmented, Badge, Avatar, Alert and Tooltip. A component's `alloy` prop and the provider's `alloy` still win.
 - An unknown alloy renders as gallium and warns once in the console.
-- `--studio` picks the reflected room: `loft` (the room Gallium always had, and the default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of studios that have coloured lights.
-- `--meniscus-scale` (0.6 to 1.5, default 1) scales rim width and Glyph dome height.
+- `--studio` picks the reflected room: `loft` (the room Gallium always had, and the default), `noir`, `horizon`, `aurora` or `neon`. `--env-accent` and `--env-accent-2` colour the lights of every studio except the loft. They have one value for both themes, so a `data-theme` region inside a look keeps the look's accents.
+- Every studio except the loft lights the flat tops with a gradient that slides as the pointer turns the room. The studio sets how bright a face is, and the accents set its hue. Noir, horizon and neon are dark rooms in both themes, so labels there switch to `ink-on-dark` by day too.
+- `--meniscus-scale` (0.6 to 1.5, default 1) scales the rim width of every surface. A puddle's rim grows as tall as it grows wide; a Glyph's dome grows with the square root of the scale.
 - `--viscosity` (0.5 to 2, default 1) makes every liquid spring slower or faster. It is read from `:root` only, and the reflected room keeps its own spring.
-- The renderer reads these tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when `data-look` changes, as it does for `data-theme`.
+- The renderer reads these tokens from the nearest `[data-theme]` or `[data-look]` element, else `<html>`. It rereads them when `data-theme` or `data-look` is added, changed or removed on any element, so a region themed at run time no longer needs `refreshTheme()`.
 
 Looks
 - New `looks.css` and `looks.prefixed.css` define five looks under `[data-look]`: `noir`, `holo`, `pearl`, `forge` and `mercury`.
@@ -19,10 +20,10 @@ Looks
 - On `<html>` a look also changes motion. On a region it changes material and light only.
 
 Labels
-- The renderer picks the label ink of each surface so labels keep 7:1 on any alloy and studio. It keeps `ink` where that reaches 7:1, else it switches to the new `ink-on-dark` or `ink-on-light`, with `halo-on-dark` or `halo-on-light`.
+- The renderer picks the label ink of each surface so labels keep 7:1 on any alloy and studio. It checks the ink at several turns of the room and several points across a face. It keeps `ink` where that reaches 7:1, else it switches to the new `ink-on-dark` or `ink-on-light`, with `halo-on-dark` or `halo-on-light`.
 - It warns once per alloy when even the better ink stays under 4.5:1. `--on-<name>` fixes an alloy's label colour.
-- It marks the surface's host with `data-ga-ink="light"` or `"dark"`, inline `--ga-on-metal` and inline `--ga-metal-fill`. Gallium's CSS reads them, and they are public styling hooks. With the default tokens, gallium surfaces get no marks.
-- Every built-in alloy in the loft, and every look, is tested to 7:1 in both themes.
+- It marks the surface's host with `data-ga-ink="light"` or `"dark"`, inline `--ga-on-metal` and inline `--ga-metal-fill`. The fill is the alloy's `-flat` colour, or the metal's own flat top at rest when the ink would not hold 7:1 on the flat fill. Gallium's CSS reads them, and they are public styling hooks. With the default tokens, gallium surfaces get no marks.
+- Every built-in alloy in the loft, and every look, is tested to 7:1 in both themes. Gilt reaches 7:1 at the centre of a face and at least 6:1 at the corners of a large surface with the room turned far, as it did before. Every built-in alloy in every studio stays above 4.5:1.
 
 Flat mode
 - Copper, rose, obsidian, bismuth and pearl have a flat fill for each theme (`--<name>-flat`). It shows in flat mode, without WebGL2 and before the first frame. Gallium and gilt keep their grey fill.

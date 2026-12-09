@@ -32,7 +32,7 @@ It works both ways: a `[data-theme="light"]` region inside `[data-theme="dark"]`
 
 The metal follows the region. For each surface the renderer reads the metal tokens from its nearest `[data-theme]` or `[data-look]` ancestor, else from `<html>`. These are `--ground`, the `--env-*` studio, `--alloy`, `--studio`, `--meniscus-scale` and each alloy's tokens. A button in a light card on a dark page reflects a light studio, so its label keeps its contrast. The rules for nesting looks and themes are in [Scopes](customizing-metal.md#scopes).
 
-The renderer rereads tokens when the colour scheme changes, and when `data-theme`, `data-look`, `class` or `style` changes on `<html>` or on any element that lights a surface. After any other token change (a stylesheet swapped at run time, say), call `refreshTheme()`.
+The renderer rereads tokens when the colour scheme changes, when `data-theme` or `data-look` is added, changed or removed on any element, and when `class` or `style` changes on `<html>` or on any element that lights a surface. After any other token change (a stylesheet swapped at run time, say), call `refreshTheme()`.
 
 To make your own theme, copy one block of `tokens.css` under a new selector and change it. A theme can also pick the metal: `--alloy`, `--studio` and the other tokens in [Customizing the metal](customizing-metal.md) work in the same block.
 
@@ -138,7 +138,7 @@ These custom properties and attributes are public. Set them on a component or on
 | `[data-look]` | | A look from `looks.css` (`noir`, `holo`, `pearl`, `forge`, `mercury`). Any value makes the element a metal scope. See [Customizing the metal](customizing-metal.md#scopes) |
 | `data-ga-ink="light"`, `data-ga-ink="dark"` | | Set by the renderer on a surface whose label needs light or dark ink in place of `--ink`. Read it to style your own text on that surface |
 | `--ga-on-metal` | | Inline label colour, set by the renderer from an alloy's `--on-<name>`, or to keep a surface nested in another from inheriting its label colour |
-| `--ga-metal-fill` | | Inline flat fill, set by the renderer from an alloy's `--<name>-flat` |
+| `--ga-metal-fill` | | Inline fill shown before the metal paints, set by the renderer: the alloy's `--<name>-flat`, or the metal's own flat top at rest when the label ink would not hold 7:1 on the flat fill |
 | `data-state`, `data-disabled`, `data-invalid` | | State on every component, for your own styles |
 | `.ga-flat`, `[data-ga-painted]` | | A surface showing its flat fallback; a surface the renderer has drawn |
 
@@ -234,7 +234,7 @@ The words Gallium writes itself come from `GalliumStrings`: loading and close la
 
 ## First paint
 
-Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. An alloy with a `--<name>-flat` token fills with that colour instead, once the component mounts in the browser. There is no blank or transparent control during loading or hydration.
+Server-rendered HTML has no WebGL yet. Until the renderer draws a surface for the first time, the surface shows its flat fill: a liquid Button is a solid `--env-zenith` pill with an `--edge` ring and a readable label. An alloy with a `--<name>-flat` token fills with that colour instead, once the component mounts in the browser. Once the renderer has lit a surface whose ink would not hold 7:1 on that fill, such as a label in a dark studio by day, the fill becomes the metal's own flat top at rest. There is no blank or transparent control during loading or hydration.
 
 The renderer sets `data-ga-painted` on a surface after its first frame, and removes it if the WebGL context is lost. Style the waiting state with `:not([data-ga-painted])` if you need to:
 

@@ -36,7 +36,7 @@ The exact values of each look are in `tokens.json`, under `looks`.
 
 On a region below `<html>`, a look changes material and light. It changes motion only on `<html>`, because `--viscosity` is read from `:root` (see [Viscosity](#viscosity)).
 
-To switch looks at run time, change the attribute. The renderer rereads the tokens when `data-look` changes on `<html>`.
+To switch looks at run time, change the attribute. The renderer rereads the tokens whenever `data-look` changes on any element.
 
 ```js
 document.documentElement.dataset.look = 'holo';
@@ -107,10 +107,10 @@ Seven alloys are built in. Their values are in `tokens.json`.
 | --- | --- |
 | `gallium` | Silver mirror. The default. |
 | `gilt` | Gold mirror. Keep it for one celebratory action. |
-| `copper` | Warm orange-pink, a near mirror. |
+| `copper` | A near mirror. Light apricot by day in the loft, deep and warm under a dark studio such as horizon. |
 | `rose` | Rose gold, lightly brushed, with a faint warm film. |
 | `obsidian` | Black chrome mirror with a trace of film on the rims. Its flat tops are dark in both themes. |
-| `bismuth` | A near mirror with the strongest film: rims cycle through violet, blue and gold as the room turns. |
+| `bismuth` | A near mirror with the strongest film: rims cycle through violet, blue and gold, and the flat top changes hue, as the room turns. |
 | `pearl` | Pale satin with a faint pastel film. |
 
 An alloy with no `--<name>-f0` renders as gallium. The console warns once per name: `Gallium: no --brandium-f0 is defined for alloy "brandium", so it renders as gallium.`
@@ -119,7 +119,7 @@ The `gilt` colour token is separate from the gilt alloy. It still means on or se
 
 ### Finish
 
-`--<name>-finish` runs from `0` (mirror) to `1` (satin). Satin blurs the reflected room and keeps its dark contours.
+`--<name>-finish` runs from `0` (mirror) to `1` (satin). Satin blurs the reflected room, most on the rims, and keeps its dark contours.
 
 ```css
 :root { --brandium-finish: 0.6; }
@@ -127,7 +127,7 @@ The `gilt` colour token is separate from the gilt alloy. It still means on or se
 
 ### Film
 
-`--<name>-film` runs from `0` (none) to `1` (strong). A thin film tints the metal and shifts its hue along the rims and as the room turns.
+`--<name>-film` runs from `0` (none) to `1` (strong). A thin film tints the metal and shifts its hue along the rims and as the room turns. On a flat top it shifts the hue and keeps the brightness, so label contrast holds.
 
 ```css
 :root { --brandium-film: 0.4; }
@@ -139,29 +139,33 @@ Values outside `0` to `1` are clamped. A missing finish or film counts as `0`.
 
 `--studio` picks the room the metal reflects. An unknown name means `loft`.
 
-| Studio | What it looks like |
-| --- | --- |
-| `loft` | The room Gallium always had: a bright ceiling, a softbox, a paned window, soft wall bands and black flags. The default. |
-| `noir` | A dark room lit by a low band and strip lights, so the metal is dark with bright rim highlights. |
-| `horizon` | A low sun on a coloured horizon. |
-| `aurora` | A dim room crossed by two soft bands of coloured light. |
-| `neon` | A dark room lit by two neon tubes. |
+| Studio | What it looks like | Flat tops |
+| --- | --- | --- |
+| `loft` | The room Gallium always had: a bright ceiling, a softbox, a paned window, soft wall bands and black flags. The default. | Light by day, dark at night |
+| `noir` | A dark room with a wide rim light. Faces are near black with a faint cold sheen. | Dark in both themes |
+| `horizon` | A dusk sky with a low sun. Rims glow warm. | Dark in both themes |
+| `aurora` | A ceiling that runs between the two accents, as bright as the theme's ceiling. | Light by day, deep at night |
+| `neon` | A dark room lit by coloured tubes. Faces shift between the accents: blue, violet and magenta in the holo look. | Dark in both themes |
 
-`--env-accent` and `--env-accent-2` colour the lights of the studios that have coloured lights. Loft ignores them. The usage notes in `tokens.json` say which studios read them.
+- Every studio except the loft lights a flat top with a gradient that slides as the pointer turns the room. The studio sets how bright a face is, and the accents set its hue.
+- Noir, horizon and neon are dark rooms in both themes. Labels on every alloy there switch to `ink-on-dark`, by day too.
+- `--env-accent` and `--env-accent-2` colour the lights of every studio except the loft, which ignores them. The usage notes in `tokens.json` say where each studio uses them.
+- The accents have one value for both themes, so set them once:
 
 ```css
-:root, [data-theme] {
+:root {
   --studio: neon;
   --env-accent: #ff3d7f;
   --env-accent-2: #2ee6d6;
 }
 ```
 
-`tokens.css` sets the accents again in each theme block. The `[data-theme]` selector keeps your accents in nested theme regions too.
-
 ### Meniscus scale
 
-`--meniscus-scale` multiplies the rim width of every puddle and the dome height of every Glyph. It runs from `0.6` (thin) to `1.5` (deep), default `1`.
+`--meniscus-scale` multiplies the rim width of every surface. It runs from `0.6` (thin) to `1.5` (deep), default `1`.
+
+- On a puddle (controls and Pools) the rim's height grows with its width, so `1.5` gives a rim 1.5 times as wide and as tall.
+- A Glyph's dome follows a square-root profile, so its height grows with the square root of the scale: about 1.22 times at `1.5`.
 
 ```css
 :root { --meniscus-scale: 1.3; }
@@ -211,11 +215,10 @@ A token on a plain element does not reach the metal, because the renderer reads 
 Nesting:
 
 - The nearest scope wins for everything inside it.
-- Tokens inherit like any custom property. A `data-theme` region inside a look keeps the look's alloy, studio and meniscus scale.
-- `tokens.css` sets the accents and the built-in `-f0` and `-flat` tokens again on each `[data-theme]` element. A `data-theme` region inside a look therefore gets the theme's accents back. Put `data-look` on the same element as `data-theme` to keep the whole look.
+- Tokens inherit like any custom property. A `data-theme` region inside a look keeps the look's alloy, studio, accents and meniscus scale, because those tokens have one value for both themes.
 - `--viscosity` comes from `:root` only, so one page has one motion feel.
 
-The renderer rereads tokens when the colour scheme changes. It also rereads when `data-theme`, `data-look`, `class` or `style` changes on `<html>` or on an element that already lights a surface. After any other change, such as adding `data-look` to a new element or swapping a stylesheet, call `refreshTheme()`.
+The renderer rereads tokens when the colour scheme changes, and when `data-theme` or `data-look` is added, changed or removed on any element. It also rereads when `class` or `style` changes on `<html>` or on an element that already lights a surface. After any other token change, such as a stylesheet swapped at run time, call `refreshTheme()`.
 
 ## Labels and contrast
 
@@ -236,7 +239,7 @@ The renderer marks the surface's host element. Gallium's CSS reads the marks, so
 | `data-ga-ink="light"` | The label needs light ink | The label is `ink-on-dark`, with the `halo-on-dark` halo. |
 | `data-ga-ink="dark"` | The label needs dark ink | The label is `ink-on-light`, with the `halo-on-light` halo. |
 | `--ga-on-metal` (inline style) | The alloy has `--on-<name>`, or the surface sits inside another marked surface | The label is that colour. `data-ga-ink` gives its side, from its luminance. |
-| `--ga-metal-fill` (inline style) | The alloy has `--<name>-flat` | The flat fill. |
+| `--ga-metal-fill` (inline style) | The alloy has `--<name>-flat`, or the chosen ink would not hold 7:1 on the flat fill | The fill shown before the metal paints: the alloy's `-flat` colour, or else the metal's own flat top at rest. |
 
 - A surface inside another marked surface, such as a Button in a Pool, gets its own marks. It never inherits the outer surface's label colour.
 - Small beads and Glyphs carry no text, so they get only `--ga-metal-fill`.
@@ -250,7 +253,9 @@ The renderer marks the surface's host element. Gallium's CSS reads the marks, so
 
 What the 7:1 promise covers:
 
-- Every built-in alloy in the loft, and every look, in Daylight and Night. Unit tests check that some ink reaches 7:1 at every sampled point. The browser suite measures rendered labels on a liquid Button in Chromium, Firefox and WebKit.
+- Every built-in alloy in the loft, and every look, in Daylight and Night. Unit tests check that some ink reaches 7:1 at every sampled point, with the gilt exception below. The browser suite measures rendered labels on a liquid Button in Chromium, Firefox and WebKit.
+- Every built-in alloy in every studio stays above the 4.5:1 warning in both themes.
+- One known limit, older than this release: gilt in the loft reaches 7:1 at the centre of a face, and at least 6:1 at the corners of a large surface with the room turned far.
 - Your own alloys, accents and studio choices are not tested. The renderer still picks the better ink and warns under 4.5:1. Check them in both themes, and watch the console.
 
 ## Flat mode and first paint
@@ -259,7 +264,8 @@ In flat mode, without WebGL2, and before the renderer draws a surface, the surfa
 
 - An alloy with `--<name>-flat` fills with that colour. Copper, rose, obsidian, bismuth and pearl have one for each theme.
 - Gallium and gilt keep the grey `env-zenith` fill they always had. So does any alloy without a `-flat` token.
-- The label ink follows the same rule, measured against the flat fill.
+- In flat mode the label ink follows the same rule, measured against the flat fill.
+- Once the renderer has lit a surface, it checks the fill against the ink it chose for the metal. When that ink would not hold 7:1 on the fill, as in a dark studio by day, the fill becomes the metal's own flat top at rest. The label then stays readable whenever the flat fill shows.
 
 Give your own alloy a flat colour for each theme, in the same selectors as `tokens.css`:
 
@@ -291,7 +297,7 @@ The [brand book](brand-book.md) still applies: limited metal, one studio per pag
 | `--<name>-flat` | A colour | Set for copper, rose, obsidian, bismuth and pearl | The scope |
 | `--on-<name>` | A colour | Not set. Not read for gilt | The scope |
 | `--studio` | `loft`, `noir`, `horizon`, `aurora`, `neon` | `loft` | The scope |
-| `--env-accent`, `--env-accent-2` | A colour | Set per theme | The scope |
+| `--env-accent`, `--env-accent-2` | A colour | One value for both themes | The scope |
 | `--meniscus-scale` | `0.6` to `1.5` | `1` | The scope |
 | `--viscosity` | `0.5` to `2` | `1` | `:root` only |
 | `--ink-on-dark`, `--ink-on-light` | A colour | Set in both themes | The scope |

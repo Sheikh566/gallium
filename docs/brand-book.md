@@ -5,7 +5,7 @@ Gallium (Ga, element 31) melts at 29.76 °C, below body temperature. Liquid gall
 ## Principles
 
 - **Opaque metal.** Content never shows through metal. A metal surface shows only the reflected studio around it.
-- **One studio.** Every metal surface on a page reflects the same studio, and the studio turns as the pointer moves. Reflections move across all controls together, so they look like real objects.
+- **One studio.** Every metal surface in a scope (the page, or a `data-theme` or `data-look` region) reflects the same studio, and the studio turns as the pointer moves. Reflections move across all controls together, so they look like real objects.
 - **Surface tension.** Shapes stretch toward their target, overshoot and settle. A moving bead has a leading edge and a trailing edge on different springs. Drops near each other join with a neck. Shapes never slide stiffly or fade.
 - **Limited metal.** Use metal for the controls a person touches and for one hero surface per view. Text, lists and layout stay on matte `ground`. A page that is mostly metal stops looking like metal.
 
@@ -62,8 +62,8 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 
 ## The studio (env tokens)
 
-- `studio` picks the room the metal reflects: `loft` (the default, described here), `noir`, `horizon`, `aurora` or `neon`. Studios with coloured lights take them from `env-accent` and `env-accent-2`. Loft ignores both.
-- `env-zenith` sets how bright every flat top is, so it sets label contrast. Daylight keeps gallium's flat tops near #c4c4c4 under `ink` (8:1 or better). Night keeps them near #454545 under light `ink` (7.5:1 or better). Keep `env-zenith` between #b8b8b8 and #d4d4d4 by day, and between #3c3c3c and #505050 at night. Outside that range the renderer switches labels to `ink-on-dark` or `ink-on-light` to hold 7:1, so labels stop matching the rest of the theme.
+- `studio` picks the room the metal reflects: `loft` (the default, described here), `noir`, `horizon`, `aurora` or `neon`. Every studio except the loft takes coloured light from `env-accent` and `env-accent-2`, and lights each flat top with a gradient that slides as the room turns. Noir, horizon and neon are dark rooms in both themes, so labels on them switch to `ink-on-dark` by day too.
+- In the loft and aurora, `env-zenith` sets how bright a flat top is, so it sets label contrast. Daylight keeps gallium's flat tops near #c4c4c4 under `ink` (8:1 or better). Night keeps them near #454545 under light `ink` (7.5:1 or better). Keep `env-zenith` between #b8b8b8 and #d4d4d4 by day, and between #3c3c3c and #505050 at night. Outside that range the renderer switches labels to `ink-on-dark` or `ink-on-light` to hold 7:1, so labels stop matching the rest of the theme.
 - Night keeps the ceiling dark and the walls lit: dark flat tops, silver rims, light labels.
 - `env-shade` supplies the darks. Metal with no dark reflections looks like plastic, so never lighten it to soften the look.
 - The floor reflection is automatic. Metal on a raised panel reflects `ground-raised`. Metal in a gilt groove reflects `gilt`.
@@ -121,7 +121,7 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - Install `@sheikh566/gallium`. Import the components from it, plus `tokens.css` and `gallium.css`. Add `fonts.css` for the three Google Fonts, and `looks.css` for the five looks.
 - Without a build step, load `dist/fonts.css` (optional), `dist/tokens.css`, `dist/gallium.css`, React 18 and `dist/gallium.js`. The components are then on `window.Gallium`.
 - The renderer starts with the first metal component and needs WebGL2. Without it, every component shows a flat, legible fill (`.ga-flat`). `Gallium.supported()` returns `true` when the renderer is running.
-- The renderer rereads tokens when `data-theme`, `data-look`, `class` or `style` changes on `<html>` or on an element that lights a surface. Call `Gallium.refreshTheme()` after any other token change at runtime.
+- The renderer rereads tokens when `data-theme` or `data-look` changes on any element, and when `class` or `style` changes on `<html>` or on an element that lights a surface. Call `Gallium.refreshTheme()` after any other token change at runtime, such as a swapped stylesheet.
 - On pages with many metal surfaces, `Gallium.setRoomTracking(false)` stops the studio from following the pointer.
 - The renderer recovers when the browser drops the graphics context, redraws when the screen's pixel density changes, and caps a single surface at about 1.8 megapixels.
 
@@ -131,12 +131,12 @@ Read this before you change tokens or add a component.
 
 1. **Shape.** A component describes its liquid as 2D signed-distance primitives: rounded box, capsule, star, heart, metaball blob, ring, drop, ellipse and lens. A surface has up to eight. They are joined by a smooth union, so primitives closer than the union radius form a neck.
 2. **Height.** The distance field becomes height in one of two profiles:
-   - *Puddle*: a quarter-circle meniscus of width `meniscus-*` times `meniscus-scale`, then a flat top. Controls and Pools use it, so labels sit on level metal.
-   - *Inflated*: height grows with the square root of the distance from the edge, scaled by `meniscus-scale`. Glyphs use it. It gives the creased ridges along a star's arms and the tube of a ring.
+   - *Puddle*: a quarter-circle meniscus of width `meniscus-*` times `meniscus-scale` (the rim's height scales with it), then a flat top. Controls and Pools use it, so labels sit on level metal.
+   - *Inflated*: height grows with the square root of the distance from the edge, and with the square root of `meniscus-scale`. Glyphs use it. It gives the creased ridges along a star's arms and the tube of a ring.
    A primitive marked as a subtraction cuts a smooth hole. The knot Glyph gets its off-centre opening this way.
    Rim lumps, a slight sag and press ripples are added on top.
 3. **Normal.** Finite differences of the height give the surface normal at each pixel.
-4. **Reflection.** The view ray reflects off the normal into the procedural studio named by `studio`. The default loft is built from the `env-*` tokens: the `env-zenith` ceiling, the `env-key` softbox, a paned `env-window`, soft `env-wall` bands, black flags in `env-shade`, and a floor. The other studios use the same tokens plus `env-accent` and `env-accent-2`. The floor takes the colour of the element under the metal and darkens where the object shades it. A satin `finish` averages the room over a ring of nearby directions. Schlick Fresnel with the alloy's `f0` sets reflectance, a thin `film` tints it by angle, then ACES tone mapping is applied.
+4. **Reflection.** The view ray reflects off the normal into the procedural studio named by `studio`. The default loft is built from the `env-*` tokens: the `env-zenith` ceiling, the `env-key` softbox, a paned `env-window`, soft `env-wall` bands, black flags in `env-shade`, and a floor. The other studios use some of the same tokens plus `env-accent` and `env-accent-2`, and light the flat top with a gradient of their own. The floor takes the colour of the element under the metal and darkens where the object shades it. A satin `finish` averages the room over a ring of nearby directions. Schlick Fresnel with the alloy's `f0` sets reflectance, a thin `film` tints it by angle, then ACES tone mapping is applied.
 5. **Motion.** Springs move the primitives, scaled by `viscosity`. The studio follows the pointer on `spring-room`.
 
 The `spring-*` tokens drive the shared springs. Set them on `:root` as "stiffness damping" (for example `--spring-lead: 420 0.52`). Gallium reads them when the first component renders and again on a theme change or `refreshTheme()`; springs that already exist keep their values until they are retargeted or remounted. Components with their own motion (the Slider bead, the Checkbox mark, Progress, Stepper and others) keep their own springs. `viscosity` scales every one of these springs except the room's, and existing springs pick it up as soon as it is reread. The `meniscus-*` tokens are reference values for layout: the renderer has the widths built in, so changing them does not change the metal. `meniscus-scale` does.
