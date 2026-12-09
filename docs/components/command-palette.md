@@ -39,8 +39,8 @@ const results = useCommandSearch(query); // CommandItem[]
 | `items` (required) | `CommandItem[]` | | See the item table below. |
 | `open`, `defaultOpen`, `onOpenChange` | `boolean`, `boolean`, `(open) => void` | `false` | Controlled or uncontrolled. `onOpenChange(false)` comes from Escape, a backdrop press, running a command or the shortcut. |
 | `shortcut` | `boolean` | `true` | Toggles it with Cmd+K or Ctrl+K anywhere on the page. Set `false` when another palette or the app already owns the shortcut. |
-| `placeholder` | `string` | `"Search commands…"` | The search field's placeholder. |
-| `emptyText` | `ReactNode` | `"No results"` | Shown when nothing matches. |
+| `placeholder` | `string` | `"Type a command or search…"` | The search field's placeholder. |
+| `emptyText` | `ReactNode` | `"No matching commands"` | Shown when nothing matches. |
 | `label` | `string` | `"Command palette"` | Names the dialog, the search field and the list. `aria-label` wins over it. |
 | `query`, `onQueryChange` | `string`, `(q) => void` | | Controls the search text. Uncontrolled, the search clears each time it opens. |
 | `filter` | `(item, query) => boolean \| false` | every word of the query appears in the label, description, keywords or group | `false` shows every item, for server-side search. |
@@ -77,7 +77,7 @@ Focus stays in the search field the whole time. A pointer over an item highlight
 ## Accessibility
 - It is a native modal `<dialog>` opened with `showModal()`, so the rest of the page is inert and the browser keeps focus inside.
 - The search field has `role="combobox"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`, which announces the highlighted command as it moves. The list is a `role="listbox"`, and each named group is a `role="group"` labelled by its heading.
-- Disabled items have `aria-disabled`. The empty message is a `role="status"`, so "No results" is announced.
+- Disabled items have `aria-disabled`. The empty message is a `role="status"`, so it is announced.
 - Toasts raised while it is open render inside its `<dialog>`, so their buttons stay usable. See [Toaster](Toaster.md).
 - Give every command a label that makes sense on its own; the group is read as context, not as part of the name.
 

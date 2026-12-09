@@ -198,7 +198,7 @@ A good default for dashboards: an [AppShell](components/app-shell.md) frame with
 
 ## Translations
 
-Every word Gallium writes itself comes from `GalliumStrings`, across all 42 components: loading and close labels, pagination, the DataTable's "Select all rows" and "No results", the Combobox's "Clear selection" and "Remove {item}", the DateRangePicker's month arrows, presets and range prompts, and the CommandPalette's placeholder and empty message. Pass the ones you translate; the rest stay English.
+The words Gallium writes itself come from `GalliumStrings`: loading and close labels, pagination, the DataTable's "Select all rows" and "No results", the Combobox's "Clear selection" and "Remove {item}", the DateRangePicker's month arrows, presets and range prompts, and the CommandPalette's placeholder and empty message. Pass the ones you translate; the rest stay English. AppShell's labels and NumberInput's `invalidMessage` are props on those components.
 
 ```jsx
 <GalliumProvider
@@ -219,7 +219,7 @@ Every word Gallium writes itself comes from `GalliumStrings`, across all 42 comp
 
 - `{n}`, `{item}` and `{date}` are filled in at run time; keep them in the translation.
 - Providers nest, so one region can switch language without repeating the whole set.
-- Words you pass as props win over the provider: a DataTable's `emptyState`, a Combobox's `placeholder`, an AppShell's `skipLabel` and `collapseLabel`.
+- Words you pass as props win over the provider: a DataTable's `emptyState`, a Combobox's `emptyText`, a CommandPalette's `placeholder`.
 - Pair translations with `dir="rtl"` on `<html>` or a region for right-to-left languages. Components use logical CSS properties, so sidebars, pinned columns and arrows mirror.
 
 ## First paint

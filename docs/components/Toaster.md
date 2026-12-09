@@ -39,7 +39,7 @@ Options:
 - Use one line per toast and at most one action. Errors that need a decision belong in a Dialog.
 - Error toasts are assertive alerts; the other tones are polite status messages.
 - The region is a `<section>` landmark. Toasts are listed oldest first, and the newest sits nearest the screen edge.
-- The region sits in the browser's top layer (as a manual popover), so toasts show above an open Dialog or Drawer. A modal dialog still makes everything outside it inert, so a toast's buttons work only once the modal closes. For an error inside a modal that needs an action, put an Alert in the modal.
+- The region sits in the browser's top layer (as a manual popover), so toasts show above an open Dialog or Drawer. While a modal is open the region renders inside it, so a toast's buttons still work.
 
 ## Metal
 Each toast lands as its own gallium drop and shrinks back to one when dismissed or timed out. See [Toast](Toast.md).

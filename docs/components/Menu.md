@@ -28,6 +28,7 @@ Menu is a button that opens a short list of actions or settings.
 - `align`: `"start"` (default) or `"end"`. Lines the panel up with that edge of the trigger.
 - `open` and `onOpenChange(open)` for controlled use, or `defaultOpen`.
 - `alloy`: the bead's alloy. Default the provider's alloy.
+- `renderItem(item, { active, checked })`: renders the content of each action or checkable row in place of the check, icon, label and hint. Set `textValue` on items whose content is not plain text, so typeahead can match them.
 - `ref` reaches the outer element; other attributes go on it.
 
 ## State
@@ -48,7 +49,7 @@ The keys skip separators, group labels and disabled items. A press outside close
 ## Guidelines
 - Keep it to about eight actions. Put destructive items last, after a separator.
 - Use a group label and radio items for one-of-many settings ("Units: Metric, Imperial"). Use checkbox items for independent toggles.
-- Long menus cannot scroll: the panel has no maximum height. Keep the list short enough to fit the viewport.
+- A long menu is capped to the space on screen and scrolls inside its panel. Past ten or so items, use a [Select](Select.md) or a [CommandPalette](command-palette.md).
 - Submenus are not supported.
 
 ## Metal

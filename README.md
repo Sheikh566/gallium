@@ -87,7 +87,7 @@ Some files build on others (`select.css` needs `text-field.css`, for example); t
 const { Pool, Button, Toggle } = window.Gallium;
 ```
 
-`dist/gallium.js` reads React from `window.React` and sets `window.Gallium`. `dist/gallium.d.ts` types that global.
+`dist/gallium.js` reads React from `window.React` and `window.ReactDOM`, and sets `window.Gallium`. `dist/gallium.d.ts` types that global.
 
 ### Fonts
 
@@ -162,7 +162,7 @@ Every component follows these rules:
 - **Refs.** `ref` reaches the focusable native element (the `<input>`, `<button>`, `<textarea>` or `<dialog>`), or the outer element when there is none.
 - **Attributes.** `id`, `className`, `style`, `data-*`, `aria-*` and event handlers pass through. Your handlers run alongside the component's own.
 - **State.** Components expose `data-state` (for example `open`/`closed`, `checked`/`unchecked`, `on`/`off`, `active`/`inactive`) and `data-disabled` for styling.
-- **Forms.** Controls that hold a value take `name`, `form`, `required` and `invalid`. They submit with a plain `<form>`; read them with `new FormData(form)`.
+- **Forms.** Controls that hold a value take `name`, `form`, `required` and `invalid` (ToggleGroup: `name` and `form` only). They submit with a plain `<form>`; read them with `new FormData(form)`.
 - **Collections as props.** Collections are passed as data (`options`, `items`, `tabs`, `steps`, `columns`). There are no compound child components.
 - **Custom rows.** Where a row needs more than a label, a render prop draws it and Gallium keeps the roles, keyboard and metal: `Select` and `Combobox` take `renderOption(option, { selected, active })`, `Menu` takes `renderItem(item, { active, checked })`, and `NavList` takes `renderLink(item, props)` for your router's link.
 - **Disabled fieldsets.** A `<fieldset disabled>` disables the native controls inside it, and the metal follows: Button, Toggle, Checkbox, RadioGroup and Slider dim, stop animating presses and set `data-disabled`, then come back when the fieldset is enabled.
@@ -175,7 +175,7 @@ Every component follows these rules:
 | --- | --- | --- |
 | `alloy` | `"gallium"` | The default alloy, `"gallium"` or `"gilt"`. |
 | `size` | `"md"` | The default control size, `"sm"`, `"md"` or `"lg"`. |
-| `strings` | English | Every built-in word in all 42 components, for translation: "Loading", "Close", "Page 3", the DataTable's "Select all rows", the Combobox's "Clear selection", the DateRangePicker's "Previous month" and presets, the CommandPalette's placeholder. |
+| `strings` | English | The components' built-in words, for translation: "Loading", "Close", "Page 3", the DataTable's "Select all rows", the Combobox's "Clear selection", the DateRangePicker's "Previous month" and presets, the CommandPalette's placeholder. |
 | `mode` | `"metal"` | `"flat"` gives every surface inside its matte CSS look and never starts WebGL. |
 | `roomTracking` | `true` | `false` stops surfaces inside from redrawing as the pointer turns the reflected room. |
 | `density` | `"comfortable"` | `"compact"` tightens every component inside: DataTable reads it in JavaScript, and the provider sets `data-density` for the CSS. |
@@ -304,7 +304,8 @@ src/        TypeScript sources
 test/       Vitest unit tests and Testing Library + axe tests (run with and without WebGL2)
   browser/    Playwright specs and harness.html, run in real Chromium, Firefox and WebKit
 dist/       index.mjs (ES module), gallium.js (browser script), index.d.ts and gallium.d.ts (types): built from src/
-            gallium.css, fonts.css, tokens.css, tokens.json: hand-written, edited in place
+            gallium.css, fonts.css, tokens.json: hand-written, edited in place
+            tokens.css, tokens.prefixed.css: generated from tokens.json
   css/        base.css and one stylesheet per component, generated from gallium.css
 docs/       brand-book.md, theming-and-integration.md, charts.md, app-shell.md and one guide per component
 demo/       index.html, the live showcase (open it directly or serve the folder); it loads dist/gallium.js
@@ -376,7 +377,7 @@ Until 1.0, breaking changes ship only in minor releases (`0.x.0`) and are listed
 
 1. API review of all 42 components for consistent names, with deprecations (not removals) shipped in one last `0.x` release. Started: DataTable's `clientSort` is deprecated in favour of `manualSort`.
 2. ~~The browser suite green in Chromium, Firefox and WebKit, including forced colours, right-to-left and the phone viewport, and wired into CI.~~ Done: CI runs it in all three engines on every push and pull request, as a release gate.
-3. A right-to-left and translation pass over every component. Translation is done: every built-in word comes from `GalliumProvider` strings. The right-to-left audit of the older components remains.
+3. A right-to-left and translation pass over every component. Translation is nearly done: built-in words come from `GalliumProvider` strings, except AppShell's three labels and NumberInput's `invalidMessage`, which are props. The right-to-left audit of the older components remains.
 4. Submenus and a vertical slider, or a written decision to leave them for after 1.0.
 5. Then `1.0.0`, with the API above frozen under semver.
 

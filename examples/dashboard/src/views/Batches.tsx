@@ -322,7 +322,6 @@ export function Batches({ onQueryChange }: { onQueryChange: (q: string) => void 
     {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
-      headerLabel: 'Actions',
       pinned: 'end',
       width: 56,
       align: 'end',

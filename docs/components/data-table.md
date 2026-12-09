@@ -9,7 +9,7 @@ const columns = [
   { key: 'vessel', header: 'Vessel', sortable: true },
   { key: 'mass', header: 'Mass (kg)', align: 'end', sortable: true },
   { key: 'status', header: 'Status', accessor: (row) => <Badge tone={row.tone}>{row.status}</Badge>, sortValue: (row) => row.status },
-  { key: 'actions', header: 'Actions', headerLabel: 'Actions', pinned: 'end', accessor: (row) => <Button variant="quiet" size="sm">Open</Button> },
+  { key: 'actions', header: 'Actions', pinned: 'end', accessor: (row) => <Button variant="quiet" size="sm">Open</Button> },
 ];
 
 <DataTable
@@ -88,13 +88,13 @@ Ten thousand rows in the browser: `virtualize` renders only the rows in view.
 | `sortable` | `boolean` | Wraps the header in a sort button and adds `aria-sort`. |
 | `align` | `"start" \| "end" \| "center"` | Use `end` for numbers. |
 | `width` | `string \| number` | The header cell's width. |
-| `pinned` | `"end"` | Keeps the column at the inline end while the table scrolls sideways: the right in left-to-right pages, the left in right-to-left ones. |
+| `pinned` | `"start" \| "end"` | Keeps the column at that inline edge while the table scrolls sideways. `"end"` is the right in left-to-right pages and the left in right-to-left ones. |
 | `headerLabel` | `string` | Names the sort button when `header` is not a string. |
 
 Client sorting is stable, compares numbers and dates by value and strings with `Intl.Collator` (numeric, case-insensitive), and keeps empty values last in both directions.
 
 ## State
-- Selected rows have `data-state="selected"` and `data-row-id`. Sort buttons have `data-direction` `asc` or `desc`.
+- Every row has `data-row-id`, and selected rows have `data-state="selected"`. Sort buttons have `data-direction` `asc` or `desc`.
 - The toolbar has `data-selected` with the number of selected rows.
 
 ## Keyboard
@@ -112,8 +112,8 @@ Everything is a native control, so Tab reaches each one in order.
 - It is a real `<table>` with `<caption>`, `<th scope="col">` and `aria-sort`, so screen readers announce headers and sort order.
 - The header checkbox is named "Select all rows" and is indeterminate while some rows are selected.
 - While virtualized, the table carries `aria-rowcount` and each row `aria-rowindex`, so the position reads correctly even though most rows are not in the DOM.
-- `loading` sets `aria-busy` and reads the provider's `strings.loading` once.
-- Give every action column a `headerLabel`, and every icon button in a cell an `aria-label`.
+- `loading` sets `aria-busy` and reads the provider's `strings.loadingTable` once.
+- Give every action column a text `header`, and every icon button in a cell an `aria-label`.
 
 ## Guidelines
 - Use it for records people scan, compare and act on. For a few label and value pairs, use a description list instead.

@@ -73,7 +73,7 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 
 ## Space and shape
 
-- Metal needs room for its cast shadow and stray droplets. Keep `space-6` (24px) clear around Pools, and do not clip a metal component with `overflow: hidden`.
+- Metal needs room for its cast shadow and stray droplets. Keep 48px clear around Pools and `space-6` (24px) around Buttons, and do not clip a metal component with `overflow: hidden`.
 - Pool content has `space-7` (28px) padding. This keeps text on the flat top, inside the 16px meniscus.
 - Controls that hold liquid are pills (`radius-pill`). Pools use `radius-lg`. A liquid corner is never tighter than its meniscus.
 

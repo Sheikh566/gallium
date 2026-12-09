@@ -58,11 +58,11 @@ const { results, loading } = useVesselSearch(query);
 | `value`, `defaultValue`, `onChange` | `string`, `string`, `(value) => void` | `''` | Single mode. `''` is no selection. |
 | `values`, `defaultValues`, `onValuesChange` | `string[]`, `string[]`, `(values) => void` | `[]` | Multiple mode. |
 | `inputValue`, `onInputChange` | `string`, `(query) => void` | | Controls the typed text. In single mode, picking an option also calls `onInputChange` with its text. |
-| `filter` | `(option, query) => boolean \| false` | case-insensitive "contains" on the option's text | `false` shows every option, for server-side search. |
+| `filter` | `((option, query) => boolean) \| false` | case-insensitive "contains" on the option's text | `false` shows every option, for server-side search. |
 | `loading` | `boolean` | `false` | A loading row in the open list, read as the provider's `strings.loading`. |
-| `emptyText` | `ReactNode` | `"No results"` | Shown when nothing matches. |
+| `emptyText` | `ReactNode` | `"No matching options"` | Shown when nothing matches. |
 | `clearable` | `boolean` | `false` | A button that clears the selection and the text. |
-| `renderOption` | `(option, { selected, active }) => ReactNode` | | Renders the content of each option row in place of the label, hint and check. |
+| `renderOption` | `(option, { selected, active }) => ReactNode` | | Renders the content of each option row in place of the label and hint. |
 | `placeholder` | `string` | | Hidden while tags are showing. |
 | `hint`, `error` | `ReactNode` | | The note under the field. `error` replaces the hint and turns the border and note `rust`. |
 | `invalid` | `boolean` | `false` | Marks the field invalid without a message. |

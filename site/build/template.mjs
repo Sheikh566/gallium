@@ -110,7 +110,7 @@ function topBar(kind) {
       <a class="bar-docs" href="/docs/"${kind === 'landing' ? ' aria-current="page"' : ''}>Docs</a>
     </div>
     <div class="bar-search">
-      <button type="button" class="search needs-ga" data-search aria-haspopup="dialog">${icons.search}<span class="search-text">Search docs</span><kbd class="search-kbd" data-kbd>⌘K</kbd></button>
+      <button type="button" class="search needs-ga" data-search aria-haspopup="dialog" aria-label="Search docs">${icons.search}<span class="search-text">Search docs</span><kbd class="search-kbd" data-kbd>⌘K</kbd></button>
     </div>
     <div class="bar-end">
       ${themeSwitch()}
@@ -317,13 +317,13 @@ function landingMain({ components, mdUrl, version }) {
       </div>
     </section>
 
-    <section class="land-row" aria-labelledby="use-h">
+    <section class="land-row">
       <div class="land-use">
         <h2 id="use-h">Use a component</h2>
         <p>Import the CSS once at the root, then import components by name. React 18 or later is a peer dependency.</p>
         ${codeBlock('app.jsx', `<pre><code class="language-jsx">${usage}</code></pre>`)}
       </div>
-      <div class="land-agents" aria-labelledby="agents-h">
+      <div class="land-agents">
         <h2 id="agents-h">For AI agents</h2>
         <p>Point your agent at <a href="/llms.txt"><code>llms.txt</code></a>. It lists every page with a one-line summary.</p>
         <p>Every page has a Markdown twin: add <code>.md</code> to its URL, as in <a href="/docs/components/button.md"><code>/docs/components/button.md</code></a>.</p>

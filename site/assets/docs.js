@@ -52,7 +52,7 @@
     var scrim = document.querySelector('.side-scrim');
     if (!side || !openBtn) return;
     var narrow = window.matchMedia('(max-width: 959px)');
-    var outside = [document.querySelector('.skip'), document.querySelector('.bar'), document.getElementById('content'), document.querySelector('.rail'), document.getElementById('palette')];
+    var outside = [document.querySelector('.skip'), document.querySelector('.bar'), document.getElementById('content'), document.querySelector('.rail')];
     function setOpen(open) {
       root.classList.toggle('nav-open', open);
       openBtn.setAttribute('aria-expanded', String(open));
@@ -70,7 +70,7 @@
     if (location.hash === '#sidebar') history.replaceState(null, '', location.pathname + location.search);
     openBtn.addEventListener('click', function (e) { e.preventDefault(); setOpen(true); });
     if (closeBtn) closeBtn.addEventListener('click', function (e) { e.preventDefault(); setOpen(false); openBtn.focus(); });
-    if (scrim) scrim.addEventListener('click', function () { setOpen(false); });
+    if (scrim) scrim.addEventListener('click', function () { setOpen(false); openBtn.focus(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && root.classList.contains('nav-open')) { setOpen(false); openBtn.focus(); }
     });

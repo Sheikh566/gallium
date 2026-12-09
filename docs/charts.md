@@ -93,7 +93,7 @@ A hover layer leaves out anyone without a pointer. Give the plot a keyboard curs
 
 ## Loading, empty and error states
 
-A dashboard chart is waiting for data, has none, or failed to get it more often than you would think. Draw each state at the chart's own height, so the panel does not jump when the data arrives:
+A chart can be waiting for data, have none, or have failed to get it. Draw each state at the chart's own height, so the panel does not jump when the data arrives:
 
 | State | Show | Notes |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ export function PourTemps({ data, loading, error, onRetry }: { data: Row[]; load
 
 Notes:
 
-- **Colours.** Pass the token, not its value: `stroke="var(--chart-1)"` repaints when the theme changes, and a computed hex does not. `--ga-chart-*` falls back to `--chart-*`, so the recipe works with `tokens.css` or `tokens.prefixed.css`.
+- **Colours.** Pass the token, not its value: `stroke="var(--chart-1)"` repaints when the theme changes, and a computed hex does not. `--ga-chart-*` falls back to `--chart-*`, so the series colours work with either token file. The rest of the recipe uses the plain names from `tokens.css`; with `tokens.prefixed.css`, write `--ga-edge`, `--ga-ink-muted` and so on, and `.ga-text-caption` for the classes.
 - **Tooltip.** Recharts' default tooltip paints its text in the series colour. The custom `content` keeps text in ink and uses the colour only for the swatch. Set `isAnimationActive={false}` (or follow `prefers-reduced-motion`) so it does not slide.
 - **Keyboard.** Recharts 3 has an `accessibilityLayer` prop that moves its own tooltip with the arrow keys. It does not announce values or draw a focus-coloured cursor, so the recipe adds its own group, `ReferenceLine` cursor and live region. If you use `accessibilityLayer` instead, still add the live region.
 - **Table view.** The DataTable reads the same `data`, so the two views never disagree.

@@ -72,4 +72,4 @@ Each component has its own entry point in kebab-case, such as `@sheikh566/galliu
 </script>
 ```
 
-The files are in the package's `dist/` folder. `gallium.js` reads React from `window.React` and sets `window.Gallium`.
+The files are in the package's `dist/` folder. `gallium.js` reads React from `window.React` and `window.ReactDOM`, and sets `window.Gallium`.

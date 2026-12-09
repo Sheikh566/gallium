@@ -25,7 +25,8 @@ Select is a field that opens a list of options to choose one.
 - `name`, `form`, `required`, `invalid`: form behaviour. With `name` or `required`, a hidden native `<select>` carries the value: it submits under `name`, autofill can set it, and `required` with nothing chosen blocks submission (focus then moves to the field). A form reset restores an uncontrolled Select to `defaultValue`.
 - `side`: `"bottom"` (default) or `"top"`. The list flips when there is no room, is at least as wide as the field, and is capped to the space available.
 - `alloy`: the bead's alloy. Default the provider's alloy.
-- `ref` reaches the field's `<button>`. Other attributes go on the outer element, which has `data-state` `open` or `closed`. Options have `aria-selected` and `data-state` `checked` or `unchecked`.
+- `renderOption(option, { selected, active })`: renders the content of each option row in place of the label, hint and check mark. Set `textValue` on options whose content is not plain text, so typeahead can match them.
+- `ref` reaches the field's `<button>`. Other attributes go on the outer element, which has `data-state` `open` or `closed`, and `data-disabled` and `data-invalid` when they apply. Options have `aria-selected` and `data-state` `checked` or `unchecked`.
 
 ## Keyboard
 It follows the select-only combobox pattern. The field is a button that keeps focus while the list is open, and `aria-activedescendant` announces the active option.

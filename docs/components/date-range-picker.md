@@ -39,14 +39,14 @@ Your own quick picks:
 | --- | --- | --- | --- |
 | `label` (required) | `ReactNode` | | The visible label. It also names the calendar panel. |
 | `mode` | `"single" \| "range"` | `"range"` | One date, or a start and an end. |
-| `value` | `DateRange \| string \| null` | | Controls it. An ISO date (`"YYYY-MM-DD"`) in single mode, `{ start, end }` in range mode; either shape is accepted in both. |
+| `value` | `DateRange \| string \| null` | | Controls it. An ISO date (`"YYYY-MM-DD"`) in single mode, `{ start, end }` in range mode. |
 | `defaultValue` | `DateRange \| string \| null` | | The starting value when uncontrolled. |
 | `onChange` | `(next) => void` | | Single mode: the ISO string, or `null` after Clear. Range mode: a complete `{ start, end }`, or `{ start: null, end: null }` after Clear. |
 | `presets` | `boolean \| DatePreset[]` | | Quick picks beside the calendar. `true` shows the built-in ones: Today, Last 7 days, Last 30 days and This month (Today and Yesterday in single mode). Or pass `{ label, value }` items. |
 | `min`, `max` | `string` | | The earliest and latest dates that can be picked, ISO. Days outside are disabled and the month arrows stop at them. |
 | `locale` | `string` | the browser's | BCP 47 locale for month, weekday and date names, and the trigger's text. |
 | `weekStartsOn` | `0 \| 1` | `0` | The first day of the week: Sunday or Monday. |
-| `placeholder` | `string` | `"Select dates"` or `"Select a date"` | Shown in the field while nothing is picked. |
+| `placeholder` | `string` | `"Choose a date range"` or `"Choose a date"` | Shown in the field while nothing is picked. |
 | `hint`, `error` | `ReactNode` | | The note under the field. `error` replaces the hint and turns the border and note `rust`. |
 | `invalid` | `boolean` | `false` | Marks the field invalid without a message. |
 | `disabled` | `boolean` | `false` | Also closes an open calendar. |
@@ -85,7 +85,7 @@ Moving past the shown month turns the page. A press outside closes the calendar 
 - The month heading and a status line ("Choose a start date", "Choose an end date") are live regions, so turning the page and the next step are announced.
 - Weekday headings carry the full weekday name in `abbr`.
 - The trigger is labelled by the label and the current value together, so a screen reader hears "Pour dates, Nov 1 – 30, 2026".
-- The built-in words ("Previous month", "Next month", "Clear", "Presets", the status line and the built-in preset names) are English. Pass your own `presets` and `placeholder` to translate those; `locale` translates every month, weekday and date.
+- The built-in words ("Previous month", "Next month", "Clear", "Presets", the status line, the placeholder and the built-in preset names) come from the provider's `strings`. Translate them on [GalliumProvider](GalliumProvider.md); `locale` translates every month, weekday and date.
 
 ## Guidelines
 - Use it for dates near today, such as report periods, filters and schedules. For a birth date or another date far away, a [TextField](TextField.md) with `type="date"` or three fields is faster.

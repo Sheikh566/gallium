@@ -30,13 +30,13 @@ Paste this block into the `AGENTS.md` or `CLAUDE.md` at the root of your repo. I
 - One liquid Button per group. The other Buttons are variant="quiet".
 - Labels on metal are two or three words, verb first ("Start pour").
 - Status colours (patina, brass, rust) always come with a word.
-- Leave 24px clear around Buttons and Pools for their shadow. Never clip metal with overflow: hidden.
+- Leave 24px clear around Buttons and 48px around Pools, for their shadow and droplets. Never clip metal with overflow: hidden.
 - Metal goes on controls a person touches and on one hero surface per view. Body copy never sits on metal.
 <!-- END:gallium-agent-rules -->
 ```
 
-## Rules for agents
-An agent reading this page follows the block above. The reasons behind the design rules are in the [brand book](brand-book.md), and the layer and token setup in [Theming and integration](theming-and-integration.md).
+## Why these rules
+The reasons behind the design rules are in the [brand book](brand-book.md), and the layer and token setup in [Theming and integration](theming-and-integration.md).
 
 ## Where the Markdown comes from
 The site, `llms.txt`, `llms-full.txt` and the package's `docs/` folder are all built from the same Markdown files in the Gallium repository. The site follows the main branch, which can be ahead of your version.
