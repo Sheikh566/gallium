@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-09
 
 Translation
 - `GalliumProvider` `strings` gains `skipToMain`, `sidebar` and `toggleSidebar` for `AppShell`, and `invalidNumber` for `NumberInput`. These were the last built-in words outside the provider. The components' own props (`skipLabel`, `sidebarLabel`, `collapseLabel`, `invalidMessage`) still win.
