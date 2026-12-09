@@ -10,7 +10,10 @@ on:
       - dist/gallium.css
       - dist/gallium.js
       - llms.txt
-      - scripts/build-site.mjs
+      - docs/**
+      - README.md
+      - CHANGELOG.md
+      - package.json
       - site/**
       - .github/workflows/site.yml
   pull_request:
@@ -21,7 +24,10 @@ on:
       - dist/gallium.css
       - dist/gallium.js
       - llms.txt
-      - scripts/build-site.mjs
+      - docs/**
+      - README.md
+      - CHANGELOG.md
+      - package.json
       - site/**
       - .github/workflows/site.yml
   workflow_dispatch:

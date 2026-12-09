@@ -2,11 +2,13 @@
 
 > A React component library (React 18 or later) whose controls are drawn as liquid metal by one shared WebGL2 renderer. Every component works by keyboard and falls back to flat CSS where WebGL2 is missing. Package: `@sheikh566/gallium`. Peer dependency: react >= 18. Dependency: @floating-ui/dom.
 
-Setup: `import '@sheikh566/gallium/tokens.css'; import '@sheikh566/gallium/gallium.css';` (optionally `fonts.css`), then import components by name. Next to Tailwind v4, shadcn/ui or another design system, use `@sheikh566/gallium/tokens.prefixed.css` instead of `tokens.css`: only `--ga-*` properties and `.ga-text-*` classes, so nothing collides. The module is marked "use client" and is safe to import during server rendering. The browser script `dist/gallium.js` reads `window.React` and sets `window.Gallium`. `supported()`, `setRoomTracking()` and `refreshTheme()` are also exported.
+For agents: read a component's page before using it; each page lists every prop with its default, and a prop that is not listed does not exist. In an installed package, `node_modules/@sheikh566/gallium/llms.txt` and `docs/` match the installed version, so prefer them to memory or to the site.
+
+Setup: `import '@sheikh566/gallium/tokens.css'; import '@sheikh566/gallium/gallium.css';` (optionally `fonts.css`, before `gallium.css`), then import components by name. Next to Tailwind v4, shadcn/ui or another design system, use `@sheikh566/gallium/tokens.prefixed.css` instead of `tokens.css`: only `--ga-*` properties and `.ga-text-*` classes, so nothing collides. The module is marked "use client" and is safe to import during server rendering. The browser script `dist/gallium.js` reads `window.React` and sets `window.Gallium`. `supported()`, `setRoomTracking()` and `refreshTheme()` are also exported.
 
 Entry points: the root, or one per component in kebab-case (`@sheikh566/gallium/button`, `/text-field`, `/data-table`, `/combobox`, `/date-range-picker`, `/command-palette`, `/app-shell`, `/stat`, `/empty-state`, `/provider`). Matte components without a floating panel (TextField, Textarea, Field, NumberInput, Skeleton, Breadcrumbs, CommandPalette, AppShell, Stat, EmptyState) pull in no WebGL renderer and no Floating UI. All entry points share one renderer and one WebGL2 context.
 
-Per-component CSS: instead of `gallium.css`, load a token file, `@sheikh566/gallium/css/base.css` once, then `@sheikh566/gallium/css/<kebab-name>.css` per component (`css/text-field.css`, `css/button.css`). Some need others (`select.css`, `combobox.css`, `date-range-picker.css`, `number-input.css`, `textarea.css`, `field.css` need `text-field.css`; `stat.css` needs `skeleton.css`; `data-table.css` needs `checkbox.css`, `pagination.css`, `skeleton.css`); each file's first comment lists them. Do not mix with `gallium.css`.
+Per-component CSS: instead of `gallium.css`, load a token file, `@sheikh566/gallium/css/base.css` once, then `@sheikh566/gallium/css/<kebab-name>.css` per component (`css/text-field.css`, `css/button.css`). Some need others (`select.css`, `combobox.css`, `date-range-picker.css`, `number-input.css`, `textarea.css`, `field.css` need `text-field.css`; `button.css` and `toast.css` need `spinner.css`; `menu.css` needs `button.css`, `spinner.css`; `toaster.css` needs `button.css`, `spinner.css`, `toast.css`; `stat.css` needs `skeleton.css`; `data-table.css` needs `checkbox.css`, `pagination.css`, `skeleton.css`); each file's first comment lists them. Do not mix with `gallium.css`.
 
 CSS: every rule is in `@layer gallium.tokens, gallium.components`; unlayered app CSS wins without `!important`. With Tailwind v4 declare `@layer theme, base, gallium, components, utilities;` before `@import "tailwindcss"` and the Gallium files. Themes: `data-theme="light"` or `"dark"` on `<html>` or on any element (regions nest both ways; the metal reflects the nearest `[data-theme]`). Density: `<GalliumProvider density="compact">` drives both the JS context and the CSS (it wraps children in a `display: contents` element with `data-density`); without a provider, `data-density="compact"` on any element tightens the CSS. Public styling hooks: `--ga-control-height`, `--ga-control-padding-inline`, `--ga-seg-height`, `--ga-option-height`, `--ga-field-gap`, `--ga-card-padding` (`-block`, `-inline`), `--ga-table-cell-padding`, `--ga-table-row-height`, `--ga-menu-max-height`, `--ga-shell-header-padding`, `--ga-shell-main-padding`. State hooks: `data-state`, `data-disabled`, `data-invalid`, `.ga-flat` (flat look), `data-ga-painted` (set after the renderer's first frame; before it, metal shows a flat fill, so server-rendered HTML is never blank).
 
@@ -16,7 +18,7 @@ Behaviour worth knowing: toasts raised while a modal Dialog, Drawer or CommandPa
 
 Conventions shared by every component:
 - `ref` reaches the native control (input, button, textarea, dialog), otherwise the outer element.
-- Other attributes (`id`, `className`, `style`, `data-*`, `aria-*`, handlers) pass through. Your handlers run alongside the component's.
+- Other attributes (`id`, `className`, `style`, `data-*`, `aria-*`, handlers) pass through. Your handlers run after the component's own.
 - State is exposed as `data-state` and `data-disabled`.
 - Value controls take `name`, `form`, `required` and `invalid`, and submit with a native `<form>`.
 - Collections are passed as data (`options`, `items`, `tabs`, `steps`, `columns`). There are no compound child components.
@@ -26,6 +28,10 @@ Conventions shared by every component:
 Stability: 0.x. Stable under semver: exported components, documented props and defaults, ref targets, provider props and string keys, `toast()`, exported types, entry points (including `css/base.css` and `css/<name>.css`), token names, layer names, the styling and state hooks above, and form-submitted names and formats. Not covered: internal class names and DOM structure, exact metal pixels, token values. Until 1.0, breaking changes ship only in minor releases and are listed in the changelog. Testing: Vitest + axe with and without WebGL2, and a Playwright suite in Chromium, Firefox and WebKit that runs in CI on every push and pull request as a release gate. Road to 1.0: translation pass and browser suite in CI are done; remaining are the API review (started: DataTable `clientSort` deprecated for `manualSort`), the right-to-left audit of older components, and a decision on submenus and a vertical slider.
 
 Design rules: metal only on controls a person touches and on one hero surface. Body copy never sits on metal. Status uses oxides: patina (success), brass (warning), rust (error), always with a word. Labels are two or three words, verb first.
+
+## Start
+- [Getting started](docs/getting-started.md): install, the CSS imports, a first component, themes, per-component imports, script tag.
+- [AI agents](docs/ai-agents.md): Markdown docs for agents, a prompt and an AGENTS.md block to paste.
 
 ## Components (42)
 - [Button](docs/components/Button.md): liquid or quiet; loading, icons, href.

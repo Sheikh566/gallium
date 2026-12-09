@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "node ../scripts/build-site.mjs && cf deploy ./public"
+    "build": "node build/build.mjs",
+    "deploy": "npm run build && cf deploy ./public"
   },
   "devDependencies": {
-    "cf": "^1.0.0"
+    "cf": "^1.0.0",
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.1",
+    "shiki": "^4.6.1"
   }
 }

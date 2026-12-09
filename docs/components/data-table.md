@@ -24,7 +24,7 @@ const columns = [
 />
 ```
 
-Server-side sorting and paging: pass `onSortChange` (which turns client sorting off) and `pagination`, and give the table the current page of rows.
+Server-side sorting and paging: set `manualSort`, control `sort` with `onSortChange`, pass `pagination`, and give the table the current page of rows.
 
 ```jsx
 const [sort, setSort] = useState(null);
@@ -37,6 +37,7 @@ const { rows, total, loading } = useBatches({ sort, page, pageSize: 20 });
   data={rows}
   sort={sort}
   onSortChange={setSort}
+  manualSort
   loading={loading}
   pagination={{ page, pageCount: Math.ceil(total / 20), onPageChange: setPage, summary: `${(page - 1) * 20 + 1}–${Math.min(page * 20, total)} of ${total}` }}
 />
@@ -58,8 +59,9 @@ Ten thousand rows in the browser: `virtualize` renders only the rows in view.
 | `hideCaption` | `boolean` | `false` | Keeps the caption for screen readers only. |
 | `sort` | `DataTableSort \| null` | | Controls the sort: `{ key, direction: 'asc' \| 'desc' }`, or `null` for unsorted. |
 | `defaultSort` | `DataTableSort \| null` | `null` | The starting sort when uncontrolled. |
-| `onSortChange` | `(next) => void` | | Called as a header is pressed: ascending, descending, then unsorted. |
-| `clientSort` | `boolean` | `true`, or `false` when `onSortChange` is given | Sorts `data` in the table. Set it to `true` to watch the sort but still sort here. |
+| `onSortChange` | `(next) => void` | | Called as a header is pressed: ascending, descending, then unsorted. The table still sorts `data` unless `manualSort` is set. |
+| `manualSort` | `boolean` | `false` | `data` arrives sorted, from your server. The table shows the sort in its headers and leaves the row order as given. |
+| `clientSort` | `boolean` | `true` | Deprecated: use `manualSort`. `clientSort={false}` is the same as `manualSort`. |
 | `selectable` | `boolean` | `false` | A checkbox on every row and a select-all checkbox in the header. |
 | `selectedIds`, `defaultSelectedIds`, `onSelectionChange` | `string[]`, `string[]`, `(ids) => void` | `[]` | Controlled or uncontrolled selection. |
 | `rowLabel` | `(row, id) => string` | `"Select row {id}"` | Names each row's checkbox. Use a readable field: `(row) => 'Select ' + row.name`. |

@@ -1,0 +1,75 @@
+# Getting started
+
+Install Gallium, load its CSS once, then import components by name.
+
+## Install
+```bash
+npm install @sheikh566/gallium
+```
+
+React 18 or later is a peer dependency. The package is an ES module with types included.
+
+## CSS
+Import these once, at the root of your app, in this order:
+
+```js
+import '@sheikh566/gallium/fonts.css';
+import '@sheikh566/gallium/tokens.css';
+import '@sheikh566/gallium/gallium.css';
+```
+
+- `fonts.css` (optional): loads Unbounded, Instrument Sans and Geist Mono from Google Fonts. Leave it out to self-host them.
+- `tokens.css`: the design tokens (colours, type, spacing, the studio the metal reflects) for Daylight and Night.
+- `gallium.css`: the styles of every component.
+
+## A first component
+```jsx
+import { useState } from 'react';
+import { Button, Toggle } from '@sheikh566/gallium';
+import '@sheikh566/gallium/tokens.css';
+import '@sheikh566/gallium/gallium.css';
+
+export function PourPanel() {
+  const [pouring, setPouring] = useState(false);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+      <Toggle defaultChecked>Auto-calibrate</Toggle>
+      <Button variant="quiet" onClick={() => setPouring(false)}>Cancel pour</Button>
+      <Button loading={pouring} onClick={() => setPouring(true)}>Start pour</Button>
+    </div>
+  );
+}
+```
+
+Each component page lists its props with their defaults, for example [Button](components/Button.md).
+
+## GalliumProvider
+You need it only to change defaults for the app or a region: alloy, size, translated strings, flat mode or density. See [GalliumProvider](components/GalliumProvider.md).
+
+To raise toasts with `toast()`, render one [Toaster](components/Toaster.md) near the root.
+
+## Themes
+`tokens.css` follows `prefers-color-scheme`. Set `data-theme="light"` or `"dark"` on `<html>` to pin a theme, or on any element to theme just that region. The metal in each region reflects that region's theme.
+
+## Without WebGL2
+Every component falls back to a flat, legible fill and keeps working by keyboard. There is nothing to configure. `supported()` returns `false` in that case.
+
+## Next to Tailwind or shadcn/ui
+Load `tokens.prefixed.css` instead of `tokens.css`. Every name in it carries the `ga-` prefix, so nothing collides with your theme. The layer order for Tailwind v4 is in [Theming and integration](theming-and-integration.md).
+
+## One component at a time
+Each component has its own entry point in kebab-case, such as `@sheikh566/gallium/text-field`. For CSS, load a token file, `@sheikh566/gallium/css/base.css` once, then `css/<name>.css` per component in place of `gallium.css`. See [Per-component CSS](theming-and-integration.md#per-component-css).
+
+## Script tag
+```html
+<link rel="stylesheet" href="dist/tokens.css">
+<link rel="stylesheet" href="dist/gallium.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="dist/gallium.js"></script>
+<script>
+  const { Button, Toggle } = window.Gallium;
+</script>
+```
+
+The files are in the package's `dist/` folder. `gallium.js` reads React from `window.React` and sets `window.Gallium`.
