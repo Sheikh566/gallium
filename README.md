@@ -5,7 +5,7 @@
 [![CI](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml/badge.svg)](https://github.com/Sheikh566/gallium/actions/workflows/ci.yml)
 [![minzipped size](https://img.shields.io/bundlephobia/minzip/@sheikh566/gallium?color=8a8f98)](https://bundlephobia.com/package/@sheikh566/gallium)
 
-**[Live demo →](https://galliumui.dev/)** · [Docs](https://galliumui.dev/docs/) · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
+**[Live demo →](https://galliumui.dev/)** · [Docs](https://galliumui.dev/docs/) · [Example dashboard](https://galliumui.dev/examples/dashboard/) · [Figma file](https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components)
 
 [![One silver drop becomes a button, then rolls into a toggle, stretches across a segmented control, draws a checkbox and fills a progress bar, before the Night components and the npm install line](demo/hero.webp)](https://galliumui.dev/)
 

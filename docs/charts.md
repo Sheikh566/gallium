@@ -245,4 +245,4 @@ The same values are in `tokens.json`, under `color.tokens`, for build-time use. 
 
 ## Example
 
-`examples/dashboard` draws a line chart, a bar chart and sparklines in plain SVG (`src/charts.tsx`), next to Gallium controls. Both charts have a keyboard cursor with a live readout, a table view built on DataTable, and loading, empty and error states. The menu on the melt temperature panel previews each state.
+The [example dashboard](https://galliumui.dev/examples/dashboard/) ([source](https://github.com/Sheikh566/gallium/tree/main/examples/dashboard)) draws a line chart, a bar chart and sparklines in plain SVG (`src/charts.tsx`), next to Gallium controls. Both charts have a keyboard cursor with a live readout, a table view built on DataTable, and loading, empty and error states. The menu on the melt temperature panel previews each state.

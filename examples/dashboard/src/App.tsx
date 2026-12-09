@@ -290,7 +290,11 @@ export function App() {
                   { label: 'Settings', onSelect: () => go('settings') },
                   { separator: true },
                   { label: 'Hand over shift', onSelect: () => toast.success('Handover note sent to Jonas Weber') },
-                  { label: 'Sign out', tone: 'rust', onSelect: () => toast('Sign-out is turned off in this example') }
+                  { label: 'Sign out', tone: 'rust', onSelect: () => toast('Sign-out is turned off in this example') },
+                  { separator: true },
+                  { group: 'This example' },
+                  { label: 'View source', onSelect: () => location.assign('https://github.com/Sheikh566/gallium/tree/main/examples/dashboard') },
+                  { label: 'Gallium docs', onSelect: () => location.assign('https://galliumui.dev/docs/') }
                 ]}
               />
             </div>

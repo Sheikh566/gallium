@@ -310,7 +310,7 @@ function landingMain({ components, mdUrl, version }) {
         <h1 id="land-h">Gallium docs</h1>
         <p class="lede">Gallium is a React library of ${total || 42} components. One WebGL2 renderer draws its controls as liquid metal, and they fall back to flat CSS where WebGL2 is missing.</p>
         <div class="land-install">${codeBlock('Install', `<pre><code class="language-bash">${esc(install)}</code></pre>`, { metal: true, line: true })}</div>
-        <p class="land-links"><a href="/docs/getting-started">Getting started</a><a href="/docs/guides/theming">Theming</a><a href="/docs/changelog">Changelog, v${esc(version)}</a></p>
+        <p class="land-links"><a href="/docs/getting-started">Getting started</a><a href="/docs/guides/theming">Theming</a><a href="/examples/dashboard/">Example dashboard</a><a href="/docs/changelog">Changelog, v${esc(version)}</a></p>
       </div>
       <div class="land-tile" aria-hidden="true">
         <div class="tile-slot" id="element-tile"><div class="ga-pool tile"><div class="ga-pool__content"><span class="tile-n text-data">31</span><span class="tile-sym">Ga</span><span class="tile-name text-label">Gallium</span><span class="tile-mp text-data">29.76 °C</span></div></div></div>

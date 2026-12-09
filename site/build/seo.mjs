@@ -17,5 +17,7 @@ export const headers = () =>
     '  Content-Type: text/plain; charset=utf-8',
     '/robots.txt',
     '  Content-Type: text/plain; charset=utf-8',
+    '/examples/dashboard/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
     '',
   ].join('\n');

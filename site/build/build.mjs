@@ -1,5 +1,6 @@
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { buildDashboard, dashboardUrl } from './dashboard.mjs';
 import { createCodeHighlighter } from './highlight.mjs';
 import { buildHomepage, writeOutput } from './homepage.mjs';
 import { createLinkResolver, rewriteMarkdownLinks } from './links.mjs';
@@ -53,6 +54,7 @@ const outputPath = (url) => (url.endsWith('/') ? `${url.slice(1)}index.html` : `
 async function build() {
   rmSync(outDir, { recursive: true, force: true });
   buildHomepage();
+  buildDashboard();
 
   const version = JSON.parse(readFileSync(join(repoDir, 'package.json'), 'utf8')).version;
   const highlight = await createCodeHighlighter();
@@ -133,7 +135,7 @@ async function build() {
   const full = llmsFull(pages.filter((page) => page.kind !== 'changelog'), version);
   assertNoBareTags(full, '/llms-full.txt');
   writeOutput('llms-full.txt', full);
-  writeOutput('sitemap.xml', sitemap(['/', landing.url, ...pages.map((page) => page.url)]));
+  writeOutput('sitemap.xml', sitemap(['/', landing.url, ...pages.map((page) => page.url), dashboardUrl]));
   writeOutput('robots.txt', robots());
   writeOutput('_headers', headers());
 

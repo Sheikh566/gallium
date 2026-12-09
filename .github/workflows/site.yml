@@ -5,13 +5,10 @@ on:
     branches: [main]
     paths:
       - demo/**
-      - dist/fonts.css
-      - dist/tokens.css
-      - dist/gallium.css
-      - dist/gallium.js
+      - dist/**
+      - examples/dashboard/**
       - llms.txt
       - docs/**
-      - README.md
       - CHANGELOG.md
       - package.json
       - site/**
@@ -19,13 +16,10 @@ on:
   pull_request:
     paths:
       - demo/**
-      - dist/fonts.css
-      - dist/tokens.css
-      - dist/gallium.css
-      - dist/gallium.js
+      - dist/**
+      - examples/dashboard/**
       - llms.txt
       - docs/**
-      - README.md
       - CHANGELOG.md
       - package.json
       - site/**
@@ -53,8 +47,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            examples/dashboard/package-lock.json
       - run: npm ci
+      - name: Install the dashboard example
+        run: npm ci
+        working-directory: examples/dashboard
       - name: Check the build
         run: npm run deploy -- --dry-run
       - name: Deploy to galliumui.dev
