@@ -19,3 +19,14 @@
 - `dist/gallium.css` section headers (`/* ---------- ComponentName ---------- */`) are parsed by `scripts/split-css.mjs`; use that exact format when adding component sections and regenerate `dist/css/`.
 - `dist/tokens.json` is the single source of truth for `dist/tokens.css` and `dist/tokens.prefixed.css` via `scripts/generate-tokens.mjs`.
 - Verify `src/`, `dist/`, or `package.json` changes with `npm run typecheck && npm run tokens:check && npm run css:check && npm run bundle:check && npm test`.
+
+## Figma Kit
+
+Gallium has a published Figma Community file: https://www.figma.com/community/file/1711753021211306086/gallium-liquid-metal-react-components. Its sources (`capture.mjs`, `build.mjs`, the plugin and the Community images) live in `launch/figma/`, which is gitignored, so they exist only on the maintainer's machine.
+
+After a change, decide whether the Figma file is now out of date, and say so in your final report:
+
+- **Update needed:** a new or removed component; a new variant, size, state or prop that changes how a component looks; changed tokens (colors, type, radius, spacing); changes to the Daylight or Night look; a changed component count.
+- **No update needed:** bug fixes, performance work, accessibility or keyboard behavior with no visual change, docs, tests and tooling.
+
+When an update is needed, do not edit Figma yourself unless asked. Tell the user what changed and that the kit needs a refresh: recapture with `launch/figma/capture.mjs`, rebuild with `launch/figma/build.mjs`, then update the collage, boards and component count on the Community page before republishing.
