@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="../dist/fonts.css?v=0.7.0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&display=swap">
 <link rel="stylesheet" href="../dist/tokens.css?v=0.7.0">
+<link rel="stylesheet" href="../dist/looks.css?v=0.7.0">
 <link rel="stylesheet" href="../dist/gallium.css?v=0.7.0">
 <style>
   /* Layout: one 1120px column; the hero is the name cast in metal across it, with the pitch below; sections stack, components sit in a dense card grid. */
@@ -31,7 +32,7 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
   .wrap { max-width: var(--page); margin: 0 auto; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
-  a { color: inherit; }
+  a:not([class*="ga-"]) { color: inherit; }
   :focus-visible:not([class*="ga-"]) { outline: 2px solid var(--focus); outline-offset: 3px; }
 
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; flex-wrap: wrap; }
@@ -119,6 +120,44 @@
   .code .label { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
   .code pre { margin: 0; padding: 18px 22px 22px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
 
+  /* Make it yours: the stage, its contrast readout and its CSS on the left, the controls on the right; one column below 900px. */
+  .mk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 32px 56px; align-items: start; }
+  .mk-main { display: grid; gap: 32px; min-width: 0; }
+  .mk-stage { container-type: inline-size; background: var(--ground-raised); border-radius: 22px; box-shadow: var(--shadow-panel); padding: 48px 40px; }
+  .mk-show { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 40px; align-items: center; }
+  .mk-hero { display: grid; justify-items: center; gap: 48px; }
+  .mk-hero .ga-pool { width: min(280px, 100%); box-sizing: border-box; }
+  .mk-kit { display: grid; gap: 24px; justify-items: start; min-width: 0; }
+  .mk-kit .ga-slider, .mk-kit .ga-progress { max-width: none; width: 100%; }
+  .mk-row { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+  @container (max-width: 560px) { .mk-show { grid-template-columns: minmax(0, 1fr); } }
+  .mk-readout { display: grid; gap: 12px; }
+  .mk-contrast { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+  .mk-contrast caption { text-align: start; font: 600 13px/16px var(--font-sans); letter-spacing: 0.02em; padding-bottom: 12px; }
+  .mk-contrast th, .mk-contrast td { text-align: start; font-weight: 400; padding: 10px 16px 10px 0; border-top: 1px solid var(--rule); vertical-align: middle; }
+  .mk-contrast thead th { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); border-top: 0; padding-block: 0 8px; }
+  .mk-contrast tbody th { font-weight: 600; }
+  .mk-contrast td:last-child, .mk-contrast th:last-child { padding-right: 0; }
+  .mk-ratio { font: 500 14px/20px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mk-chose { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+  .mk-readout p, .mk-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--ink-muted); }
+  .mk code { font: 500 12px/1 var(--font-mono); color: var(--ink); background: var(--wash); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+  .mk-controls { display: grid; min-width: 0; }
+  .mk-group { display: grid; gap: 20px; padding-block: 28px; border-top: 1px solid var(--rule); min-width: 0; }
+  .mk-group:first-child { padding-top: 0; border-top: 0; }
+  .mk-group:last-child { padding-bottom: 0; }
+  .mk-legend { margin: 0; font: 600 16px/22px var(--font-sans); }
+  .mk-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .mk-group .ga-slider { max-width: none; }
+  .mk-group .mk-note { margin-top: -10px; }
+  .mk-group .ga-slider__mark-label:first-child { transform: translateX(-11px); }
+  .mk-group .ga-slider__mark-label:last-child { transform: translateX(calc(-100% + 11px)); }
+  .mk-color .ga-field__input { font-family: var(--font-mono); font-size: 14px; }
+  .mk-swatch { display: block; inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .mk-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+  .mk-swatch::-webkit-color-swatch { border: 1px solid var(--edge); border-radius: 50%; }
+  .mk-swatch::-moz-color-swatch { border: 1px solid var(--edge); border-radius: 50%; }
+
   .notes { max-width: 720px; margin-top: 56px; }
   .notes p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 22px; }
 
@@ -137,6 +176,9 @@
     .steps li { grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
     .steps li::before { grid-row: span 2; line-height: 22px; }
     .use { grid-template-columns: minmax(0, 1fr); }
+    .mk { grid-template-columns: minmax(0, 1fr); }
+    .mk-main { display: contents; }
+    .mk-code { order: 1; }
     .glyphs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
@@ -159,6 +201,7 @@
     <a class="mark" href="#top" id="top">Gallium<small>Ga · 31</small></a>
     <nav class="nav" aria-label="Sections">
       <a href="#components">Components</a>
+      <a href="#make">Make it yours</a>
       <a href="#glyphs">Glyphs</a>
       <a href="#use">Install</a>
       <a href="#how">How it works</a>
@@ -195,6 +238,22 @@
     <div class="grid" id="g-feedback"></div>
     <h3 class="group">Layout and navigation <span>9</span></h3>
     <div class="grid" id="g-layout"></div>
+  </div>
+</section>
+
+<section id="make">
+  <div class="wrap">
+    <h2>Make it yours</h2>
+    <p class="sub">Pick one of five looks, or tune the alloy, studio, meniscus and viscosity by hand. The CSS below always matches the stage.</p>
+    <div class="mk">
+      <div class="mk-main">
+        <div class="mk-stage" id="mk-stage" data-look="default"></div>
+        <div class="mk-readout" id="mk-readout"></div>
+        <div class="code mk-code"><div class="code-head"><span class="label" id="mk-file">index.html</span><span class="copy" data-copy="c3"></span></div><pre id="c3">&lt;link rel="stylesheet" href="dist/tokens.css"&gt;
+&lt;link rel="stylesheet" href="dist/gallium.css"&gt;</pre></div>
+      </div>
+      <div class="mk-controls" id="mk-controls"></div>
+    </div>
   </div>
 </section>
 
@@ -560,6 +619,290 @@ import '@sheikh566/gallium/gallium.css';
     return h('figure', { key: s }, h(M.Glyph, { shape: s, size: 84, seed: i + 3, label: s }), h('figcaption', null, s));
   })));
 
+  // Make it yours: one state for the look and every hand-tuned token. A look puts its name on the stage's data-look;
+  // a hand-tuned state is the alloy brandium, set inline on the stage. Recipes are read from the CSS, never copied here.
+  var LOOKS = ['noir', 'holo', 'pearl', 'forge', 'mercury'], OWN = 'brandium';
+  var paper = document.createElement('canvas').getContext('2d');
+  function rgbOf(raw) {
+    paper.fillStyle = '#000'; paper.fillStyle = raw || '#000';
+    var s = paper.fillStyle, m;
+    if (s[0] === '#') return [1, 3, 5].map(function (i) { return parseInt(s.slice(i, i + 2), 16); });
+    m = s.match(/[\d.]+/g) || [0, 0, 0];
+    return [Math.round(+m[0]), Math.round(+m[1]), Math.round(+m[2])];
+  }
+  function hexOf(raw) { return '#' + (typeof raw === 'string' ? rgbOf(raw) : raw).map(function (v) { return v.toString(16).padStart(2, '0'); }).join(''); }
+  function num(raw, fallback) { var v = raw === '' ? NaN : Number(raw); return isFinite(v) ? v : fallback; }
+  function short(v) { return String(Math.round(v * 100) / 100); }
+  function same(a, b) { return Math.abs(a - b) < 1e-6; }
+  function recipeOf(el) {
+    var cs = getComputedStyle(el), read = function (n) { return cs.getPropertyValue('--' + n).trim().replace(/^(["'])(.*)\1$/, '$2'); };
+    var alloy = read('alloy') || 'gallium';
+    return { alloy: alloy, f0: hexOf(read(alloy + '-f0')), finish: num(read(alloy + '-finish'), 0), film: num(read(alloy + '-film'), 0),
+      studio: read('studio') || 'loft', accent: hexOf(read('env-accent')), accent2: hexOf(read('env-accent-2')),
+      meniscus: num(read('meniscus-scale'), 1), viscosity: num(read('viscosity'), 1) };
+  }
+  var recipes = { default: recipeOf(document.documentElement) };
+  (function readLooks() {
+    var shelf = document.createElement('div');
+    shelf.hidden = true;
+    LOOKS.forEach(function (name) { var probe = document.createElement('div'); probe.setAttribute('data-look', name); shelf.appendChild(probe); });
+    document.body.appendChild(shelf);
+    LOOKS.forEach(function (name, i) { recipes[name] = recipeOf(shelf.children[i]); });
+    shelf.remove();
+  })();
+  var looksLoaded = LOOKS.some(function (name) { return JSON.stringify(recipes[name]) !== JSON.stringify(recipes.default); });
+
+  var stageEl = document.getElementById('mk-stage'), rootEl = document.documentElement, stageProps = [], rootProps = [];
+  var metal = Object.assign({ look: 'default', page: false }, recipes.default), metalSubs = [];
+  function ownTokens(s) {
+    var t = {};
+    t['--' + OWN + '-f0'] = s.f0; t['--' + OWN + '-finish'] = short(s.finish); t['--' + OWN + '-film'] = short(s.film);
+    t['--alloy'] = OWN; t['--studio'] = s.studio; t['--env-accent'] = s.accent; t['--env-accent-2'] = s.accent2; t['--meniscus-scale'] = short(s.meniscus);
+    return t;
+  }
+  function writeProps(el, next, had) {
+    had.forEach(function (n) { if (!(n in next)) el.style.removeProperty(n); });
+    Object.keys(next).forEach(function (n) { if (el.style.getPropertyValue(n) !== next[n]) el.style.setProperty(n, next[n]); });
+    return Object.keys(next);
+  }
+  function setAttr(el, name, v) { if (el.getAttribute(name) === v) return; if (v == null) el.removeAttribute(name); else el.setAttribute(name, v); }
+  function applyMetal(s) {
+    var own = s.look === 'custom', root = s.page && own ? ownTokens(s) : {};
+    if (!same(s.viscosity, recipes.default.viscosity)) root['--viscosity'] = short(s.viscosity);
+    setAttr(stageEl, 'data-look', s.look);
+    stageProps = writeProps(stageEl, own ? ownTokens(s) : {}, stageProps);
+    setAttr(rootEl, 'data-look', s.page && LOOKS.indexOf(s.look) >= 0 ? s.look : null);
+    rootProps = writeProps(rootEl, root, rootProps);
+  }
+  function setMetal(patch) {
+    metal = Object.assign({}, metal, patch);
+    applyMetal(metal);
+    metalSubs.forEach(function (f) { f(metal); });
+    watchContrast(2400, true);
+  }
+  function tune(key) {
+    return function (v) {
+      if (typeof v === 'number' ? same(metal[key], v) : metal[key] === v) return;
+      var patch = { look: 'custom' }; patch[key] = v; setMetal(patch);
+    };
+  }
+  function pickLook(name) { setMetal(name === 'custom' ? { look: 'custom' } : Object.assign({ look: name }, recipes[name])); }
+  function useMetal() {
+    var s = React.useState(metal);
+    React.useEffect(function () {
+      metalSubs.push(s[1]); s[1](metal);
+      return function () { metalSubs = metalSubs.filter(function (f) { return f !== s[1]; }); };
+    }, []);
+    return s[0];
+  }
+
+  function cssFor(s) {
+    var link = function (f) { return '<link rel="stylesheet" href="dist/' + f + '.css">'; }, d = recipes.default;
+    if (s.look === 'default') return { file: 'index.html', text: [link('tokens'), link('gallium')].join('\n') };
+    if (s.look !== 'custom') return { file: 'index.html', text: [link('tokens'), link('looks'), link('gallium'), '', '<html data-look="' + s.look + '">'].join('\n') };
+    var t = ownTokens(s), lines = ['--' + OWN + '-f0', '--' + OWN + '-finish', '--' + OWN + '-film', '--alloy'].map(function (n) { return n + ': ' + t[n]; });
+    if (s.studio !== d.studio) lines.push('--studio: ' + s.studio);
+    if (s.accent !== d.accent) lines.push('--env-accent: ' + s.accent);
+    if (s.accent2 !== d.accent2) lines.push('--env-accent-2: ' + s.accent2);
+    if (!same(s.meniscus, d.meniscus)) lines.push('--meniscus-scale: ' + short(s.meniscus));
+    if (!same(s.viscosity, d.viscosity)) lines.push('--viscosity: ' + short(s.viscosity));
+    return { file: 'app.css', text: ':root {\n' + lines.map(function (l) { return '  ' + l + ';'; }).join('\n') + '\n}' };
+  }
+  metalSubs.push(function (s) {
+    var out = cssFor(s);
+    document.getElementById('c3').textContent = out.text;
+    document.getElementById('mk-file').textContent = out.file;
+  });
+
+  function Stage() {
+    return h('div', { className: 'mk-show' },
+      h('div', { className: 'mk-hero' },
+        h(M.Pool, { className: 'mk-pool', droplets: 3, seed: 9 }, h('div', { className: 'text-label' }, 'Batch Ga-2026-11'), h('div', { className: 'text-display', style: { marginTop: 6 } }, '2.4 kg')),
+        h(M.Glyph, { shape: 'drop', size: 72, seed: 5 })),
+      h('div', { className: 'mk-kit' },
+        h('div', { className: 'mk-row' }, h(M.Button, { className: 'mk-btn', iconStart: plus }, 'Start pour'), h(M.Badge, { tone: 'patina' }, 'Sealed')),
+        h('div', { className: 'mk-row' }, h(M.Toggle, { defaultChecked: true }, 'Auto-calibrate'), h(M.Checkbox, { defaultChecked: true }, 'Seal on pour')),
+        h(M.Segmented, { 'aria-label': 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' }),
+        h(M.Slider, { label: 'Pour temperature', min: 25, max: 60, defaultValue: 38, format: function (x) { return x + ' °C'; } }),
+        h(M.Progress, { label: 'Filling vessel', value: 64 })));
+  }
+  mount('mk-stage', h(Stage));
+
+  function ColorField(p) {
+    var text = React.useState(p.value);
+    React.useEffect(function () { text[1](p.value); }, [p.value]);
+    return h(M.TextField, { label: p.label, className: 'mk-color', value: text[0], maxLength: 7, spellCheck: false, autoComplete: 'off',
+      prefix: h('input', { type: 'color', className: 'mk-swatch', value: p.value, 'aria-label': p.label + ' picker', onChange: function (e) { p.onChange(e.target.value); } }),
+      onChange: function (e) { var v = e.target.value.trim(), hex = /^#?([0-9a-f]{6})$/i.exec(v); text[1](v); if (hex) p.onChange('#' + hex[1].toLowerCase()); },
+      onBlur: function () { text[1](p.value); } });
+  }
+  function fixed(n) { return function (x) { return x.toFixed(n); }; }
+  function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+  function lookLine(s) {
+    if (s.look === 'custom') return 'Your own alloy, named ' + OWN + ' in the CSS.';
+    var r = recipes[s.look], room = r.studio === 'loft' ? 'the loft' : 'the ' + r.studio + ' studio';
+    return cap(r.alloy) + ' in ' + room + (s.look === 'default' ? ', as on the rest of this page.' : '.');
+  }
+  var studios = [['loft', 'default'], ['noir', 'dark'], ['horizon', 'dark'], ['aurora', 'pastel'], ['neon', 'dark']].map(function (o) { return { value: o[0], label: cap(o[0]), hint: o[1] }; });
+  function Group(p) { return h('div', { className: 'mk-group', role: 'group', 'aria-labelledby': p.id }, h('h3', { className: 'mk-legend', id: p.id }, p.title), p.children); }
+
+  mount('mk-controls', h(function Controls() {
+    var s = useMetal();
+    return h(React.Fragment, null,
+      h(Group, { id: 'mk-g-look', title: 'Look' },
+        h(M.RadioGroup, { 'aria-label': 'Look', direction: 'row', value: s.look, onChange: pickLook,
+          options: ['default'].concat(LOOKS, ['custom']).map(function (v) { return { value: v, label: cap(v), disabled: !looksLoaded && LOOKS.indexOf(v) >= 0 }; }) }),
+        h('p', { className: 'mk-note' }, looksLoaded ? lookLine(s) : 'looks.css did not load, so only hand tuning works here.')),
+      h(Group, { id: 'mk-g-alloy', title: 'Alloy' },
+        h(ColorField, { label: 'Alloy colour', value: s.f0, onChange: tune('f0') }),
+        h(M.Slider, { label: 'Finish', min: 0, max: 1, step: 0.01, value: s.finish, onChange: tune('finish'), format: fixed(2), marks: [{ value: 0, label: 'Mirror' }, { value: 1, label: 'Satin' }] }),
+        h(M.Slider, { label: 'Film', min: 0, max: 1, step: 0.01, value: s.film, onChange: tune('film'), format: fixed(2), marks: [{ value: 0, label: 'None' }, { value: 1, label: 'Strong' }] })),
+      h(Group, { id: 'mk-g-studio', title: 'Studio' },
+        h(M.Select, { label: 'Studio', options: studios, value: s.studio, onChange: tune('studio') }),
+        h('div', { className: 'mk-pair' },
+          h(ColorField, { label: 'Accent', value: s.accent, onChange: tune('accent') }),
+          h(ColorField, { label: 'Second accent', value: s.accent2, onChange: tune('accent2') })),
+        s.studio === 'loft' ? h('p', { className: 'mk-note' }, 'The loft ignores the accents.') : null),
+      h(Group, { id: 'mk-g-motion', title: 'Meniscus and viscosity' },
+        h(M.Slider, { label: 'Meniscus scale', min: 0.6, max: 1.5, step: 0.05, value: s.meniscus, onChange: tune('meniscus'), format: fixed(2), marks: [{ value: 0.6, label: 'Thin' }, { value: 1.5, label: 'Deep' }] }),
+        h(M.Slider, { label: 'Viscosity', min: 0.5, max: 2, step: 0.1, value: s.viscosity, onChange: tune('viscosity'), format: fixed(1), marks: [{ value: 0.5, label: 'Fast' }, { value: 2, label: 'Slow' }] }),
+        h('p', { className: 'mk-note' }, 'Viscosity applies to the whole page.')),
+      h(Group, { id: 'mk-g-page', title: 'Page' },
+        h(M.Toggle, { checked: s.page, onChange: function (v) { setMetal({ page: v }); } }, 'Whole page'),
+        h('p', { className: 'mk-note' }, 'Puts this metal on every section of this page.')));
+  }));
+
+  // Label contrast: the lowest ratio between a label's colour and the canvas pixels the renderer drew under it.
+  var LIN = new Float64Array(256);
+  for (var li = 0; li < 256; li++) { var lc = li / 255; LIN[li] = lc <= 0.04045 ? lc / 12.92 : Math.pow((lc + 0.055) / 1.055, 2.4); }
+  function lum(c) { return 0.2126 * LIN[c[0]] + 0.7152 * LIN[c[1]] + 0.0722 * LIN[c[2]]; }
+  function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  var reader = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  function textRuns(root) {
+    var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), runs = [], n;
+    while ((n = walk.nextNode())) {
+      if (!n.nodeValue.trim() || n.parentElement.closest('[aria-hidden="true"], .ga-vh')) continue;
+      var r = document.createRange(); r.selectNodeContents(n);
+      var cs = getComputedStyle(n.parentElement);
+      runs.push({ ink: rgbOf(cs.color), text: n.nodeValue, style: cs, rects: Array.prototype.slice.call(r.getClientRects()) });
+    }
+    return runs;
+  }
+  var stencil = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  function letters(run, x, top, height, scale, w, hh) {
+    var cs = run.style, ctx = stencil;
+    if (ctx.canvas.width < w) ctx.canvas.width = w;
+    if (ctx.canvas.height < hh) ctx.canvas.height = hh;
+    ctx.clearRect(0, 0, w, hh);
+    ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + parseFloat(cs.fontSize) * scale + 'px ' + cs.fontFamily;
+    ctx.letterSpacing = (parseFloat(cs.letterSpacing) || 0) * scale + 'px';
+    ctx.textBaseline = 'alphabetic';
+    var m = ctx.measureText(run.text), box = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+    var base = top + (height - box) / 2 + m.fontBoundingBoxAscent;
+    ctx.lineWidth = 2 * scale; ctx.lineJoin = 'round';
+    ctx.fillText(run.text, x, base); ctx.strokeText(run.text, x, base);
+    return ctx.getImageData(0, 0, w, hh).data;
+  }
+  function inkOf(host, ink) {
+    var cs = getComputedStyle(stageEl), side = host.getAttribute('data-ga-ink'), on = host.style.getPropertyValue('--ga-on-metal').trim(), hex = hexOf(ink);
+    var chose = on ? '--ga-on-metal' : side === 'light' ? 'ink-on-dark' : side === 'dark' ? 'ink-on-light' : 'ink';
+    var is = function (n) { return hexOf(cs.getPropertyValue('--' + n).trim()) === hex; };
+    var used = chose === '--ga-on-metal' ? (hexOf(on) === hex ? chose : null) : is(chose) ? chose : null;
+    used = used || ['ink', 'ink-on-dark', 'ink-on-light'].filter(is)[0] || hex;
+    return { used: used, chose: chose };
+  }
+  function measure(host, textRoot, bg) {
+    if (!host || !textRoot) return { state: 'wait' };
+    var runs = textRuns(textRoot), worst = Infinity, k;
+    if (!runs.length) return { state: 'wait' };
+    var ink = inkOf(host, runs[0].ink);
+    if (!M.supported() || host.classList.contains('ga-flat')) {
+      var fill = lum(rgbOf(getComputedStyle(host).backgroundColor));
+      runs.forEach(function (run) { worst = Math.min(worst, ratio(lum(run.ink), fill)); });
+      return { state: 'flat', ratio: Math.floor(worst * 10) / 10, ink: ink.used, chose: ink.chose };
+    }
+    var cv = host.querySelector('canvas.ga-metal');
+    if (!cv || !host.hasAttribute('data-ga-painted') || !cv.width) return { state: 'wait' };
+    var box = cv.getBoundingClientRect(), sx = cv.width / box.width, sy = cv.height / box.height;
+    runs.forEach(function (run) {
+      var inkL = lum(run.ink);
+      run.rects.forEach(function (r) {
+        var x0 = Math.max(0, Math.floor((r.left - box.left) * sx)), y0 = Math.max(0, Math.floor((r.top - box.top) * sy));
+        var x1 = Math.min(cv.width, Math.ceil((r.right - box.left) * sx)), y1 = Math.min(cv.height, Math.ceil((r.bottom - box.top) * sy));
+        var w = x1 - x0, hh = y1 - y0;
+        if (w <= 0 || hh <= 0) return;
+        if (reader.canvas.width < w) reader.canvas.width = w;
+        if (reader.canvas.height < hh) reader.canvas.height = hh;
+        var mask = run.rects.length === 1 ? letters(run, (r.left - box.left) * sx - x0, (r.top - box.top) * sy - y0, r.height * sy, sy, w, hh) : null;
+        reader.globalCompositeOperation = 'copy';
+        reader.drawImage(cv, x0, y0, w, hh, 0, 0, w, hh);
+        var px = reader.getImageData(0, 0, w, hh).data;
+        for (k = 0; k < px.length; k += 4) {
+          if (mask && !mask[k + 3]) continue;
+          var a = px[k + 3] / 255, c = [0, 1, 2].map(function (j) { return Math.round(px[k + j] * a + bg[j] * (1 - a)); });
+          worst = Math.min(worst, ratio(inkL, lum(c)));
+        }
+      });
+    });
+    if (worst === Infinity) return { state: 'wait' };
+    return { state: 'metal', ratio: Math.floor(worst * 10) / 10, ink: ink.used, chose: ink.chose };
+  }
+  function measureStage() {
+    var bg = rgbOf(getComputedStyle(stageEl).backgroundColor), btn = stageEl.querySelector('.mk-btn'), pool = stageEl.querySelector('.mk-pool');
+    return {
+      button: measure(btn, btn && btn.querySelector('.ga-btn__label'), bg),
+      pool: measure(pool, pool && pool.querySelector('.ga-pool__content'), bg)
+    };
+  }
+
+  var showContrast = null, stageSeen = false, watchUntil = 0, watchTimer = 0, lastReading = '';
+  var unread = { button: { state: 'wait' }, pool: { state: 'wait' } };
+  function watchContrast(ms, changed) {
+    watchUntil = Math.max(watchUntil, performance.now() + ms);
+    if (changed && !stageSeen && showContrast) { lastReading = ''; showContrast(unread); }
+    if (!watchTimer && stageSeen) watchTimer = setTimeout(sampleContrast, 60);
+  }
+  function sampleContrast() {
+    watchTimer = 0;
+    if (!stageSeen || !showContrast) return;
+    var now = performance.now(), reading = measureStage(), key = JSON.stringify(reading);
+    if (key !== lastReading) { lastReading = key; showContrast(reading); watchUntil = Math.max(watchUntil, now + 600); }
+    if (now < watchUntil) watchTimer = setTimeout(sampleContrast, 120);
+  }
+  new IntersectionObserver(function (es) { stageSeen = es[0].isIntersecting; if (stageSeen) watchContrast(1500); }).observe(stageEl);
+  window.addEventListener('pointermove', function () { if (stageSeen) watchContrast(1400); }, { passive: true });
+  window.addEventListener('resize', function () { watchContrast(1000); });
+  ['pointerdown', 'keydown', 'focusin'].forEach(function (n) { stageEl.addEventListener(n, function () { watchContrast(1500); }); });
+  new MutationObserver(function () { watchContrast(1500, true); }).observe(rootEl, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(function () { watchContrast(800); }).observe(stageEl, { attributes: true, subtree: true, attributeFilter: ['data-ga-ink', 'data-ga-painted', 'class', 'style'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { watchContrast(1500, true); });
+
+  function verdict(r) {
+    if (r.ratio >= 7) return h(M.Badge, { tone: 'patina' }, 'Meets 7:1');
+    return h(M.Badge, { tone: r.ratio >= 4.5 ? 'brass' : 'rust' }, r.ratio >= 4.5 ? 'Below 7:1' : 'Below 4.5:1');
+  }
+  mount('mk-readout', h(function Readout() {
+    var st = React.useState(null), r = st[0];
+    React.useEffect(function () { showContrast = st[1]; watchContrast(1500); return function () { showContrast = null; }; }, []);
+    var rows = [['button', 'Button'], ['pool', 'Pool']], flat = r && (r.button.state === 'flat' || r.pool.state === 'flat');
+    return h(React.Fragment, null,
+      h('table', { className: 'mk-contrast' },
+        h('caption', null, 'Label contrast'),
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Surface'), h('th', { scope: 'col' }, 'Lowest'), h('th', { scope: 'col' }, '7:1'), h('th', { scope: 'col' }, 'Ink'))),
+        h('tbody', null, rows.map(function (row) {
+          var m = r && r[row[0]], ready = m && m.state !== 'wait';
+          return h('tr', { key: row[0] },
+            h('th', { scope: 'row' }, row[1]),
+            h('td', { className: 'mk-ratio' }, ready ? m.ratio.toFixed(1) + ':1' : 'Measuring'),
+            h('td', null, ready ? verdict(m) : null),
+            h('td', null, ready ? h(React.Fragment, null, h('code', null, m.ink), m.chose !== m.ink ? h('span', { className: 'mk-chose' }, 'The renderer chose ', h('code', null, m.chose), '.') : null) : null));
+        }))),
+      h('p', null, flat
+        ? 'WebGL2 is unavailable here, so the stage shows flat fills. Each ratio compares the label with its flat fill.'
+        : 'Each ratio is the lowest between the label colour and any metal pixel under its letters, read from the surface\u2019s canvas.'));
+  }));
+  metalSubs.forEach(function (f) { f(metal); });
+
   function showLinkedSpec() {
     var id = location.hash.slice(1), tries = 0;
     if (id.indexOf('c-') !== 0) return;
@@ -843,7 +1186,7 @@ import '@sheikh566/gallium/gallium.css';
     var moving = Math.abs(rotTo[0] - rot[0]) + Math.abs(rotTo[1] - rot[1]) > 0.002;
     if (visible && (hot > 0.05 || tour || hand.on || moving || ripples.length)) wake();
   }
-  function wake() { if (!raf) { if (!last || performance.now() - last > 200) last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function wake() { if (!raf && W) { if (!last || performance.now() - last > 200) last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   function place(ev) {
     var b = canvas.getBoundingClientRect();

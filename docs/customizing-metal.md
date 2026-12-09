@@ -243,6 +243,7 @@ The renderer marks the surface's host element. Gallium's CSS reads the marks, so
 
 - A surface inside another marked surface, such as a Button in a Pool, gets its own marks. It never inherits the outer surface's label colour.
 - Small beads and Glyphs carry no text, so they get only `--ga-metal-fill`.
+- An unlayered reset such as `a { color: inherit; }` beats Gallium's layered rules. A link-based label, such as the current NavList link, then takes its parent's colour and loses its ink. Put the reset in a layer below `gallium`, or keep it off Gallium's classes with `a:not([class*="ga-"])`.
 - Set `--on-<name>` when your brand needs a fixed label colour on its alloy:
 
 ```css

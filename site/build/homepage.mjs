@@ -7,6 +7,7 @@ const copies = [
   ['demo/og.png', 'og.png'],
   ['dist/fonts.css', 'dist/fonts.css'],
   ['dist/tokens.css', 'dist/tokens.css'],
+  ['dist/looks.css', 'dist/looks.css'],
   ['dist/gallium.css', 'dist/gallium.css'],
   ['dist/gallium.js', 'dist/gallium.js'],
 ];
