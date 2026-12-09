@@ -9,6 +9,7 @@ Metal
 - These three entry points now include the WebGL2 renderer. `CommandPalette` used to carry neither the renderer nor Floating UI; it still has no Floating UI.
 
 Demo page
+- New hero: the name is cast in solid gallium across the page. The pointer or a finger warms it past 29.8 °C, so the letters it passes turn liquid, sag and drip, then set again. A readout shows the temperature under the pointer. Without WebGL2 the name is plain type.
 - The page's own scroll bar takes the theme's colours. It stays the browser's bar, as the ScrollArea guidelines ask for page scrolling.
 
 ## 0.6.6 - 2026-12-09
