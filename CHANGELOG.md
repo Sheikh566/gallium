@@ -25,6 +25,7 @@ Labels
 - It warns once per alloy when even the better ink stays under 4.5:1. `--on-<name>` fixes an alloy's label colour.
 - It marks the surface's host with `data-ga-ink="light"` or `"dark"`, inline `--ga-on-metal` and inline `--ga-metal-fill`. The fill is the alloy's `-flat` colour, or the metal's own flat top at rest when the ink would not hold 7:1 on the flat fill. Gallium's CSS reads them, and they are public styling hooks. With the default tokens, gallium surfaces get no marks.
 - Every built-in alloy in the loft, and every look, is tested to 7:1 in both themes. Gilt reaches 7:1 at the centre of a face and at least 6:1 at the corners of a large surface with the room turned far, as it did before. Every built-in alloy in every studio stays above 4.5:1.
+- In every look the rim highlight stays clear of a medium Button's letters, so the lowest pixel in the band the letters fill also holds 7:1. A browser test checks that band in both themes.
 
 Flat mode
 - Copper, rose, obsidian, bismuth and pearl have a flat fill for each theme (`--<name>-flat`). It shows in flat mode, without WebGL2 and before the first frame. Gallium and gilt keep their grey fill.

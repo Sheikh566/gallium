@@ -10,6 +10,8 @@ const LOOKS = ['noir', 'holo', 'pearl', 'forge', 'mercury'].map((l) => 'look-' +
 const REST_ROTATION: [number, number] = [0.42, -0.18];
 const FLAT_TOP_TOLERANCE = 3;
 const FACE_POINTS: Array<[number, number]> = [[0, 0], [-40, -15], [40, 15]];
+const LETTER_RISE_EM = 0.74;
+const LETTER_DROP_EM = 0.2;
 
 async function loadMetals(page: Page, theme: 'light' | 'dark', ids: string[]) {
   await page.goto(HARNESS + '?fixture=metals&theme=' + theme + '&metals=' + ids.join(','));
@@ -22,10 +24,10 @@ async function loadMetals(page: Page, theme: 'light' | 'dark', ids: string[]) {
   return true;
 }
 
-interface Contrast { median: number; p10: number; coverage: number; ink: string; side: string | null }
+interface Contrast { median: number; p10: number; lowest: number; coverage: number; ink: string; side: string | null }
 
 function labelContrast(page: Page, testId: string, labelSelector = '.ga-btn__label'): Promise<Contrast> {
-  return page.evaluate(({ id, labelSelector }) => {
+  return page.evaluate(({ id, labelSelector, rise, drop }) => {
     const rgba = (css: string): number[] => {
       const c = document.createElement('canvas'); c.width = c.height = 1;
       const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillStyle = css; x.fillRect(0, 0, 1, 1);
@@ -47,16 +49,28 @@ function labelContrast(page: Page, testId: string, labelSelector = '.ga-btn__lab
     const cr = canvas.getBoundingClientRect(), lr = letters.getBoundingClientRect(), sx = canvas.width / cr.width, sy = canvas.height / cr.height;
     const x0 = Math.max(0, Math.floor((lr.left - cr.left) * sx)), y0 = Math.max(0, Math.floor((lr.top - cr.top) * sy));
     const w = Math.max(1, Math.min(canvas.width - x0, Math.ceil(lr.width * sx))), hgt = Math.max(1, Math.min(canvas.height - y0, Math.ceil(lr.height * sy)));
-    const data = canvas.getContext('2d')!.getImageData(x0, y0, w, hgt).data;
+    const pixels = canvas.getContext('2d')!;
+    const against = (d: Uint8ClampedArray, i: number) => ratio(lum(over([d[i], d[i + 1], d[i + 2], d[i + 3] / 255], behind)), tl);
+    const data = pixels.getImageData(x0, y0, w, hgt).data;
     const ratios: number[] = []; let covered = 0;
     for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3] / 255; if (a > 0.9) covered++;
-      ratios.push(ratio(lum(over([data[i], data[i + 1], data[i + 2], a], behind)), tl));
+      if (data[i + 3] / 255 > 0.9) covered++;
+      ratios.push(against(data, i));
     }
     ratios.sort((a, b) => a - b);
     const at = (q: number) => ratios[Math.min(ratios.length - 1, Math.floor(q * ratios.length))];
-    return { median: at(0.5), p10: at(0.1), coverage: covered / ratios.length, ink, side };
-  }, { id: testId, labelSelector });
+    const words = document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode() as Text;
+    const line = document.createElement('span'), onBaseline = document.createElement('span');
+    onBaseline.style.cssText = 'display:inline-block;width:0;height:0';
+    words.replaceWith(line); line.append(onBaseline, words);
+    const baseline = (onBaseline.getBoundingClientRect().bottom - cr.top) * sy, em = parseFloat(getComputedStyle(label).fontSize) * sy;
+    line.replaceWith(words);
+    const bandTop = Math.max(0, Math.floor(baseline - rise * em)), bandBottom = Math.min(canvas.height, Math.ceil(baseline + drop * em));
+    const band = pixels.getImageData(x0, bandTop, w, bandBottom - bandTop).data;
+    let lowest = Infinity;
+    for (let i = 0; i < band.length; i += 4) lowest = Math.min(lowest, against(band, i));
+    return { median: at(0.5), p10: at(0.1), lowest, coverage: covered / ratios.length, ink, side };
+  }, { id: testId, labelSelector, rise: LETTER_RISE_EM, drop: LETTER_DROP_EM });
 }
 
 function centre(page: Page, selector: string, at?: (w: number, h: number, dpr: number) => [number, number], offset: [number, number] = [0, 0]): Promise<number[]> {
@@ -101,14 +115,15 @@ for (const theme of ['light', 'dark'] as const) {
       }
     });
 
-    test('every look keeps its labels at 7:1 on rendered metal', async ({ page }) => {
+    test('every look keeps its labels at 7:1 on rendered metal, and its rim highlight clear of the letters', async ({ page }) => {
       test.skip(!(await loadMetals(page, theme, LOOKS)), 'needs WebGL2');
       for (const id of LOOKS) {
         const c = await labelContrast(page, 'btn-' + id);
-        test.info().annotations.push({ type: 'contrast', description: `${id}: ink ${c.ink} (${c.side || 'natural'}), median ${c.median.toFixed(2)}:1, p10 ${c.p10.toFixed(2)}:1` });
+        test.info().annotations.push({ type: 'contrast', description: `${id}: ink ${c.ink} (${c.side || 'natural'}), median ${c.median.toFixed(2)}:1, p10 ${c.p10.toFixed(2)}:1, lowest in the letters' band ${c.lowest.toFixed(2)}:1` });
         expect(c.coverage, id).toBeGreaterThan(0.95);
         expect(c.median, id + ' median').toBeGreaterThanOrEqual(7);
         expect(c.p10, id + ' p10').toBeGreaterThanOrEqual(4.5);
+        expect(c.lowest, id + ' lowest in the band its letters fill').toBeGreaterThanOrEqual(7);
       }
     });
 

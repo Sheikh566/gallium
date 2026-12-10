@@ -24,7 +24,7 @@ import '@sheikh566/gallium/gallium.css';
 | --- | --- | --- | --- |
 | `noir` | `obsidian` | `noir` | Rim-lit black chrome with slightly thinner rims. On a dark ground its small indicators are lit cold blue. |
 | `holo` | `bismuth` | `neon` | Holographic chrome that shifts through purple, blue and pink. Slightly deeper rims and quicker motion. |
-| `pearl` | `pearl` | `aurora` | Soft pastel pearl with a satin finish. Deep rims and slow, heavy motion. |
+| `pearl` | `pearl` | `aurora` | Soft pastel pearl with a satin finish. Slightly deeper rims and slow, heavy motion. |
 | `forge` | `copper` | `horizon` | Warm copper under a low sun. Deeper rims and slow, heavy motion. |
 | `mercury` | `gallium` | `loft` | Thin, fast mirror chrome. Thin rims and quick, bouncy motion. |
 
