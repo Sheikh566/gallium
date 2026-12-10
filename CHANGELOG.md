@@ -33,6 +33,7 @@ Flat mode
 
 Rendering
 - Metal now shows in Chrome on the Android emulator. There every copy of the WebGL2 canvas into a 2D canvas comes out blank, so surfaces stayed empty in 0.7.0 as well. The renderer tests the copy once when it starts. Where the copy is blank it reads the pixels back instead and draws them into each surface's canvas. Every other browser keeps the copy it had.
+- Rims no longer break into blocky seams on PowerVR GPUs such as the Pixel 10's, where they did in 0.7.0 as well. That GPU's shader compiler made neighbouring cells of the rim noise disagree on the corner they share. The noise now offsets its corners in integers. The default look still renders the same pixels in Chromium, Firefox and WebKit, as the pixel test confirms. The demo hero's melt has the same change.
 
 Types
 - `Alloy` is `'gallium' | 'gilt' | 'copper' | 'rose' | 'obsidian' | 'bismuth' | 'pearl'` or any other string, so a custom alloy name type-checks.

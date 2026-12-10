@@ -19,6 +19,12 @@ describe('fragment shader', () => {
     expect(FS).toContain('vec3 col=(uLook.x>0.0?satin(rv):room(rv))*F;if(uLook.y>0.0)col*=film(ct,rv);');
   });
 
+  it('offsets the noise lattice corners in integers, so neighbouring cells hash the corner they share to one value', () => {
+    const vnoise = FS.slice(FS.indexOf('float vnoise('), FS.indexOf('float dot2('));
+    expect(vnoise.match(/hash\(vec2\(i(\+ivec2\([01],[01]\))?\)\)/g)).toHaveLength(4);
+    expect(vnoise).not.toContain('+vec2(');
+  });
+
   it('blurs with at most eight extra room() samples', () => {
     const satin = FS.slice(FS.indexOf('vec3 satin('), FS.indexOf('vec3 film('));
     expect(satin).toContain('for(int i=0;i<8;i++)');

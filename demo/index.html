@@ -951,8 +951,9 @@ import '@sheikh566/gallium/gallium.css';
     'const float PI=3.14159265; const float uCeil=1.0;',
     'float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}',
     'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
-    'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);',
-    ' return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}',
+    // PowerVR's shader compiler folds a float corner offset into the hash's multiply, so two cells disagree on the corner they share; integer offsets stay exact.
+    'float vnoise(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);',
+    ' return mix(mix(hash(vec2(i)),hash(vec2(i+ivec2(1,0))),u.x),mix(hash(vec2(i+ivec2(0,1))),hash(vec2(i+ivec2(1,1))),u.x),u.y);}',
     'const float CELL_HALF=' + (CELL / 2).toFixed(1) + ';',
     'float sdfAt(vec2 p){return texture(uSdf,p/uRes).r;}',
     'float heat(vec2 p){vec2 u=(p+CELL_HALF)/uGrid,o=vec2(CELL_HALF)/uGrid;',

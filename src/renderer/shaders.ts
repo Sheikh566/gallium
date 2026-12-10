@@ -37,8 +37,9 @@ export const FS = [
   'float gB;',
   'float sw(float a,float b,float x){float s=sign(a-b)*gB;return ss(a+s,b-s,x);}',
   'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
-  'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);',
-  ' return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}',
+  /* PowerVR's shader compiler folds a float corner offset into the hash's multiply, so two cells disagree on the corner they share; integer offsets stay exact. */
+  'float vnoise(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);',
+  ' return mix(mix(hash(vec2(i)),hash(vec2(i+ivec2(1,0))),u.x),mix(hash(vec2(i+ivec2(0,1))),hash(vec2(i+ivec2(1,1))),u.x),u.y);}',
   'float dot2(vec2 v){return dot(v,v);}',
   'float sdBox(vec2 p,vec2 hs,float r){r=min(r,min(hs.x,hs.y));vec2 q=abs(p)-hs+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}',
   'float sdCap(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float t=clamp(dot(pa,ba)/max(dot(ba,ba),1e-4),0.0,1.0);return length(pa-ba*t)-r;}',
