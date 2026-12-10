@@ -30,12 +30,16 @@ Flat mode
 - Copper, rose, obsidian, bismuth and pearl have a flat fill for each theme (`--<name>-flat`). It shows in flat mode, without WebGL2 and before the first frame. Gallium and gilt keep their grey fill.
 - A surface waiting for its first frame already takes the ink its metal will have. Where that ink would not hold 7:1 on the flat fill, it shows the metal's own flat top at rest, so a dark look does not flicker when the page loads.
 
+Rendering
+- Metal now shows in Chrome on the Android emulator. There every copy of the WebGL2 canvas into a 2D canvas comes out blank, so surfaces stayed empty in 0.7.0 as well. The renderer tests the copy once when it starts. Where the copy is blank it reads the pixels back instead and draws them into each surface's canvas. Every other browser keeps the copy it had.
+
 Types
 - `Alloy` is `'gallium' | 'gilt' | 'copper' | 'rose' | 'obsidian' | 'bismuth' | 'pearl'` or any other string, so a custom alloy name type-checks.
 
 Docs
 - New guide: [Customizing the metal](docs/customizing-metal.md). Theming and integration, the brand book, GalliumProvider and every component with an `alloy` prop list the new values and tokens.
 - The demo page has a Make it yours section. Pick a look or tune the metal on live components, read the measured label contrast, and copy the CSS.
+- The demo page's hero keeps its plain heading where the browser cannot show the cast name, as on the Android emulator.
 
 Changes that can affect existing code
 - The renderer now reads `--alloy`, `--studio`, `--meniscus-scale` and `--viscosity`, plain or with the `--ga-` prefix, and treats any element with `data-look` as a metal scope. An app that uses these names for something else changes the metal. A value that is not an alloy or a studio falls back to gallium or loft, and an unknown alloy warns in the console.

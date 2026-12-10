@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Button, Badge, Toggle, GalliumProvider, useGallium } from '../src';
 import { E, readThemeFor } from '../src/renderer/engine';
 import { lin, parseColor } from '../src/renderer/color';
+import { opaquePixel } from './gl';
 
 const calls = { webgl2: 0, uniforms: [] as Array<[string, number[]]> };
 const blits = new Map<HTMLCanvasElement, number>();
@@ -27,7 +28,7 @@ function fakeGL(): WebGL2RenderingContext {
   if (type === '2d') {
     const cv = this;
     return new Proxy({} as Record<string, unknown>, {
-      get: (t, k: string) => k === 'drawImage' ? () => { blits.set(cv, (blits.get(cv) || 0) + 1); } : k in t ? t[k] : k === 'then' ? undefined : noop,
+      get: (t, k: string) => k === 'drawImage' ? () => { blits.set(cv, (blits.get(cv) || 0) + 1); } : k in t ? t[k] : k === 'then' ? undefined : k === 'getImageData' ? opaquePixel : noop,
       set: (t, k: string, v) => { t[k] = v; return true; }
     });
   }

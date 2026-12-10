@@ -1,5 +1,7 @@
 function noop() { return {}; }
 
+export function opaquePixel() { return { data: [255, 255, 255, 255] }; }
+
 function fakeWebGL2(): WebGL2RenderingContext {
   const consts: Record<string, number> = {
     COMPILE_STATUS: 0x8b81, LINK_STATUS: 0x8b82, VERTEX_SHADER: 0x8b31, FRAGMENT_SHADER: 0x8b30,
@@ -19,7 +21,7 @@ function fakeWebGL2(): WebGL2RenderingContext {
 function fake2d(): CanvasRenderingContext2D {
   const state: Record<string, unknown> = {};
   return new Proxy(state, {
-    get(t, k: string) { return k in t ? t[k] : k === 'then' ? undefined : noop; },
+    get(t, k: string) { return k in t ? t[k] : k === 'then' ? undefined : k === 'getImageData' ? opaquePixel : noop; },
     set(t, k: string, v) { t[k] = v; return true; }
   }) as unknown as CanvasRenderingContext2D;
 }

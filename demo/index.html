@@ -1223,8 +1223,17 @@ import '@sheikh566/gallium/gallium.css';
     width = cast.clientWidth;
     build(); simulate(0); readTheme(); draw();
   }
+  // Chrome on the Android emulator neither shows nor copies a WebGL canvas, so the plain heading stays there.
+  function shows() {
+    var probe = document.createElement('canvas').getContext('2d'), w = probe.canvas.width, h = probe.canvas.height;
+    probe.drawImage(canvas, 0, 0, w, h);
+    var d = probe.getImageData(0, 0, w, h).data;
+    for (var i = 3; i < d.length; i += 4) if (d[i]) return true;
+    return false;
+  }
   document.fonts.load('800 100px Unbounded', 'Gallium').then(function () {
     fit();
+    if (!shows()) return;
     cast.classList.add('is-live'); thermo.hidden = false;
     if (matchMedia('(hover: none)').matches) how.textContent = 'Gallium melts at 29.8 °C. Your hand is warmer, so touch the name.';
     new ResizeObserver(fit).observe(cast);

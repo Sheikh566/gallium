@@ -68,6 +68,7 @@ export function init(): boolean {
     const cv = document.createElement('canvas');
     const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'low-power' });
     if (!gl || !build(gl)) return false;
+    readsBack = !copiesTo2d(gl);
     cv.addEventListener('webglcontextlost', (e) => {
       e.preventDefault(); E.ok = false; E.lost = true;
       E.items.forEach((it) => { it.host.removeAttribute(PAINTED); });
@@ -232,7 +233,7 @@ function fit(s: Slot): boolean {
     cv.style.width = s.W + 'px'; cv.style.height = s.H + 'px';
     cv.style.left = cv.style.top = -B + 'px';
   }
-  return !!(it.ctx || (it.ctx = cv.getContext('2d')));
+  return !!(it.ctx || (it.ctx = cv.getContext('2d', { willReadFrequently: readsBack })));
 }
 
 const SHRINK_AFTER = 30;
@@ -255,6 +256,18 @@ function pack(slots: Slot[], from: number): number {
 }
 
 let stage: CanvasRenderingContext2D | null = null;
+let readsBack = false;
+let atlasPixels = new Uint8Array(0);
+
+/* Chrome on the Android emulator hands a 2D canvas a blank image for every copy of a WebGL canvas; readPixels still returns the picture. */
+function copiesTo2d(gl: WebGL2RenderingContext): boolean {
+  const probe = document.createElement('canvas').getContext('2d');
+  if (!probe) return true;
+  gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  probe.drawImage(gl.canvas, 0, 0);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  return probe.getImageData(0, 0, 1, 1).data[3] > 0;
+}
 
 function snapshot(G: HTMLCanvasElement, wide: number, tall: number): HTMLCanvasElement | null {
   if (!stage) stage = document.createElement('canvas').getContext('2d');
@@ -267,12 +280,44 @@ function snapshot(G: HTMLCanvasElement, wide: number, tall: number): HTMLCanvasE
   return cv;
 }
 
+function copy(slots: Slot[], from: number, to: number, wide: number, tall: number): void {
+  const still = snapshot(E.cv!, wide, tall);
+  if (!still) return;
+  for (let i = from; i < to; i++) {
+    const s = slots[i], ctx = s.it.ctx!;
+    if (!s.drawn) continue;
+    ctx.clearRect(0, 0, s.w, s.h);
+    ctx.drawImage(still, s.x, tall - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
+  }
+}
+
+function readBack(slots: Slot[], from: number, to: number, wide: number, tall: number): void {
+  const gl = E.gl!;
+  if (atlasPixels.length < wide * tall * 4) atlasPixels = new Uint8Array(wide * tall * 4);
+  gl.readPixels(0, 0, wide, tall, gl.RGBA, gl.UNSIGNED_BYTE, atlasPixels);
+  for (let i = from; i < to; i++) {
+    const s = slots[i];
+    if (s.drawn) s.it.ctx!.putImageData(straightAlpha(atlasPixels, wide, s), 0, 0);
+  }
+}
+
+function straightAlpha(premultiplied: Uint8Array, wide: number, s: Slot): ImageData {
+  const image = new ImageData(s.w, s.h), out = image.data;
+  for (let y = 0; y < s.h; y++) {
+    let at = ((s.y + s.h - 1 - y) * wide + s.x) * 4, to = y * s.w * 4;
+    for (let x = 0; x < s.w; x++, at += 4, to += 4) {
+      const alpha = premultiplied[at + 3], k = alpha ? 255 / alpha : 0;
+      out[to] = premultiplied[at] * k; out[to + 1] = premultiplied[at + 1] * k; out[to + 2] = premultiplied[at + 2] * k; out[to + 3] = alpha;
+    }
+  }
+  return image;
+}
+
 function render(now: number): void {
   const slots: Slot[] = [];
   for (let i = 0; i < queue.length; i++) { const s = measure(queue[i]); if (s) slots.push(s); }
   queue.length = 0;
   for (let i = slots.length - 1; i >= 0; i--) if (!fit(slots[i])) slots.splice(i, 1);
-  const G = E.cv!;
   for (let from = 0; from < slots.length;) {
     const to = pack(slots, from);
     let wide = 0, tall = 0;
@@ -281,13 +326,7 @@ function render(now: number): void {
       paint(s, now);
       if (s.drawn) { wide = Math.max(wide, s.x + s.w); tall = Math.max(tall, s.y + s.h); }
     }
-    const still = wide && tall ? snapshot(G, wide, tall) : null;
-    for (let i = from; i < to; i++) {
-      const s = slots[i], ctx = s.it.ctx!;
-      if (!s.drawn || !still) continue;
-      ctx.clearRect(0, 0, s.w, s.h);
-      ctx.drawImage(still, s.x, tall - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
-    }
+    if (wide && tall) (readsBack ? readBack : copy)(slots, from, to, wide, tall);
     from = to;
   }
   for (let i = 0; i < slots.length; i++) {

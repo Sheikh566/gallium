@@ -7,6 +7,7 @@ import { readThemeFor, materialOf, scopeRoot, parseNumber, parseStudio } from '.
 import { chooseInk, applyLabel, forgetLabel, INK_ATTR, ON_METAL, METAL_FILL, type MetalLabel } from '../src/renderer/ink';
 import { lin, parseColor, type RGBA } from '../src/renderer/color';
 import type { Item, Model } from '../src/renderer/types';
+import { opaquePixel } from './gl';
 
 const uniforms: Array<[string, number[]]> = [];
 function noop() { return {}; }
@@ -22,7 +23,7 @@ function fakeGL(): WebGL2RenderingContext {
 }
 (HTMLCanvasElement.prototype as any).getContext = function (type: string) {
   if (type === 'webgl2') return fakeGL();
-  if (type === '2d') return new Proxy({} as Record<string, unknown>, { get: (t, k: string) => (k in t ? t[k] : k === 'then' ? undefined : noop), set: (t, k: string, v) => { t[k] = v; return true; } });
+  if (type === '2d') return new Proxy({} as Record<string, unknown>, { get: (t, k: string) => (k in t ? t[k] : k === 'then' ? undefined : k === 'getImageData' ? opaquePixel : noop), set: (t, k: string, v) => { t[k] = v; return true; } });
   return null;
 };
 

@@ -953,6 +953,7 @@ var Gallium = (() => {
       const cv = document.createElement("canvas");
       const gl = cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: "low-power" });
       if (!gl || !build(gl)) return false;
+      readsBack = !copiesTo2d(gl);
       cv.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         E.ok = false;
@@ -1169,7 +1170,7 @@ var Gallium = (() => {
       cv.style.height = s.H + "px";
       cv.style.left = cv.style.top = -B + "px";
     }
-    return !!(it.ctx || (it.ctx = cv.getContext("2d")));
+    return !!(it.ctx || (it.ctx = cv.getContext("2d", { willReadFrequently: readsBack })));
   }
   var SHRINK_AFTER = 30;
   var roomy = 0;
@@ -1200,6 +1201,18 @@ var Gallium = (() => {
     return i;
   }
   var stage = null;
+  var readsBack = false;
+  var atlasPixels = new Uint8Array(0);
+  function copiesTo2d(gl) {
+    const probe2 = document.createElement("canvas").getContext("2d");
+    if (!probe2) return true;
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    probe2.drawImage(gl.canvas, 0, 0);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return probe2.getImageData(0, 0, 1, 1).data[3] > 0;
+  }
   function snapshot(G, wide, tall) {
     if (!stage) stage = document.createElement("canvas").getContext("2d");
     if (!stage) return null;
@@ -1210,6 +1223,39 @@ var Gallium = (() => {
     stage.drawImage(G, 0, G.height - tall, wide, tall, 0, 0, wide, tall);
     return cv;
   }
+  function copy(slots, from, to, wide, tall) {
+    const still = snapshot(E.cv, wide, tall);
+    if (!still) return;
+    for (let i = from; i < to; i++) {
+      const s = slots[i], ctx = s.it.ctx;
+      if (!s.drawn) continue;
+      ctx.clearRect(0, 0, s.w, s.h);
+      ctx.drawImage(still, s.x, tall - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
+    }
+  }
+  function readBack(slots, from, to, wide, tall) {
+    const gl = E.gl;
+    if (atlasPixels.length < wide * tall * 4) atlasPixels = new Uint8Array(wide * tall * 4);
+    gl.readPixels(0, 0, wide, tall, gl.RGBA, gl.UNSIGNED_BYTE, atlasPixels);
+    for (let i = from; i < to; i++) {
+      const s = slots[i];
+      if (s.drawn) s.it.ctx.putImageData(straightAlpha(atlasPixels, wide, s), 0, 0);
+    }
+  }
+  function straightAlpha(premultiplied, wide, s) {
+    const image = new ImageData(s.w, s.h), out = image.data;
+    for (let y = 0; y < s.h; y++) {
+      let at2 = ((s.y + s.h - 1 - y) * wide + s.x) * 4, to = y * s.w * 4;
+      for (let x = 0; x < s.w; x++, at2 += 4, to += 4) {
+        const alpha = premultiplied[at2 + 3], k = alpha ? 255 / alpha : 0;
+        out[to] = premultiplied[at2] * k;
+        out[to + 1] = premultiplied[at2 + 1] * k;
+        out[to + 2] = premultiplied[at2 + 2] * k;
+        out[to + 3] = alpha;
+      }
+    }
+    return image;
+  }
   function render(now) {
     const slots = [];
     for (let i = 0; i < queue.length; i++) {
@@ -1218,7 +1264,6 @@ var Gallium = (() => {
     }
     queue.length = 0;
     for (let i = slots.length - 1; i >= 0; i--) if (!fit(slots[i])) slots.splice(i, 1);
-    const G = E.cv;
     for (let from = 0; from < slots.length; ) {
       const to = pack(slots, from);
       let wide = 0, tall = 0;
@@ -1230,13 +1275,7 @@ var Gallium = (() => {
           tall = Math.max(tall, s.y + s.h);
         }
       }
-      const still = wide && tall ? snapshot(G, wide, tall) : null;
-      for (let i = from; i < to; i++) {
-        const s = slots[i], ctx = s.it.ctx;
-        if (!s.drawn || !still) continue;
-        ctx.clearRect(0, 0, s.w, s.h);
-        ctx.drawImage(still, s.x, tall - s.y - s.h, s.w, s.h, 0, 0, s.w, s.h);
-      }
+      if (wide && tall) (readsBack ? readBack : copy)(slots, from, to, wide, tall);
       from = to;
     }
     for (let i = 0; i < slots.length; i++) {

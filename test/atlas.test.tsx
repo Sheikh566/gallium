@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { useMetal, useModel, metalCanvas } from '../src/renderer/hooks';
 import type { Model } from '../src/renderer/types';
+import { opaquePixel } from './gl';
 
 type Rect = [number, number, number, number];
 const log: Array<{ op: 'paint' | 'snapshot' | 'copy'; rect: Rect }> = [];
@@ -32,7 +33,9 @@ function recorder(handlers: Record<string, (...a: any[]) => unknown>): any {
   }
   if (type === '2d') {
     return recorder({
-      drawImage: (src: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number) => {
+      getImageData: opaquePixel,
+      drawImage: (src: HTMLCanvasElement, sx: number, sy: number, sw?: number, sh?: number) => {
+        if (sw === undefined || sh === undefined) return;
         if (src === shared) { log.push({ op: 'snapshot', rect: [sx, shared.height - sy - sh, sw, sh] }); return; }
         const taken = log.filter((e) => e.op === 'snapshot').pop()!.rect;
         log.push({ op: 'copy', rect: [sx, taken[1] + taken[3] - sy - sh, sw, sh] });
