@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.GALLIUM_PW_PORT || 4178);
+const SOFTWARE_RENDERER_TIMEOUT = 60_000;
 
 export default defineConfig({
   testDir: 'test/browser',
@@ -24,6 +25,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      timeout: SOFTWARE_RENDERER_TIMEOUT,
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] }

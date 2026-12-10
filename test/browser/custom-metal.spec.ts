@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { atRest, trackFrames } from './frames';
 import { flatTop, type Lighting, type Vec3 } from '../../src/renderer/metal';
 import { lin, parseColor } from '../../src/renderer/color';
 import { parseNumber, parseStudio } from '../../src/renderer/theme';
@@ -170,24 +171,25 @@ const VISIBLE_CONTRAST = 1.5;
 const VISIBLE_SHARE = 0.35;
 
 async function loadIndicators(page: Page, theme: 'light' | 'dark', ids: string[]) {
+  await trackFrames(page);
   await page.goto(HARNESS + '?fixture=metals&kit=indicators&theme=' + theme + '&metals=' + ids.join(','));
   await page.waitForFunction(() => (window as any).__ready === true);
   if (!(await page.evaluate(() => (window as any).Gallium.supported()))) return false;
   for (const id of ids) for (const kind of INDICATORS) {
     await expect(page.getByTestId(kind + '-' + id).locator('[data-ga-painted]').first()).toBeAttached({ timeout: 15_000 });
   }
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(1500);
+  await atRest(page);
   return true;
 }
 
-async function visibleShare(page: Page, testId: string): Promise<number> {
-  const el = page.getByTestId(testId);
-  const lit = (await el.screenshot()).toString('base64');
-  await el.evaluate((n) => n.querySelectorAll('canvas.ga-metal').forEach((c) => { (c as HTMLElement).style.visibility = 'hidden'; }));
-  const bare = (await el.screenshot()).toString('base64');
-  await el.evaluate((n) => n.querySelectorAll('canvas.ga-metal').forEach((c) => { (c as HTMLElement).style.visibility = ''; }));
-  return el.evaluate(async (n, { shots, bar }) => {
+async function visibleShares(page: Page, testIds: string[]): Promise<Record<string, number>> {
+  const showMetal = (visibility: string) => page.evaluate((v) => document.querySelectorAll<HTMLElement>('canvas.ga-metal').forEach((c) => { c.style.visibility = v; }), visibility);
+  const shoot = async () => (await page.screenshot({ fullPage: true })).toString('base64');
+  const lit = await shoot();
+  await showMetal('hidden');
+  const bare = await shoot();
+  await showMetal('');
+  return page.evaluate(async ({ shots, ids, bar }) => {
     const decode = async (b64: string) => {
       const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
       const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
@@ -198,32 +200,38 @@ async function visibleShare(page: Page, testId: string): Promise<number> {
       const f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
       return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
     };
-    const box = n.getBoundingClientRect(), s = a.width / box.width;
-    let seen = 0, visible = 0;
-    n.querySelectorAll('canvas.ga-metal').forEach((cv) => {
-      const canvas = cv as HTMLCanvasElement, cr = canvas.getBoundingClientRect(), k = canvas.width / cr.width;
-      const px = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-        if (px[(y * canvas.width + x) * 4 + 3] < 230) continue;
-        const sx = Math.floor((cr.left - box.left + (x + 0.5) / k) * s), sy = Math.floor((cr.top - box.top + (y + 0.5) / k) * s);
-        if (sx < 0 || sy < 0 || sx >= a.width || sy >= a.height) continue;
-        const i = (sy * a.width + sx) * 4, la = lum(a.data, i), lb = lum(b.data, i);
-        seen++;
-        if ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) >= bar) visible++;
-      }
-    });
-    return seen ? visible / seen : 0;
-  }, { shots: [lit, bare], bar: VISIBLE_CONTRAST });
+    const s = devicePixelRatio, shares: Record<string, number> = {};
+    for (const id of ids) {
+      const n = document.querySelector('[data-testid="' + id + '"]')!, box = n.getBoundingClientRect();
+      let seen = 0, visible = 0;
+      n.querySelectorAll('canvas.ga-metal').forEach((cv) => {
+        const canvas = cv as HTMLCanvasElement, cr = canvas.getBoundingClientRect(), k = canvas.width / cr.width;
+        const px = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+          if (px[(y * canvas.width + x) * 4 + 3] < 230) continue;
+          const cx = cr.left + (x + 0.5) / k, cy = cr.top + (y + 0.5) / k;
+          if (cx < box.left || cy < box.top || cx >= box.right || cy >= box.bottom) continue;
+          const sx = Math.floor((cx + scrollX) * s), sy = Math.floor((cy + scrollY) * s);
+          if (sx >= a.width || sy >= a.height) continue;
+          const i = (sy * a.width + sx) * 4, la = lum(a.data, i), lb = lum(b.data, i);
+          seen++;
+          if ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) >= bar) visible++;
+        }
+      });
+      shares[id] = seen ? visible / seen : 0;
+    }
+    return shares;
+  }, { shots: [lit, bare], ids: testIds, bar: VISIBLE_CONTRAST });
 }
 
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme === 'light' ? 'Daylight' : 'Night'}: a checked tick, a Slider fill and a Tabs thread differ from what is behind them by ${VISIBLE_CONTRAST}:1 over ${VISIBLE_SHARE * 100}% of their area in every look`, async ({ page }) => {
-    const ids = ['default', ...LOOKS];
+    const ids = ['default', ...LOOKS], indicators = ids.flatMap((id) => INDICATORS.map((kind) => kind + '-' + id));
     test.skip(!(await loadIndicators(page, theme, ids)), 'needs WebGL2');
-    for (const id of ids) for (const kind of INDICATORS) {
-      const share = await visibleShare(page, kind + '-' + id);
-      test.info().annotations.push({ type: 'visible', description: `${kind}-${id}: ${(share * 100).toFixed(0)}% at ${VISIBLE_CONTRAST}:1 or more` });
-      expect(share, kind + '-' + id).toBeGreaterThanOrEqual(VISIBLE_SHARE);
+    const shares = await visibleShares(page, indicators);
+    for (const indicator of indicators) {
+      test.info().annotations.push({ type: 'visible', description: `${indicator}: ${(shares[indicator] * 100).toFixed(0)}% at ${VISIBLE_CONTRAST}:1 or more` });
+      expect(shares[indicator], indicator).toBeGreaterThanOrEqual(VISIBLE_SHARE);
     }
   });
 }
@@ -233,12 +241,12 @@ for (const theme of ['light', 'dark'] as const) {
     const warnings: string[] = [];
     page.on('console', (m) => { if (m.type() === 'warning' && m.text().includes('labels on alloy')) warnings.push(m.text()); });
     const ids = ['default', ...LOOKS];
+    await trackFrames(page);
     await page.goto(HARNESS + '?fixture=metals&kit=beads&theme=' + theme + '&metals=' + ids.join(','));
     await page.waitForFunction(() => (window as any).__ready === true);
     test.skip(!(await page.evaluate(() => (window as any).Gallium.supported())), 'needs WebGL2');
     for (const id of ids) await expect(page.locator(`[data-testid="stepper-${id}"][data-ga-painted]`)).toBeAttached({ timeout: 15_000 });
-    await page.mouse.move(0, 0);
-    await page.waitForTimeout(1500);
+    await atRest(page);
     for (const id of ids) {
       for (const kind of ['slider', 'toggle']) {
         const marked = await page.getByTestId(kind + '-' + id).evaluate((n) => n.matches('[data-ga-ink]') || !!n.querySelector('[data-ga-ink]'));

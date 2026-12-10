@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { atRest, trackFrames } from './frames';
 
 const HARNESS = '/test/browser/harness.html';
 const IDS = ['default', 'look-noir', 'look-holo'];
@@ -26,12 +27,12 @@ async function blankEveryWebGLCopy(page: Page) {
 }
 
 async function load(page: Page): Promise<boolean> {
+  await trackFrames(page);
   await page.goto(HARNESS + '?fixture=metals&theme=light&metals=' + IDS.join(','));
   await page.waitForFunction(() => (window as any).__ready === true);
   if (!(await page.evaluate(() => (window as any).Gallium.supported()))) return false;
   for (const id of SURFACES) await expect(page.getByTestId(id)).toHaveAttribute('data-ga-painted', '', { timeout: 15_000 });
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(1500);
+  await atRest(page);
   return true;
 }
 
