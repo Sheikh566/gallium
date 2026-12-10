@@ -77,19 +77,21 @@ Some files build on others (`select.css` needs `text-field.css`, for example); t
 ### With a script tag (no build step)
 
 ```html
-<link rel="stylesheet" href="dist/fonts.css">   <!-- optional: the three Google Fonts -->
-<link rel="stylesheet" href="dist/tokens.css">
-<link rel="stylesheet" href="dist/gallium.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sheikh566/gallium@0.8/dist/fonts.css">   <!-- optional: the three Google Fonts -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sheikh566/gallium@0.8/dist/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sheikh566/gallium@0.8/dist/gallium.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="dist/gallium.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@sheikh566/gallium@0.8/dist/gallium.js"></script>
 ```
 
 ```jsx
 const { Pool, Button, Toggle } = window.Gallium;
 ```
 
-`dist/gallium.js` reads React from `window.React` and `window.ReactDOM`, and sets `window.Gallium`. `dist/gallium.d.ts` types that global.
+jsDelivr serves these files from the npm package, and `@0.8` follows patch releases. To host them yourself, copy them from the package's `dist/` folder.
+
+`gallium.js` reads React from `window.React` and `window.ReactDOM`, and sets `window.Gallium`. `dist/gallium.d.ts` types that global.
 
 ### Fonts
 
