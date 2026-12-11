@@ -7,9 +7,14 @@
     "deploy": "npm run build && cf deploy ./public"
   },
   "devDependencies": {
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource-variable/unbounded": "5.3.1",
     "cf": "^1.0.0",
     "github-slugger": "^2.0.0",
     "marked": "^18.4.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "shiki": "^4.6.1"
   }
 }

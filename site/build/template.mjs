@@ -1,9 +1,9 @@
+import { fontPreload } from './fonts.mjs';
+
 const SITE = 'https://galliumui.dev';
 const REPO = 'https://github.com/Sheikh566/gallium';
 const NPM = 'https://www.npmjs.com/package/@sheikh566/gallium';
 const PKG = '@sheikh566/gallium';
-const REACT_UMD = 'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js';
-const REACT_DOM_UMD = 'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js';
 const THEME_KEY = 'gallium-theme';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -65,10 +65,9 @@ function markPropLists(html) {
   }).join('');
 }
 
-function head({ kind, title, description, url, mdUrl, version }) {
+function head({ kind, title, description, url, mdUrl, assets }) {
   const pageTitle = kind === 'landing' ? 'Gallium docs' : `${title} | Gallium docs`;
   const canonical = absolute(url);
-  const v = esc(version);
   const themeBoot = `(function(){var d=document.documentElement;d.className+=' js';try{var t=localStorage.getItem('${THEME_KEY}');if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}})();`;
   return `<head>
 <meta charset="utf-8">
@@ -89,10 +88,12 @@ function head({ kind, title, description, url, mdUrl, version }) {
 <meta name="color-scheme" content="light dark">
 <script>${themeBoot}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/dist/fonts.css?v=${v}">
-<link rel="stylesheet" href="/dist/tokens.css?v=${v}">
-<link rel="stylesheet" href="/dist/gallium.css?v=${v}">
-<link rel="stylesheet" href="/docs/assets/docs.css?v=${v}">
+${fontPreload(assets.fonts.latin['Instrument Sans'])}
+${fontPreload(assets.fonts.latin.Unbounded)}
+<link rel="stylesheet" href="${assets.fonts.stylesheet}">
+<link rel="stylesheet" href="${assets.dist['tokens.css']}">
+<link rel="stylesheet" href="${assets.dist['gallium.css']}">
+<link rel="stylesheet" href="${assets.docsCss}">
 </head>`;
 }
 
@@ -340,12 +341,11 @@ function landingMain({ components, mdUrl, version }) {
 </main>`;
 }
 
-function scripts(version) {
-  const v = esc(version);
-  return `<script src="${REACT_UMD}" defer></script>
-<script src="${REACT_DOM_UMD}" defer></script>
-<script src="/dist/gallium.js?v=${v}" defer></script>
-<script src="/docs/assets/docs.js?v=${v}" defer></script>`;
+function scripts(assets) {
+  return `<script src="${assets.react}" defer></script>
+<script src="${assets.reactDom}" defer></script>
+<script src="${assets.dist['gallium.js']}" defer></script>
+<script src="${assets.docsJs}" defer></script>`;
 }
 
 /**
@@ -367,7 +367,7 @@ ${sidebar(nav, url, version)}
 ${main}
 </div>
 <div id="palette"></div>
-${scripts(version)}
+${scripts(props.assets)}
 </body>
 </html>
 `;

@@ -1,30 +1,42 @@
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fontPreload } from './fonts.mjs';
+import { writeOutput } from './output.mjs';
 import { outDir, repoDir } from './paths.mjs';
 
 const copies = [
   ['demo/favicon.svg', 'favicon.svg'],
   ['demo/og.png', 'og.png'],
-  ['dist/fonts.css', 'dist/fonts.css'],
-  ['dist/tokens.css', 'dist/tokens.css'],
-  ['dist/looks.css', 'dist/looks.css'],
-  ['dist/gallium.css', 'dist/gallium.css'],
-  ['dist/gallium.js', 'dist/gallium.js'],
 ];
 
-export function buildHomepage() {
-  const demo = readFileSync(join(repoDir, 'demo/index.html'), 'utf8');
-  const page = demo.replaceAll('"../dist/', '"dist/');
-  if (page.includes('../dist/')) throw new Error('demo/index.html still points outside the site after rewriting ../dist/');
-  writeOutput('index.html', page);
-  for (const [from, to] of copies) {
-    mkdirSync(dirname(join(outDir, to)), { recursive: true });
-    cpSync(join(repoDir, from), join(outDir, to));
-  }
+const externalSources = ['../dist/', 'fonts.googleapis.com', 'cdnjs.cloudflare.com'];
+
+function replaceTag(page, pattern, replacement) {
+  if (!pattern.test(page)) throw new Error(`demo/index.html has no tag matching ${pattern}`);
+  return page.replace(pattern, replacement);
 }
 
-export function writeOutput(path, content) {
-  const file = join(outDir, path);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, content);
+function selfHost(demo, assets) {
+  const { fonts } = assets;
+  const fontTags = [
+    fontPreload(fonts.latin.Unbounded),
+    fontPreload(fonts.latin['Instrument Sans']),
+    `<link rel="stylesheet" href="${fonts.stylesheet}">`,
+  ].join('\n');
+  let page = replaceTag(demo, /<link rel="stylesheet" href="\.\.\/dist\/fonts\.css[^"]*">/, fontTags);
+  page = replaceTag(page, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Unbounded:wght@800[^"]*">/, `<style>${fonts.heroCss}</style>`);
+  page = replaceTag(page, /"https:\/\/cdnjs\.cloudflare\.com\/[^"]*\/react\.production\.min\.js"/, `"${assets.react}"`);
+  page = replaceTag(page, /"https:\/\/cdnjs\.cloudflare\.com\/[^"]*\/react-dom\.production\.min\.js"/, `"${assets.reactDom}"`);
+  page = page.replace(/"\.\.\/dist\/([\w.-]+)\?v=[^"]*"/g, (match, file) => {
+    if (!assets.dist[file]) throw new Error(`demo/index.html loads dist/${file}, which the site does not publish`);
+    return `"${assets.dist[file]}"`;
+  });
+  const left = externalSources.filter((source) => page.includes(source));
+  if (left.length) throw new Error(`The homepage still loads from ${left.join(', ')} after rewriting demo/index.html`);
+  return page;
+}
+
+export function buildHomepage(assets) {
+  writeOutput('index.html', selfHost(readFileSync(join(repoDir, 'demo/index.html'), 'utf8'), assets));
+  for (const [from, to] of copies) cpSync(join(repoDir, from), join(outDir, to));
 }

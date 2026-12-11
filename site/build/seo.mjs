@@ -1,3 +1,4 @@
+import { staticPrefix } from './output.mjs';
 import { origin } from './paths.mjs';
 
 export function sitemap(urls) {
@@ -18,6 +19,8 @@ export const headers = () =>
     '/robots.txt',
     '  Content-Type: text/plain; charset=utf-8',
     '/examples/dashboard/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    `${staticPrefix}*`,
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
   ].join('\n');

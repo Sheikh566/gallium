@@ -1,15 +1,17 @@
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { buildAssets } from './assets.mjs';
 import { buildDashboard, dashboardUrl } from './dashboard.mjs';
 import { createCodeHighlighter } from './highlight.mjs';
-import { buildHomepage, writeOutput } from './homepage.mjs';
+import { buildHomepage } from './homepage.mjs';
 import { createLinkResolver, rewriteMarkdownLinks } from './links.mjs';
 import { liveLink } from './live.mjs';
 import { indexLine, llmsFull, llmsIndex } from './llms.mjs';
 import { assertNoBareTags, assertUniqueIds, isReservedId } from './checks.mjs';
 import { describeText, renderMarkdown, splitTitle } from './markdown.mjs';
 import { buildNav, descriptionOverrides, sidebarPages } from './pages.mjs';
-import { assetsDir, origin, outDir, repoDir } from './paths.mjs';
+import { writeOutput } from './output.mjs';
+import { origin, outDir, repoDir } from './paths.mjs';
 import { headers, robots, sitemap } from './seo.mjs';
 import { renderPage } from './template.mjs';
 
@@ -54,8 +56,9 @@ const outputPath = (url) => (url.endsWith('/') ? `${url.slice(1)}index.html` : `
 
 async function build() {
   rmSync(outDir, { recursive: true, force: true });
-  buildHomepage();
-  buildDashboard();
+  const assets = buildAssets();
+  buildHomepage(assets);
+  buildDashboard(assets);
 
   const version = JSON.parse(readFileSync(join(repoDir, 'package.json'), 'utf8')).version;
   const highlight = await createCodeHighlighter();
@@ -95,6 +98,7 @@ async function build() {
       prev: i > 0 ? step(pages[i - 1]) : { title: 'Docs', url: landing.url },
       next: i < pages.length - 1 ? step(pages[i + 1]) : null,
       version,
+      assets,
       live: page.kind === 'component' ? liveLink(page.title) : null,
     });
     assertUniqueIds(html, page.url);
@@ -116,6 +120,7 @@ async function build() {
     prev: null,
     next: step(pages[0]),
     version,
+    assets,
     components,
   });
   assertUniqueIds(landingHtml, landing.url);
@@ -140,8 +145,6 @@ async function build() {
   writeOutput('sitemap.xml', sitemap(['/', landing.url, ...pages.map((page) => page.url), dashboardUrl]));
   writeOutput('robots.txt', robots());
   writeOutput('_headers', headers());
-
-  if (existsSync(assetsDir)) cpSync(assetsDir, join(outDir, 'docs/assets'), { recursive: true });
 
   console.log(`Built ${pages.length + 1} docs pages into ${relative(process.cwd(), outDir) || '.'}`);
 }
