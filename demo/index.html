@@ -118,6 +118,7 @@
   .code { position: relative; background: var(--well); border-radius: 18px; box-shadow: var(--shadow-well), inset 0 0 0 1px var(--edge); min-width: 0; display: grid; grid-template-rows: auto 1fr; }
   .code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 22px; border-bottom: 1px solid var(--rule); }
   .code .label { font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+  .code-tools { display: flex; align-items: center; gap: 4px; }
   .code pre { margin: 0; padding: 18px 22px 22px; overflow-x: auto; font: 500 13px/21px var(--font-mono); color: var(--ink); }
 
   /* Make it yours: the stage, its contrast readout and its CSS on the left, the controls on the right; one column below 900px. */
@@ -179,14 +180,28 @@
     .mk { grid-template-columns: minmax(0, 1fr); }
     .mk-main { display: contents; }
     .mk-code { order: 1; }
+    /* The stage stays in view while the controls scroll under it, so every change is seen as it happens. */
+    .mk-stage { position: sticky; top: 0; z-index: 2; order: -1; padding: 20px; border-radius: 0 0 22px 22px; }
+    .mk-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; }
+    .mk-hero { gap: 16px; }
+    .mk-hero .ga-glyph, .mk-kit > .ga-progress, .mk-kit > .ga-slider, .mk-kit > .ga-seg { display: none; }
+    .mk-kit { gap: 14px; }
+    .mk-controls :focus { scroll-margin-top: 320px; }
     .glyphs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
     .grid { grid-template-columns: minmax(0, 1fr); }
   }
+  @media (max-width: 360px) {
+    .mk-show { grid-template-columns: minmax(0, 1fr); }
+    .mk-hero .ga-pool { width: 100%; }
+  }
   @media (max-width: 520px) {
-    .nav a, .mark small { display: none; }
-    .top { flex-wrap: nowrap; }
+    .mark small { display: none; }
+    /* Below 520px the sections become one row that scrolls sideways under the name. */
+    .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; gap: 18px; margin-inline: calc(-1 * var(--gutter)); padding: 6px var(--gutter); scrollbar-width: none; }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a { white-space: nowrap; }
     section[id] { padding-block: 52px; }
     .glyphs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
     #hero-cta { gap: 8px; }
@@ -249,8 +264,8 @@
       <div class="mk-main">
         <div class="mk-stage" id="mk-stage" data-look="default"></div>
         <div class="mk-readout" id="mk-readout"></div>
-        <div class="code mk-code"><div class="code-head"><span class="label" id="mk-file">index.html</span><span class="copy" data-copy="c3"></span></div><pre id="c3">&lt;link rel="stylesheet" href="dist/tokens.css"&gt;
-&lt;link rel="stylesheet" href="dist/gallium.css"&gt;</pre></div>
+        <div class="code mk-code"><div class="code-head"><span id="mk-source"></span><span class="code-tools"><span id="mk-share"></span><span class="copy" data-copy="c3"></span></span></div><pre id="c3">import '@sheikh566/gallium/tokens.css';
+import '@sheikh566/gallium/gallium.css';</pre></div>
       </div>
       <div class="mk-controls" id="mk-controls"></div>
     </div>
@@ -369,6 +384,7 @@ import '@sheikh566/gallium/gallium.css';
 
   mount('hero-cta', h(React.Fragment, null,
     h(M.Button, { size: 'lg', onClick: function () { go('components'); } }, 'Browse components'),
+    h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('make'); } }, 'Restyle it'),
     h(M.Button, { size: 'lg', variant: 'quiet', onClick: function () { go('use'); } }, 'Install')));
 
   function specId(name) { return 'c-' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(); }
@@ -653,7 +669,9 @@ import '@sheikh566/gallium/gallium.css';
   var looksLoaded = LOOKS.some(function (name) { return JSON.stringify(recipes[name]) !== JSON.stringify(recipes.default); });
 
   var stageEl = document.getElementById('mk-stage'), rootEl = document.documentElement, stageProps = [], rootProps = [];
-  var metal = Object.assign({ look: 'default', page: false }, recipes.default), metalSubs = [];
+  var metal = Object.assign({ look: 'default', base: 'default', page: false }, recipes.default), metalSubs = [];
+  var studioAccents = {};
+  ['default'].concat(LOOKS).forEach(function (name) { var r = recipes[name]; if (!studioAccents[r.studio]) studioAccents[r.studio] = [r.accent, r.accent2]; });
   function ownTokens(s) {
     var t = {};
     t['--' + OWN + '-f0'] = s.f0; t['--' + OWN + '-finish'] = short(s.finish); t['--' + OWN + '-film'] = short(s.film);
@@ -683,10 +701,22 @@ import '@sheikh566/gallium/gallium.css';
   function tune(key) {
     return function (v) {
       if (typeof v === 'number' ? same(metal[key], v) : metal[key] === v) return;
-      var patch = { look: 'custom' }; patch[key] = v; setMetal(patch);
+      var patch = { look: 'custom', base: baseOf(metal) }, paired = studioAccents[metal.studio], next = studioAccents[v];
+      patch[key] = v;
+      if (key === 'studio' && next && paired && metal.accent === paired[0] && metal.accent2 === paired[1]) { patch.accent = next[0]; patch.accent2 = next[1]; }
+      setMetal(patch);
     };
   }
-  function pickLook(name) { setMetal(name === 'custom' ? { look: 'custom' } : Object.assign({ look: name }, recipes[name])); }
+  function baseOf(s) { return s.look === 'custom' ? s.base : s.look; }
+  function pickLook(name) { setMetal(name === 'custom' ? { look: 'custom', base: baseOf(metal) } : Object.assign({ look: name, base: name }, recipes[name])); }
+  function changesOf(s) {
+    var b = recipes[s.base], c = {};
+    if (s.look !== 'custom') return c;
+    if (s.f0 !== b.f0 || !same(s.finish, b.finish) || !same(s.film, b.film)) c.alloy = true;
+    ['studio', 'accent', 'accent2'].forEach(function (k) { if (s[k] !== b[k]) c[k] = true; });
+    ['meniscus', 'viscosity'].forEach(function (k) { if (!same(s[k], b[k])) c[k] = true; });
+    return c;
+  }
   function useMetal() {
     var s = React.useState(metal);
     React.useEffect(function () {
@@ -696,23 +726,95 @@ import '@sheikh566/gallium/gallium.css';
     return s[0];
   }
 
+  var CDN = 'https://cdn.jsdelivr.net/npm/@sheikh566/gallium@0.8/dist/', source = 'npm';
   function cssFor(s) {
-    var link = function (f) { return '<link rel="stylesheet" href="dist/' + f + '.css">'; }, d = recipes.default;
-    if (s.look === 'default') return { file: 'index.html', text: [link('tokens'), link('gallium')].join('\n') };
-    if (s.look !== 'custom') return { file: 'index.html', text: [link('tokens'), link('looks'), link('gallium'), '', '<html data-look="' + s.look + '">'].join('\n') };
-    var t = ownTokens(s), lines = ['--' + OWN + '-f0', '--' + OWN + '-finish', '--' + OWN + '-film', '--alloy'].map(function (n) { return n + ': ' + t[n]; });
-    if (s.studio !== d.studio) lines.push('--studio: ' + s.studio);
-    if (s.accent !== d.accent) lines.push('--env-accent: ' + s.accent);
-    if (s.accent2 !== d.accent2) lines.push('--env-accent-2: ' + s.accent2);
-    if (!same(s.meniscus, d.meniscus)) lines.push('--meniscus-scale: ' + short(s.meniscus));
-    if (!same(s.viscosity, d.viscosity)) lines.push('--viscosity: ' + short(s.viscosity));
-    return { file: 'app.css', text: ':root {\n' + lines.map(function (l) { return '  ' + l + ';'; }).join('\n') + '\n}' };
+    var look = baseOf(s), c = changesOf(s), files = ['tokens'].concat(look === 'default' ? [] : ['looks'], ['gallium']), t = [];
+    if (c.alloy) t.push('--' + OWN + '-f0: ' + s.f0, '--' + OWN + '-finish: ' + short(s.finish), '--' + OWN + '-film: ' + short(s.film), '--alloy: ' + OWN);
+    if (c.studio) t.push('--studio: ' + s.studio);
+    if (c.accent) t.push('--env-accent: ' + s.accent);
+    if (c.accent2) t.push('--env-accent-2: ' + s.accent2);
+    if (c.meniscus) t.push('--meniscus-scale: ' + short(s.meniscus));
+    if (c.viscosity) t.push('--viscosity: ' + short(s.viscosity));
+    var pairs = t.map(function (l) { var i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2)]; });
+    var setLook = look === 'default' ? null : "document.documentElement.dataset.look = '" + look + "';";
+    if (source === 'cdn') {
+      var out = files.map(function (f) { return '<link rel="stylesheet" href="' + CDN + f + '.css">'; });
+      if (t.length) out.push('<style>', '  :root {', t.map(function (l) { return '    ' + l + ';'; }).join('\n'), '  }', '</style>');
+      if (setLook) out.push('<script>' + setLook + '<\/script>');
+      return out.join('\n');
+    }
+    var lines = files.map(function (f) { return "import '@sheikh566/gallium/" + f + ".css';"; });
+    if (setLook || pairs.length) lines.push('');
+    if (setLook) lines.push(setLook);
+    pairs.forEach(function (p) { lines.push("document.documentElement.style.setProperty('" + p[0] + "', '" + p[1] + "');"); });
+    return lines.join('\n');
   }
+
+  // The playground's state lives in the hash, so a reload keeps it and the URL can be shared: #make?look=noir.
+  var STUDIOS = ['loft', 'noir', 'horizon', 'aurora', 'neon'];
+  var RANGES = { finish: [0, 1], film: [0, 1], meniscus: [0.6, 1.5], viscosity: [0.5, 2] };
+  var SHARE = { f0: 'alloy', finish: 'finish', film: 'film', studio: 'studio', accent: 'accent', accent2: 'accent2', meniscus: 'meniscus', viscosity: 'viscosity' };
+  function hashOf(s) {
+    var q = [], c = changesOf(s);
+    if (s.look !== 'custom') { if (s.look !== 'default') q.push('look=' + s.look); }
+    else {
+      if (s.base !== 'default') q.push('look=' + s.base);
+      Object.keys(SHARE).forEach(function (k) {
+        var group = k === 'f0' || k === 'finish' || k === 'film' ? 'alloy' : k;
+        if (!c[group]) return;
+        var v = s[k];
+        q.push(SHARE[k] + '=' + (typeof v === 'number' ? short(v) : String(v).replace('#', '')));
+      });
+    }
+    if (s.page) q.push('page=1');
+    return q.length ? '#make?' + q.join('&') : '#make';
+  }
+  function readHash() {
+    var m = /^#make\?(.*)$/.exec(location.hash);
+    if (!m) return null;
+    var q = {}, patch;
+    var decode = function (v) { try { return decodeURIComponent(v); } catch (e) { return ''; } };
+    m[1].split('&').forEach(function (pair) { var kv = pair.split('='); if (kv[0]) q[decode(kv[0])] = decode(kv[1] || ''); });
+    var base = LOOKS.indexOf(q.look) >= 0 && looksLoaded ? q.look : 'default';
+    patch = Object.assign({ look: base, base: base, page: q.page === '1' }, recipes[base]);
+    var hex = function (v) { return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : null; };
+    var tuned = {};
+    Object.keys(SHARE).forEach(function (k) {
+      var raw = q[SHARE[k]]; if (raw == null) return;
+      var range = RANGES[k], n = range ? num(raw, null) : null;
+      var v = k === 'f0' || k === 'accent' || k === 'accent2' ? hex(raw)
+        : k === 'studio' ? (STUDIOS.indexOf(raw) >= 0 ? raw : null)
+        : n == null ? null : Math.min(range[1], Math.max(range[0], n));
+      if (v != null) tuned[k] = v;
+    });
+    if (Object.keys(tuned).length) Object.assign(patch, tuned, { look: 'custom' });
+    return patch;
+  }
+  var shared = false;
   metalSubs.push(function (s) {
-    var out = cssFor(s);
-    document.getElementById('c3').textContent = out.text;
-    document.getElementById('mk-file').textContent = out.file;
+    document.getElementById('c3').textContent = cssFor(s);
+    if (!shared) return;
+    var next = hashOf(s);
+    if (location.hash !== next) history.replaceState(null, '', next);
   });
+  function markShared() { shared = true; }
+  ['mk-controls', 'mk-source'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('pointerdown', markShared, true); el.addEventListener('keydown', markShared, true); el.addEventListener('input', markShared, true);
+  });
+  mount('mk-source', h(function Source() {
+    var st = React.useState(source);
+    return h(M.Segmented, { size: 'sm', 'aria-label': 'Snippet for', options: [{ value: 'npm', label: 'npm' }, { value: 'cdn', label: 'CDN' }], value: st[0],
+      onChange: function (v) { source = v; st[1](v); document.getElementById('c3').textContent = cssFor(metal); } });
+  }));
+  mount('mk-share', h(function Share() {
+    var st = React.useState('Copy link');
+    return h(M.Button, { variant: 'quiet', size: 'sm', onClick: function () {
+      var url = location.origin + location.pathname + hashOf(metal);
+      function done() { st[1]('Link copied'); setTimeout(function () { st[1]('Copy link'); }, 1600); }
+      try { navigator.clipboard.writeText(url).then(done, function () { st[1]('Copy failed'); }); } catch (e) { st[1]('Copy failed'); }
+    } }, st[0]);
+  }));
 
   function Stage() {
     return h('div', { className: 'mk-show' },
@@ -739,11 +841,11 @@ import '@sheikh566/gallium/gallium.css';
   function fixed(n) { return function (x) { return x.toFixed(n); }; }
   function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
   function lookLine(s) {
-    if (s.look === 'custom') return 'Your own alloy, named ' + OWN + ' in the CSS.';
+    if (s.look === 'custom') return changesOf(s).alloy ? 'Your own alloy, named ' + OWN + ' in the CSS.' : cap(s.base) + ' with your changes. The CSS lists only what changed.';
     var r = recipes[s.look], room = r.studio === 'loft' ? 'the loft' : 'the ' + r.studio + ' studio';
     return cap(r.alloy) + ' in ' + room + (s.look === 'default' ? ', as on the rest of this page.' : '.');
   }
-  var studios = [['loft', 'default'], ['noir', 'dark'], ['horizon', 'dark'], ['aurora', 'pastel'], ['neon', 'dark']].map(function (o) { return { value: o[0], label: cap(o[0]), hint: o[1] }; });
+  var studios = STUDIOS.map(function (v) { return { value: v, label: cap(v), hint: v === 'loft' ? 'default' : v === 'aurora' ? 'pastel' : 'dark' }; });
   function Group(p) { return h('div', { className: 'mk-group', role: 'group', 'aria-labelledby': p.id }, h('h3', { className: 'mk-legend', id: p.id }, p.title), p.children); }
 
   mount('mk-controls', h(function Controls() {
@@ -901,6 +1003,18 @@ import '@sheikh566/gallium/gallium.css';
         ? 'WebGL2 is unavailable here, so the stage shows flat fills. Each ratio compares the label with its flat fill.'
         : 'Each ratio is the lowest between the label colour and any metal pixel under its letters, read from the surface\u2019s canvas.'));
   }));
+  function landOn(id) {
+    var frames = 0, stop = function () { frames = Infinity; };
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { window.addEventListener(t, stop, { once: true, passive: true }); });
+    (function settle() {
+      if (frames++ > 180) return;
+      var el = document.getElementById(id);
+      if (el && Math.abs(el.getBoundingClientRect().top) > 1) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+      requestAnimationFrame(settle);
+    })();
+  }
+  var fromHash = readHash();
+  if (fromHash) { metal = Object.assign({}, metal, fromHash); applyMetal(metal); shared = true; landOn('make'); }
   metalSubs.forEach(function (f) { f(metal); });
 
   function showLinkedSpec() {
