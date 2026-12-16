@@ -186,15 +186,20 @@
     .mk-hero { gap: 16px; }
     .mk-hero .ga-glyph, .mk-kit > .ga-progress, .mk-kit > .ga-slider, .mk-kit > .ga-seg { display: none; }
     .mk-kit { gap: 14px; }
+    .mk-controls :focus { scroll-margin-top: 320px; }
     .glyphs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
     .grid { grid-template-columns: minmax(0, 1fr); }
   }
+  @media (max-width: 360px) {
+    .mk-show { grid-template-columns: minmax(0, 1fr); }
+    .mk-hero .ga-pool { width: 100%; }
+  }
   @media (max-width: 520px) {
     .mark small { display: none; }
     /* Below 520px the sections become one row that scrolls sideways under the name. */
-    .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; gap: 18px; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; }
+    .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; gap: 18px; margin-inline: calc(-1 * var(--gutter)); padding: 6px var(--gutter); scrollbar-width: none; }
     .nav::-webkit-scrollbar { display: none; }
     .nav a { white-space: nowrap; }
     section[id] { padding-block: 52px; }
@@ -730,21 +735,24 @@ import '@sheikh566/gallium/gallium.css';
     if (c.accent2) t.push('--env-accent-2: ' + s.accent2);
     if (c.meniscus) t.push('--meniscus-scale: ' + short(s.meniscus));
     if (c.viscosity) t.push('--viscosity: ' + short(s.viscosity));
-    var root = t.length ? ':root {\n' + t.map(function (l) { return '  ' + l + ';'; }).join('\n') + '\n}' : '';
-    var html = look === 'default' ? '' : '<html data-look="' + look + '">';
+    var pairs = t.map(function (l) { var i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2)]; });
+    var setLook = look === 'default' ? null : "document.documentElement.dataset.look = '" + look + "';";
     if (source === 'cdn') {
       var out = files.map(function (f) { return '<link rel="stylesheet" href="' + CDN + f + '.css">'; });
-      if (root) out.push('<style>', root.split('\n').map(function (l) { return '  ' + l; }).join('\n'), '</style>');
-      if (html) out.push('', html);
+      if (t.length) out.push('<style>', '  :root {', t.map(function (l) { return '    ' + l + ';'; }).join('\n'), '  }', '</style>');
+      if (setLook) out.push('<script>' + setLook + '<\/script>');
       return out.join('\n');
     }
     var lines = files.map(function (f) { return "import '@sheikh566/gallium/" + f + ".css';"; });
-    if (root) lines.push("import './metal.css';", '', '/* metal.css */', root);
-    if (html) lines.push('', '<!-- index.html -->', html);
+    if (setLook || pairs.length) lines.push('');
+    if (setLook) lines.push(setLook);
+    pairs.forEach(function (p) { lines.push("document.documentElement.style.setProperty('" + p[0] + "', '" + p[1] + "');"); });
     return lines.join('\n');
   }
 
   // The playground's state lives in the hash, so a reload keeps it and the URL can be shared: #make?look=noir.
+  var STUDIOS = ['loft', 'noir', 'horizon', 'aurora', 'neon'];
+  var RANGES = { finish: [0, 1], film: [0, 1], meniscus: [0.6, 1.5], viscosity: [0.5, 2] };
   var SHARE = { f0: 'alloy', finish: 'finish', film: 'film', studio: 'studio', accent: 'accent', accent2: 'accent2', meniscus: 'meniscus', viscosity: 'viscosity' };
   function hashOf(s) {
     var q = [], c = changesOf(s);
@@ -765,14 +773,18 @@ import '@sheikh566/gallium/gallium.css';
     var m = /^#make\?(.*)$/.exec(location.hash);
     if (!m) return null;
     var q = {}, patch;
-    m[1].split('&').forEach(function (pair) { var kv = pair.split('='); if (kv[0]) q[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); });
+    var decode = function (v) { try { return decodeURIComponent(v); } catch (e) { return ''; } };
+    m[1].split('&').forEach(function (pair) { var kv = pair.split('='); if (kv[0]) q[decode(kv[0])] = decode(kv[1] || ''); });
     var base = LOOKS.indexOf(q.look) >= 0 && looksLoaded ? q.look : 'default';
     patch = Object.assign({ look: base, base: base, page: q.page === '1' }, recipes[base]);
     var hex = function (v) { return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : null; };
     var tuned = {};
     Object.keys(SHARE).forEach(function (k) {
       var raw = q[SHARE[k]]; if (raw == null) return;
-      var v = k === 'f0' || k === 'accent' || k === 'accent2' ? hex(raw) : k === 'studio' ? (studioAccents[raw] ? raw : null) : num(raw, null);
+      var range = RANGES[k], n = range ? num(raw, null) : null;
+      var v = k === 'f0' || k === 'accent' || k === 'accent2' ? hex(raw)
+        : k === 'studio' ? (STUDIOS.indexOf(raw) >= 0 ? raw : null)
+        : n == null ? null : Math.min(range[1], Math.max(range[0], n));
       if (v != null) tuned[k] = v;
     });
     if (Object.keys(tuned).length) Object.assign(patch, tuned, { look: 'custom' });
@@ -833,7 +845,7 @@ import '@sheikh566/gallium/gallium.css';
     var r = recipes[s.look], room = r.studio === 'loft' ? 'the loft' : 'the ' + r.studio + ' studio';
     return cap(r.alloy) + ' in ' + room + (s.look === 'default' ? ', as on the rest of this page.' : '.');
   }
-  var studios = [['loft', 'default'], ['noir', 'dark'], ['horizon', 'dark'], ['aurora', 'pastel'], ['neon', 'dark']].map(function (o) { return { value: o[0], label: cap(o[0]), hint: o[1] }; });
+  var studios = STUDIOS.map(function (v) { return { value: v, label: cap(v), hint: v === 'loft' ? 'default' : v === 'aurora' ? 'pastel' : 'dark' }; });
   function Group(p) { return h('div', { className: 'mk-group', role: 'group', 'aria-labelledby': p.id }, h('h3', { className: 'mk-legend', id: p.id }, p.title), p.children); }
 
   mount('mk-controls', h(function Controls() {
@@ -991,8 +1003,18 @@ import '@sheikh566/gallium/gallium.css';
         ? 'WebGL2 is unavailable here, so the stage shows flat fills. Each ratio compares the label with its flat fill.'
         : 'Each ratio is the lowest between the label colour and any metal pixel under its letters, read from the surface\u2019s canvas.'));
   }));
+  function landOn(id) {
+    var frames = 0, stop = function () { frames = Infinity; };
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { window.addEventListener(t, stop, { once: true, passive: true }); });
+    (function settle() {
+      if (frames++ > 180) return;
+      var el = document.getElementById(id);
+      if (el && Math.abs(el.getBoundingClientRect().top) > 1) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+      requestAnimationFrame(settle);
+    })();
+  }
   var fromHash = readHash();
-  if (fromHash) { metal = Object.assign({}, metal, fromHash); applyMetal(metal); shared = true; requestAnimationFrame(function () { go('make'); }); }
+  if (fromHash) { metal = Object.assign({}, metal, fromHash); applyMetal(metal); shared = true; landOn('make'); }
   metalSubs.forEach(function (f) { f(metal); });
 
   function showLinkedSpec() {
