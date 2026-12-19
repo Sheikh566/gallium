@@ -43,6 +43,12 @@ body:
     attributes:
       label: GPU
       description: Optional. Chrome shows it at chrome://gpu.
+  - type: textarea
+    id: system
+    attributes:
+      label: Device details
+      description: Filled in for you when you use Report a problem on galliumui.dev.
+      render: text
   - type: dropdown
     id: supported
     attributes:
