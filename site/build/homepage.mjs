@@ -9,6 +9,8 @@ const copies = [
   ['demo/og.png', 'og.png'],
 ];
 
+const { version } = JSON.parse(readFileSync(join(repoDir, 'package.json'), 'utf8'));
+
 const externalSources = ['../dist/', 'fonts.googleapis.com', 'cdnjs.cloudflare.com'];
 
 function replaceTag(page, pattern, replacement) {
@@ -31,6 +33,7 @@ function selfHost(demo, assets) {
     if (!assets.dist[file]) throw new Error(`demo/index.html loads dist/${file}, which the site does not publish`);
     return `"${assets.dist[file]}"`;
   });
+  page = page.replace('</head>', `<meta name="gallium-version" content="${version}">\n</head>`);
   const left = externalSources.filter((source) => page.includes(source));
   if (left.length) throw new Error(`The homepage still loads from ${left.join(', ')} after rewriting demo/index.html`);
   return page;
