@@ -43,7 +43,8 @@
   .link { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   #report { position: fixed; inset-inline-start: 16px; bottom: 16px; z-index: 20; padding: 2px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--ground); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
   .report-body { display: grid; gap: 16px; }
-  .report-system { margin: 0; max-height: 180px; overflow: auto; padding: 12px; border-radius: 12px; background: var(--surface-sunken, rgba(127,127,127,0.08)); font: 500 11px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .report-system { height: 180px; border-radius: 12px; background: var(--surface-sunken, rgba(127,127,127,0.08)); }
+  .report-system pre { margin: 0; padding: 12px 16px 12px 12px; font: 500 11px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
   .nav a { font-weight: 600; font-size: 14px; line-height: 20px; padding-block: 6px; text-decoration: none; color: var(--ink-muted); transition: color 150ms; }
   .nav a:hover { color: var(--ink); }
@@ -658,7 +659,7 @@ import '@sheikh566/gallium/gallium.css';
     }, h('div', { className: 'report-body' },
       h(M.Segmented, { 'aria-label': 'Kind of problem', options: ['Bug', 'Slow'], value: kind[0], onChange: kind[1] }),
       h(M.Textarea, { label: 'What happened', hint: kind[0] === 'Slow' ? 'Where it felt slow. The frame numbers below cover the last few seconds before you opened this.' : 'What you did and what you saw.', rows: 3, autoResize: true, maxRows: 6, value: what[0], onChange: function (e) { what[1](e.target.value); } }),
-      h('pre', { className: 'report-system', 'aria-label': 'Device details' }, system[0])));
+      h(M.ScrollArea, { className: 'report-system', type: 'auto', 'aria-label': 'Device details' }, h('pre', null, system[0]))));
   }
   mount('report', h(Report));
 
