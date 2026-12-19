@@ -122,6 +122,7 @@ Keep special sections such as `## toast()` or `## Shapes` where they fit.
 - Without a build step, load `dist/fonts.css` (optional), `dist/tokens.css`, `dist/gallium.css`, React 18 and `dist/gallium.js`. The components are then on `window.Gallium`.
 - The renderer starts with the first metal component and needs WebGL2. Without it, every component shows a flat, legible fill (`.ga-flat`). `Gallium.supported()` returns `true` when the renderer is running.
 - The renderer rereads tokens when `data-theme` or `data-look` changes on any element, and when `class` or `style` changes on `<html>` or on an element that lights a surface. Call `Gallium.refreshTheme()` after any other token change at runtime, such as a swapped stylesheet.
+- `Gallium.diagnostics()` returns the renderer's state for bug and performance reports: why the metal is off, the GPU, software rendering, the slow readback path, surface count and recent frame times.
 - On pages with many metal surfaces, `Gallium.setRoomTracking(false)` stops the studio from following the pointer.
 - The renderer recovers when the browser drops the graphics context, redraws when the screen's pixel density changes, and caps a single surface at about 1.8 megapixels.
 

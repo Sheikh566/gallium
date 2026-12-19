@@ -12,6 +12,7 @@ function fakeWebGL2(): WebGL2RenderingContext {
       if (k in t) return t[k];
       if (k === 'getShaderParameter' || k === 'getProgramParameter') return () => true;
       if (k === 'getAttribLocation') return () => 0;
+      if (k === 'getExtension') return () => null;
       if (k === 'then') return undefined;
       return noop;
     }

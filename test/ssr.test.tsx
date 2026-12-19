@@ -14,6 +14,7 @@ describe('server rendering', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const G = await import('../src');
     expect(G.supported()).toBe(false);
+    expect(G.diagnostics().off).toBe('no-dom');
     G.setRoomTracking(false);
     G.refreshTheme();
     const html = renderToString(

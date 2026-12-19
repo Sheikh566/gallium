@@ -42,7 +42,7 @@ export { Stat } from './components/Stat';
 export { EmptyState } from './components/EmptyState';
 export { GalliumProvider, useGallium } from './provider';
 export type { GalliumProviderProps, GalliumDefaults, GalliumStrings } from './provider';
-export { supported, setRoomTracking, refreshTheme } from './renderer/engine';
+export { supported, setRoomTracking, refreshTheme, diagnostics } from './renderer/engine';
 export type * from './types';
 export type { DataTableProps, DataTableColumn, DataTableSort, DataTableSortDirection, DataTablePagination, DataTableVirtualize } from './components/DataTable';
 export type { ComboboxProps, ComboboxOption } from './components/Combobox';

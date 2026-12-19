@@ -1,6 +1,6 @@
 /* @ds-bundle: {"format":4,"namespace":"Gallium","components":[{"name":"Button"},{"name":"Toggle"},{"name":"Segmented"},{"name":"Slider"},{"name":"Pool"},{"name":"Glyph"},{"name":"Badge"},{"name":"TextField"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"Progress"},{"name":"Spinner"},{"name":"Toast"},{"name":"Dialog"},{"name":"Menu"},{"name":"Tooltip"},{"name":"Popover"},{"name":"Select"},{"name":"Toaster"},{"name":"Tabs"},{"name":"ScrollArea"},{"name":"ToggleGroup"},{"name":"Accordion"},{"name":"Drawer"},{"name":"Alert"},{"name":"Card"},{"name":"Textarea"},{"name":"Field"},{"name":"NumberInput"},{"name":"Skeleton"},{"name":"Avatar"},{"name":"Breadcrumbs"},{"name":"NavList"},{"name":"Pagination"},{"name":"Stepper"},{"name":"DataTable"},{"name":"Combobox"},{"name":"DateRangePicker"},{"name":"CommandPalette"},{"name":"AppShell"},{"name":"Stat"},{"name":"EmptyState"},{"name":"GalliumProvider"}]} */
 /*
-  Gallium 0.8.0: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
+  Gallium 0.8.1: a liquid-metal component library. MIT licence. https://github.com/Sheikh566/gallium
   Browser script: reads React 18+ from window.React and window.ReactDOM, and sets window.Gallium.
   Built from src/ by tsup; edit the sources, not this file.
 */
@@ -103,6 +103,7 @@ var Gallium = (() => {
     Toggle: () => Toggle,
     ToggleGroup: () => ToggleGroup,
     Tooltip: () => Tooltip,
+    diagnostics: () => diagnostics,
     refreshTheme: () => refreshTheme,
     setRoomTracking: () => setRoomTracking,
     supported: () => supported,
@@ -907,7 +908,8 @@ var Gallium = (() => {
     gl.shaderSource(s, src);
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.warn("Gallium shader:", gl.getShaderInfoLog(s));
+      shaderLog = String(gl.getShaderInfoLog(s) || "compile failed");
+      console.warn("Gallium shader:", shaderLog);
       return null;
     }
     return s;
@@ -920,7 +922,8 @@ var Gallium = (() => {
     gl.attachShader(pr, fs);
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
-      console.warn("Gallium link:", gl.getProgramInfoLog(pr));
+      shaderLog = String(gl.getProgramInfoLog(pr) || "link failed");
+      console.warn("Gallium link:", shaderLog);
       return false;
     }
     gl.useProgram(pr);
@@ -949,16 +952,27 @@ var Gallium = (() => {
   function init() {
     if (E.ok !== null) return !!E.ok;
     E.ok = false;
-    if (typeof document === "undefined") return false;
+    if (typeof document === "undefined") {
+      offReason = "no-dom";
+      return false;
+    }
     try {
       const cv = document.createElement("canvas");
       const gl = cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: "low-power" });
-      if (!gl || !build(gl)) return false;
+      if (!gl) {
+        offReason = "no-webgl2";
+        return false;
+      }
+      if (!build(gl)) {
+        offReason = "shader";
+        return false;
+      }
       readsBack = !copiesTo2d(gl);
       cv.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         E.ok = false;
         E.lost = true;
+        contextLosses++;
         E.items.forEach((it) => {
           it.host.removeAttribute(PAINTED);
         });
@@ -982,6 +996,7 @@ var Gallium = (() => {
     } catch (err) {
       console.warn("Gallium: WebGL2 unavailable", err);
       E.ok = false;
+      offReason = "error";
     }
     return E.ok;
   }
@@ -1103,6 +1118,7 @@ var Gallium = (() => {
       E.last = 0;
       return;
     }
+    const started = performance.now(), interval = E.last ? now - E.last : 0;
     const elapsed = E.last ? (now - E.last) / 1e3 : 1 / 60;
     const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
     E.last = now;
@@ -1129,9 +1145,48 @@ var Gallium = (() => {
       }
       any = any || act;
     }
+    const surfaces = queue.length;
     render(now);
+    recordFrame(performance.now() - started, interval, surfaces);
     if (any) wake();
     else E.last = 0;
+  }
+  var RECENT_FRAMES = 120;
+  var frameWork = new Float32Array(RECENT_FRAMES);
+  var frameInterval = new Float32Array(RECENT_FRAMES);
+  var frameSurfaces = new Uint16Array(RECENT_FRAMES);
+  var framesSeen = 0;
+  function recordFrame(work, interval, surfaces) {
+    const at2 = framesSeen % RECENT_FRAMES;
+    frameWork[at2] = work;
+    frameInterval[at2] = interval;
+    frameSurfaces[at2] = surfaces;
+    framesSeen++;
+  }
+  function percentile(sorted, q) {
+    return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
+  }
+  function round1(v) {
+    return Math.round(v * 10) / 10;
+  }
+  function frameStats() {
+    const n = Math.min(framesSeen, RECENT_FRAMES);
+    if (!n) return null;
+    const work = [], gaps = [];
+    let surfaces = 0;
+    for (let i = 0; i < n; i++) {
+      work.push(frameWork[i]);
+      if (frameInterval[i] > 0) gaps.push(frameInterval[i]);
+      surfaces = Math.max(surfaces, frameSurfaces[i]);
+    }
+    work.sort((a, b) => a - b);
+    gaps.sort((a, b) => a - b);
+    return {
+      frames: n,
+      workMs: { mean: round1(work.reduce((a, b) => a + b, 0) / n), p95: round1(percentile(work, 0.95)), worst: round1(work[n - 1]) },
+      intervalMs: gaps.length ? { median: round1(percentile(gaps, 0.5)), p95: round1(percentile(gaps, 0.95)), worst: round1(gaps[gaps.length - 1]) } : null,
+      mostSurfaces: surfaces
+    };
   }
   var ATLAS_WIDTH = 2048;
   var ATLAS_PIXELS = 8e6;
@@ -1203,6 +1258,11 @@ var Gallium = (() => {
   }
   var stage = null;
   var readsBack = false;
+  var offReason = null;
+  var shaderLog = "";
+  var contextLosses = 0;
+  var gpuName;
+  var softwareRenderer;
   var atlasPixels = new Uint8Array(0);
   function copiesTo2d(gl) {
     const probe2 = document.createElement("canvas").getContext("2d");
@@ -1393,6 +1453,37 @@ var Gallium = (() => {
   }
   function supported() {
     return !!init();
+  }
+  function gpuOf(gl) {
+    if (gpuName !== void 0) return gpuName;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    return gpuName = typeof name === "string" ? name : null;
+  }
+  function drawsInSoftware(gpu) {
+    var _a;
+    if (softwareRenderer !== void 0) return softwareRenderer;
+    if (gpu && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) return softwareRenderer = true;
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (gl) (_a = gl.getExtension("WEBGL_lose_context")) == null ? void 0 : _a.loseContext();
+    return softwareRenderer = !gl;
+  }
+  function diagnostics() {
+    const metal = !!init(), gl = E.gl, gpu = gl ? gpuOf(gl) : null, size3 = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : null;
+    return {
+      metal,
+      off: metal ? null : E.lost ? "context-lost" : offReason || "error",
+      shaderLog: shaderLog ? shaderLog.slice(0, 400) : null,
+      readsBack: metal && readsBack,
+      software: metal ? drawsInSoftware(gpu) : null,
+      gpu,
+      maxTextureSize: typeof size3 === "number" ? size3 : null,
+      contextLosses,
+      surfaces: E.items.length,
+      visibleSurfaces: E.items.filter((it) => it.visible).length,
+      atlas: E.cv ? { width: E.cv.width, height: E.cv.height } : null,
+      frames: frameStats()
+    };
   }
   function setRoomTracking(on) {
     E.still = !on;
