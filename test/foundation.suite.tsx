@@ -105,6 +105,33 @@ export function foundationSuite(mode: Mode) {
     });
   });
 
+  describe.skipIf(mode === 'flat')(`Progress metal in right-to-left (${mode})`, () => {
+    const scenes = (props: { value?: number }, now: number) => {
+      const { container } = render(<><Progress aria-label="Left" {...props} /><div dir="rtl"><Progress aria-label="Right" {...props} /></div></>);
+      return Array.from(container.querySelectorAll('.ga-progress__rail')).map((rail) => (rail as any).__gaItem.model.scene(200, 16, 0, now).prims as number[][]);
+    };
+    const mirror = (p: number[]) => [p[0], 200 - p[3], p[2], 200 - p[1], ...p.slice(4)];
+
+    it('fills from the right', () => {
+      const [ltr, rtl] = scenes({ value: 30 }, 0);
+      const [fill, lead] = rtl;
+      expect(fill[1]).toBeCloseTo(194 - 188 * 0.3);
+      expect(fill[3]).toBeCloseTo(194);
+      expect(lead[1]).toBeCloseTo(fill[1]);
+      rtl.forEach((p, i) => p.forEach((v, j) => expect(v).toBeCloseTo(mirror(ltr[i])[j])));
+    });
+
+    it('sweeps the indeterminate drops from the right, inside the track', () => {
+      const [ltr, rtl] = scenes({}, 1200);
+      expect(rtl.length).toBeGreaterThan(0);
+      rtl.forEach((p, i) => {
+        p.forEach((v, j) => expect(v).toBeCloseTo(mirror(ltr[i])[j]));
+        expect(p[1] - p[5]).toBeGreaterThanOrEqual(0);
+        expect(p[3] + p[5]).toBeLessThanOrEqual(200);
+      });
+    });
+  });
+
   describe(`forms (${mode})`, () => {
     it('submits Toggle, Segmented, Checkbox and RadioGroup values with a native form', async () => {
       const user = userEvent.setup();

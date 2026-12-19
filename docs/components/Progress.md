@@ -18,7 +18,7 @@ Progress shows how far a task has gone, or that it is running when the end is un
 ## Guidelines
 - Use a value for anything with a known end: uploads, fills, steps.
 - Use indeterminate only while the length is unknown. Switch to a value as soon as you have one.
-- It fills its container up to 360px wide.
+- It fills its container up to 360px wide. Under `dir="rtl"` it fills from the right, and the indeterminate drops travel from right to left.
 
 ## Metal
 The groove fills with a thread of gallium led by a fatter meniscus, and eases to each new value on a spring. Indeterminate shows three drops that travel along the groove, stretch mid-way, join with a neck when they pass close and pull apart again. Under reduced motion the drops hold still.

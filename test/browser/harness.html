@@ -129,7 +129,11 @@
       }),
       h(G.Select, { label: 'Vessel', placeholder: 'Choose a vessel', options: ['Glass', 'Steel', 'Graphite'], 'data-testid': 'rtl-select' }),
       h(G.DataTable, { 'data-testid': 'rtl-table', caption: 'Batches', columns: COLUMNS, data: rows(4) }),
-      h(G.DateRangePicker, { label: 'Pour dates', mode: 'range', locale: 'en', defaultValue: { start: '2026-11-10', end: '2026-11-14' }, 'data-testid': 'rtl-dates' }));
+      h(G.DateRangePicker, { label: 'Pour dates', mode: 'range', locale: 'en', defaultValue: { start: '2026-11-10', end: '2026-11-14' }, 'data-testid': 'rtl-dates' }),
+      h(G.Progress, { label: 'Filling', value: 30, 'data-testid': 'rtl-progress' }),
+      h(G.GalliumProvider, { mode: 'flat' },
+        h(G.Progress, { label: 'Filling (flat)', value: 30, 'data-testid': 'rtl-progress-flat' }),
+        h(G.Progress, { 'aria-label': 'Loading (flat)', 'data-testid': 'rtl-progress-sweep' })));
   }
 
   function FieldsetFx() {

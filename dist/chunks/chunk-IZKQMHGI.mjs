@@ -14,7 +14,8 @@ import {
   h,
   nextSeed,
   omit,
-  smooth01
+  smooth01,
+  useIsoLayoutEffect
 } from "./chunk-L5JDR3PL.mjs";
 
 // src/components/Progress.ts
@@ -31,35 +32,44 @@ var Progress = R.forwardRef(function Progress2(p, ref) {
       frac,
       indet,
       seed: nextSeed() * 8.3 % 59,
+      rtl: false,
       fill: new Spring(frac, 110, 0.78),
       floorEl: () => groove.current,
+      onResize: () => {
+        const el = host.current;
+        if (el) M2.rtl = getComputedStyle(el).direction === "rtl";
+      },
       step: (dt) => {
         const a = M2.fill.step(dt);
         return a || M2.indet && !RM;
       },
       scene: (w, hh, B, now) => {
         const y = B + hh / 2, base = { k: 7, seed: M2.seed, shadow: 0.5, small: true, center: [B + w / 2, y] };
+        const X = (x) => M2.rtl ? 2 * B + w - x : x;
         if (M2.indet) {
           const t = RM ? 0.35 : now / 1e3, prims = [];
           for (let i = 0; i < 3; i++) {
             const ph = (t * 0.42 + i * 0.27) % 1, env = smooth01(0, 0.12, ph) * smooth01(1, 0.86, ph);
-            const x = B + 6 + ph * (w - 12), r = (3.2 + 1.6 * Math.sin(ph * Math.PI)) * env, half = 9 * Math.sin(ph * Math.PI) * env;
+            const x = X(B + 6 + ph * (w - 12)), r = (3.2 + 1.6 * Math.sin(ph * Math.PI)) * env, half = 9 * Math.sin(ph * Math.PI) * env;
             if (r > 0.3) prims.push([1, x - half, y, x + half, y, r, 0.95, r, 0, 0, 0, 0]);
           }
           base.prims = prims;
           return base;
         }
-        const f = Math.max(0, Math.min(1.02, M2.fill.x)), rr = 3.6, x0 = B + 6, xe = x0 + (w - 12) * f;
+        const f = Math.max(0, Math.min(1.02, M2.fill.x)), rr = 3.6, x0 = X(B + 6), xe = X(B + 6 + (w - 12) * f);
         if (f < 4e-3) {
           base.prims = [];
           return base;
         }
-        base.prims = [[1, x0, y, xe, y, rr, 0.9, rr, 0, 0, 0, 0], [1, xe, y, xe, y, 5, 1, 5, 0, 0, 0, 0]];
+        base.prims = [[1, Math.min(x0, xe), y, Math.max(x0, xe), y, rr, 0.9, rr, 0, 0, 0, 0], [1, xe, y, xe, y, 5, 1, 5, 0, 0, 0, 0]];
         return base;
       }
     };
     return M2;
   });
+  useIsoLayoutEffect(() => {
+    M.onResize();
+  }, []);
   if (M.frac !== frac || M.indet !== indet) {
     M.frac = frac;
     M.indet = indet;
@@ -99,4 +109,4 @@ var Progress = R.forwardRef(function Progress2(p, ref) {
 export {
   Progress
 };
-//# sourceMappingURL=chunk-Z66QCC7Z.mjs.map
+//# sourceMappingURL=chunk-IZKQMHGI.mjs.map
