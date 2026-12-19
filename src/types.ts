@@ -753,3 +753,42 @@ export interface StepperProps extends Div {
   /** The alloy of the thread and bead. Any built-in alloy, or one your tokens define with --<name>-f0. Default: the provider's alloy, else the scope's --alloy, else gallium. */
   alloy?: Alloy;
 }
+
+/** Recent frames in which the renderer did work, from Gallium.diagnostics(). */
+export interface GalliumFrameStats {
+  /** How many recent active frames these figures cover (up to 120). */
+  frames: number;
+  /** Main-thread time Gallium spent per frame on springs, drawing and copying, in ms. GPU time is not included. */
+  workMs: { mean: number; p95: number; worst: number };
+  /** Time between consecutive active frames, in ms: about 16.7 at 60 Hz. Null until two frames ran back to back. */
+  intervalMs: { median: number; p95: number; worst: number } | null;
+  /** The most surfaces drawn in one of these frames. */
+  mostSurfaces: number;
+}
+
+/** What Gallium.diagnostics() returns: the renderer's state for bug and performance reports. */
+export interface GalliumDiagnostics {
+  /** True when the WebGL2 renderer is running, as supported() reports. */
+  metal: boolean;
+  /** Why the metal is off: no DOM (server), no WebGL2, a shader that failed to compile or link, a lost context, or another error. Null while it runs. */
+  off: 'no-dom' | 'no-webgl2' | 'shader' | 'context-lost' | 'error' | null;
+  /** The shader compiler's message when off is "shader", cut to 400 characters. */
+  shaderLog: string | null;
+  /** True when the browser cannot copy the WebGL canvas to a 2D canvas, so every frame is read back pixel by pixel. That path is much slower. */
+  readsBack: boolean;
+  /** True when WebGL2 runs on a software renderer rather than a GPU. Null when unknown or the metal is off. */
+  software: boolean | null;
+  /** The GPU name the browser reports for Gallium's own context. Some browsers mask it. */
+  gpu: string | null;
+  /** The largest texture the GPU accepts, in pixels. */
+  maxTextureSize: number | null;
+  /** How many times the WebGL context was lost since the page loaded. */
+  contextLosses: number;
+  /** Metal surfaces mounted, and how many of them are on screen. */
+  surfaces: number;
+  visibleSurfaces: number;
+  /** The size of the shared canvas every surface is drawn into, in device pixels. */
+  atlas: { width: number; height: number } | null;
+  /** Recent frames in which Gallium did work. Null before the first one. */
+  frames: GalliumFrameStats | null;
+}

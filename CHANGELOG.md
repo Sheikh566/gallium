@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 - 2026-12-19
+
+- New `diagnostics()` returns the renderer's state for bug and performance reports: whether the metal is running and why not (`no-webgl2`, `shader` with the compiler's message, `context-lost`), the GPU name from Gallium's own context, whether WebGL2 runs in software, whether the browser forces the slow pixel-by-pixel copy, context losses, mounted and visible surfaces, the shared canvas size, and the main-thread time and spacing of the last 120 frames in which Gallium drew. It reads state the renderer already keeps and adds no work to frames beyond two clock reads.
+
 ## 0.8.0 - 2026-12-10
 
 Custom metal

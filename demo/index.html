@@ -18,11 +18,11 @@
 <link rel="canonical" href="https://galliumui.dev/">
 <script>if (location.hostname.endsWith('github.io')) location.replace('https://galliumui.dev/' + location.hash);</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../dist/fonts.css?v=0.8.0">
+<link rel="stylesheet" href="../dist/fonts.css?v=0.8.1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&display=swap">
-<link rel="stylesheet" href="../dist/tokens.css?v=0.8.0">
-<link rel="stylesheet" href="../dist/looks.css?v=0.8.0">
-<link rel="stylesheet" href="../dist/gallium.css?v=0.8.0">
+<link rel="stylesheet" href="../dist/tokens.css?v=0.8.1">
+<link rel="stylesheet" href="../dist/looks.css?v=0.8.1">
+<link rel="stylesheet" href="../dist/gallium.css?v=0.8.1">
 <style>
   /* Layout: one 1120px column; the hero is the name cast in metal across it, with the pitch below; sections stack, components sit in a dense card grid. */
   :root { --page: 1120px; --gutter: 24px; --rule: var(--hairline); }
@@ -349,7 +349,7 @@ import '@sheikh566/gallium/gallium.css';
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="../dist/gallium.js?v=0.8.0"></script>
+<script src="../dist/gallium.js?v=0.8.1"></script>
 <script>
 (function () {
   var M = window.Gallium, h = React.createElement;
@@ -583,29 +583,30 @@ import '@sheikh566/gallium/gallium.css';
   mount('g-feedback', h(Themed, null, h(Feedback)));
   mount('toaster', h(M.Toaster, null));
 
-  var frameTimes = [];
+  var FRAME_WINDOW = 15000, pageFrames = [], recentErrors = [], lastUsed = '';
   (function recordFrame(t) {
-    frameTimes.push(t);
-    if (frameTimes.length > 600) frameTimes.shift();
+    if (document.visibilityState === 'visible') {
+      pageFrames.push(t);
+      while (pageFrames.length > 2 && t - pageFrames[0] > FRAME_WINDOW) pageFrames.shift();
+    }
     requestAnimationFrame(recordFrame);
-  })(performance.now());
-  function frameStats() {
-    var gaps = [];
-    for (var i = 1; i < frameTimes.length; i++) { var d = frameTimes[i] - frameTimes[i - 1]; if (d < 1000) gaps.push(d); }
-    if (gaps.length < 10) return null;
-    var sorted = gaps.slice().sort(function (a, b) { return a - b; });
-    var at = function (q) { return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]; };
-    return { fps: Math.round(1000 / at(0.5)), p95: Math.round(at(0.95)), long: gaps.filter(function (d) { return d > 50; }).length, frames: gaps.length };
+  })(0);
+  document.addEventListener('visibilitychange', function () { pageFrames = []; });
+  function shortSource(file) { try { return new URL(file).pathname.split('/').pop(); } catch (e) { return ''; } }
+  function noteError(message, where) {
+    recentErrors.push(String(message).replace(/(https?:\/\/[^\s?#'"]+)[^\s'"]*/g, '$1').slice(0, 160) + (where ? ' (' + where + ')' : ''));
+    if (recentErrors.length > 5) recentErrors.shift();
   }
-  function gpuName() {
-    try {
-      var gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) return 'no WebGL2';
-      var info = gl.getExtension('WEBGL_debug_renderer_info');
-      var name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-      var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
-      return String(name);
-    } catch (e) { return 'unknown'; }
+  window.addEventListener('error', function (e) { var file = shortSource(e.filename); noteError(e.message, file ? file + ':' + e.lineno : ''); });
+  window.addEventListener('unhandledrejection', function (e) { noteError(e.reason && e.reason.message || e.reason, 'promise'); });
+  document.addEventListener('pointerdown', function (e) { var c = e.target.closest && e.target.closest('.card[id], section[id]'); if (c) lastUsed = c.id; }, true);
+  function pageFrameStats() {
+    var gaps = [];
+    for (var i = 1; i < pageFrames.length; i++) if (pageFrames[i - 1] > 0) gaps.push(pageFrames[i] - pageFrames[i - 1]);
+    if (gaps.length < 10) return null;
+    var span = gaps.reduce(function (a, b) { return a + b; }, 0), sorted = gaps.slice().sort(function (a, b) { return a - b; });
+    var at = function (q) { return Math.round(sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]); };
+    return Math.round(gaps.length / (span / 1000)) + ' fps over ' + Math.round(span / 1000) + ' s, ' + at(0.5) + ' ms median, ' + at(0.95) + ' ms p95, worst ' + Math.round(sorted[sorted.length - 1]) + ' ms, ' + gaps.filter(function (d) { return d > 50; }).length + ' over 50 ms';
   }
   function galliumVersion() {
     var meta = document.querySelector('meta[name="gallium-version"]');
@@ -615,30 +616,60 @@ import '@sheikh566/gallium/gallium.css';
     return m ? m[1] : 'unknown';
   }
   function browserName() {
-    var ua = navigator.userAgent, m;
-    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'Edge ' + m[1];
-    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'Firefox ' + m[1];
-    if ((m = /(?:Chrome|CriOS)\/([\d.]+)/.exec(ua))) return 'Chrome ' + m[1];
+    var ua = navigator.userAgent, m, app = /FBAN|FBAV|Instagram|Reddit|Twitter|Line\/|MicroMessenger|LinkedInApp|Snapchat|TikTok|musical_ly/.exec(ua);
+    var inApp = app ? ' in the ' + app[0].replace(/\/$/, '').replace('FBAN', 'Facebook').replace('FBAV', 'Facebook').replace('musical_ly', 'TikTok') + ' app' : '';
+    if (/; wv\)/.test(ua)) return 'Android WebView' + inApp;
+    if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return 'iOS WebView' + inApp;
+    if ((m = /SamsungBrowser\/([\d.]+)/.exec(ua))) return 'Samsung Internet ' + m[1];
+    if ((m = /OPR\/([\d.]+)/.exec(ua))) return 'Opera ' + m[1];
+    if ((m = /Edg\w*\/([\d.]+)/.exec(ua))) return 'Edge ' + m[1];
+    if ((m = /(?:Firefox|FxiOS)\/([\d.]+)/.exec(ua))) return 'Firefox ' + m[1] + inApp;
+    if ((m = /(?:Chrome|CriOS)\/([\d.]+)/.exec(ua))) return (navigator.brave ? 'Brave ' : 'Chrome ') + m[1] + inApp;
     if ((m = /Version\/([\d.]+).*Safari/.exec(ua))) return 'Safari ' + m[1];
-    return ua;
+    return 'Unknown browser' + inApp;
+  }
+  function osName() {
+    var ua = navigator.userAgent, m;
+    if ((m = /Android ([\d.]+)/.exec(ua))) return 'Android ' + m[1];
+    if ((m = /(?:iPhone|CPU) OS ([\d_]+)/.exec(ua))) return 'iOS ' + m[1].replace(/_/g, '.');
+    if (/iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'iPadOS';
+    if (/Mac OS X/.test(ua)) return 'macOS';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/CrOS/.test(ua)) return 'ChromeOS';
+    if (/Linux/.test(ua)) return 'Linux';
+    return 'unknown OS';
+  }
+  function pageAddress() {
+    var hash = /^#(make\?[\w=&.%-]{0,300}|c-[\w-]+)$/.test(location.hash) ? location.hash : '';
+    return location.origin + location.pathname + hash;
+  }
+  function renderer() {
+    try { return Gallium.diagnostics(); } catch (e) { return null; }
   }
   function systemReport() {
-    var f = frameStats(), root = document.documentElement, mq = function (q) { return matchMedia(q).matches; };
-    return [
-      'Page: ' + location.href,
-      'Gallium: ' + galliumVersion() + ', metal ' + (window.Gallium && Gallium.supported() ? 'on' : 'off (flat fallback)'),
-      'Browser: ' + browserName() + ' (' + navigator.platform + ')',
+    var d = renderer(), root = document.documentElement, mq = function (q) { return matchMedia(q).matches; }, vv = window.visualViewport;
+    var theme = root.dataset.theme || ('system, ' + (mq('(prefers-color-scheme: dark)') ? 'dark' : 'light'));
+    var metal = !d ? 'unknown' : d.metal ? 'on' + (view.mode === 'flat' ? ' (gallery set to Flat)' : '') : 'off: ' + d.off + (d.shaderLog ? ' (' + d.shaderLog.split('\n')[0] + ')' : '');
+    var lines = [
+      'Page: ' + pageAddress() + (lastUsed ? ', last used: ' + lastUsed : ''),
+      'Gallium: ' + galliumVersion() + ', metal ' + metal,
+      'Browser: ' + browserName() + ' on ' + osName(),
       'User agent: ' + navigator.userAgent,
-      'GPU: ' + gpuName(),
-      'Screen: ' + screen.width + 'x' + screen.height + ' at ' + devicePixelRatio + 'x, window ' + innerWidth + 'x' + innerHeight,
-      'CPU cores: ' + (navigator.hardwareConcurrency || '?') + ', memory: ' + (navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '?'),
-      'Frames: ' + (f ? f.fps + ' fps median, ' + f.p95 + ' ms at p95, ' + f.long + ' of ' + f.frames + ' frames over 50 ms' : 'not measured'),
-      'Theme: ' + (root.dataset.theme || 'light') + ', look: ' + (root.dataset.look || 'default') + (mq('(prefers-reduced-motion: reduce)') ? ', reduced motion' : '') + (mq('(pointer: coarse)') ? ', touch' : '')
-    ].join('\n');
+      'GPU: ' + (d && d.gpu || 'not reported') + (d && d.software ? ' (software renderer)' : '') + (d && d.maxTextureSize ? ', max texture ' + d.maxTextureSize : ''),
+      'Copy path: ' + (!d || !d.metal ? 'n/a' : d.readsBack ? 'pixel readback (slow)' : 'direct'),
+      'Surfaces: ' + (d ? d.surfaces + ' mounted, ' + d.visibleSurfaces + ' on screen' + (d.atlas ? ', canvas ' + d.atlas.width + 'x' + d.atlas.height : '') : 'unknown') + (d && d.contextLosses ? ', context lost ' + d.contextLosses + 'x' : ''),
+      'Gallium frames: ' + (d && d.frames ? d.frames.frames + ' recent, work ' + d.frames.workMs.mean + ' ms mean, ' + d.frames.workMs.p95 + ' ms p95, ' + d.frames.workMs.worst + ' ms worst' + (d.frames.intervalMs ? '; spacing ' + d.frames.intervalMs.median + ' ms median, ' + d.frames.intervalMs.worst + ' ms worst' : '') + ', up to ' + d.frames.mostSurfaces + ' surfaces' : 'none yet'),
+      'Page frames: ' + (pageFrameStats() || 'not measured'),
+      'Viewport: ' + innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio + 'x' + (vv && Math.abs(vv.scale - 1) > 0.01 ? ', pinch zoom ' + vv.scale.toFixed(2) : ''),
+      'Settings: theme ' + theme + ', look ' + (root.dataset.look || 'default') + ', ' + (getComputedStyle(root).direction) + (mq('(prefers-reduced-motion: reduce)') ? ', reduced motion' : '') + (mq('(forced-colors: active)') ? ', forced colours' : '') + (mq('(prefers-contrast: more)') ? ', more contrast' : '') + (mq('(pointer: coarse)') ? ', coarse pointer' : '')
+    ];
+    if (recentErrors.length) lines.push('Recent errors:\n  ' + recentErrors.join('\n  '));
+    return lines.join('\n');
   }
   var REPO = 'https://github.com/Sheikh566/gallium/issues/new';
   function issueUrl(kind, what, system) {
-    var q = { template: 'bug_report.yml', title: (kind === 'Slow' ? 'Slow: ' : 'Bug: ') + (what.split('\n')[0].slice(0, 70) || 'on galliumui.dev'), component: 'galliumui.dev', what: what || '', version: galliumVersion(), browser: browserName() + ', ' + navigator.platform, gpu: gpuName(), system: system };
+    var d = renderer();
+    var q = { template: 'bug_report.yml', title: (kind === 'Slow' ? 'Slow: ' : 'Bug: ') + (what.split('\n')[0].slice(0, 70) || 'on galliumui.dev'), component: lastUsed || 'galliumui.dev', what: what || '', version: galliumVersion(), browser: browserName() + ', ' + osName(), gpu: d && d.gpu || '', system: system };
     return REPO + '?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
   }
   function Report() {
@@ -651,7 +682,7 @@ import '@sheikh566/gallium/gallium.css';
     return h(M.Dialog, {
       open: open[0], onOpenChange: function (o) { if (o) system[1](systemReport()); open[1](o); },
       trigger: h(M.Button, { size: 'sm', variant: 'quiet' }, 'Report a problem'),
-      title: 'Report a problem', description: 'This opens a GitHub issue with your device details filled in. Nothing is sent until you submit it there.',
+      title: 'Report a problem', description: 'Open GitHub issue takes you to a bug report with the details below filled in. They travel to GitHub in the link, and nothing is posted until you submit it there.',
       actions: function (close) { return [
         h(M.Button, { key: 'copy', variant: 'quiet', onClick: function () { navigator.clipboard.writeText(what[0] + '\n\n' + system[0]).then(function () { M.toast('Details copied'); }, function () { M.toast.error('Copy failed'); }); } }, 'Copy details'),
         h(M.Button, { key: 'open', onClick: function () { window.open(issueUrl(kind[0], what[0], system[0]), '_blank', 'noopener'); close(); } }, 'Open GitHub issue')

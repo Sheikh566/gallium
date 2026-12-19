@@ -47,7 +47,7 @@ body:
     id: system
     attributes:
       label: Device details
-      description: Filled in for you when you use Report a problem on galliumui.dev.
+      description: Filled in for you when you use Report a problem on galliumui.dev. Elsewhere, paste the output of `Gallium.diagnostics()`.
       render: text
   - type: dropdown
     id: supported
@@ -58,8 +58,6 @@ body:
         - "true (metal renders)"
         - "false (flat fallback)"
         - I didn't check
-    validations:
-      required: true
   - type: checkboxes
     id: settings
     attributes:

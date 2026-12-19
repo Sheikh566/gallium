@@ -70,6 +70,9 @@ Studios, rim depth and motion are tokens too. See [Customizing the metal](custom
 ## Without WebGL2
 Every component falls back to a flat, legible fill and keeps working by keyboard. There is nothing to configure. `supported()` returns `false` in that case.
 
+## Reporting a problem
+For a bug or performance report, include what `diagnostics()` returns. It says whether the metal is running and why not, the GPU, whether WebGL2 runs in software, whether the browser forces the slow pixel-by-pixel copy, how many surfaces are mounted, and how long Gallium's recent frames took. Run `Gallium.diagnostics()` in the console of a page that uses the script tag, or call it from your app.
+
 ## Next to Tailwind or shadcn/ui
 Load `tokens.prefixed.css` instead of `tokens.css`. Every name in it carries the `ga-` prefix, so nothing collides with your theme. The layer order for Tailwind v4 is in [Theming and integration](theming-and-integration.md).
 

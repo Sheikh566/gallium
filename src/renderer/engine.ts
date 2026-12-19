@@ -5,6 +5,7 @@ import { lin, floorColor } from './color';
 import { readThemeFor, scopeRoot, watch, invalidateThemes, onThemeChange, materialOf, type Theme } from './theme';
 import { applyLabel, forgetLabel, indicatorLamp, metalLabel, NO_LAMP } from './ink';
 import type { Item, Model } from './types';
+import type { GalliumDiagnostics, GalliumFrameStats } from '../types';
 
 export { readThemeFor };
 export type { Theme };
@@ -38,14 +39,14 @@ onMotionChange((reduced) => {
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
   const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('Gallium shader:', gl.getShaderInfoLog(s)); return null; }
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { shaderLog = String(gl.getShaderInfoLog(s) || 'compile failed'); console.warn('Gallium shader:', shaderLog); return null; }
   return s;
 }
 function build(gl: WebGL2RenderingContext): boolean {
   const vs = compile(gl, gl.VERTEX_SHADER, VS), fs = compile(gl, gl.FRAGMENT_SHADER, FS);
   if (!vs || !fs) return false;
   const pr = gl.createProgram()!; gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('Gallium link:', gl.getProgramInfoLog(pr)); return false; }
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { shaderLog = String(gl.getProgramInfoLog(pr) || 'link failed'); console.warn('Gallium link:', shaderLog); return false; }
   gl.useProgram(pr);
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -63,14 +64,15 @@ function status(): void { statusFns.forEach((fn) => fn()); }
 export function init(): boolean {
   if (E.ok !== null) return !!E.ok;
   E.ok = false;
-  if (typeof document === 'undefined') return false;
+  if (typeof document === 'undefined') { offReason = 'no-dom'; return false; }
   try {
     const cv = document.createElement('canvas');
     const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'low-power' });
-    if (!gl || !build(gl)) return false;
+    if (!gl) { offReason = 'no-webgl2'; return false; }
+    if (!build(gl)) { offReason = 'shader'; return false; }
     readsBack = !copiesTo2d(gl);
     cv.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault(); E.ok = false; E.lost = true;
+      e.preventDefault(); E.ok = false; E.lost = true; contextLosses++;
       E.items.forEach((it) => { it.host.removeAttribute(PAINTED); });
       status();
     });
@@ -79,7 +81,7 @@ export function init(): boolean {
     });
     E.gl = gl; E.cv = cv; E.ok = true;
     setupGlobal();
-  } catch (err) { console.warn('Gallium: WebGL2 unavailable', err); E.ok = false; }
+  } catch (err) { console.warn('Gallium: WebGL2 unavailable', err); E.ok = false; offReason = 'error'; }
   return E.ok;
 }
 
@@ -174,6 +176,7 @@ const MAX_STEP = 0.05, MAX_EXIT_STEP = 1;
 function frame(now: number): void {
   E.raf = 0;
   if (!E.ok) { E.last = 0; return; }
+  const started = performance.now(), interval = E.last ? now - E.last : 0;
   const elapsed = E.last ? (now - E.last) / 1000 : 1 / 60;
   const dt = Math.min(MAX_STEP, elapsed), exitDt = Math.min(MAX_EXIT_STEP, elapsed);
   E.last = now;
@@ -192,8 +195,45 @@ function frame(now: number): void {
     if (it.visible && (act || it.dirty || (room && it.roomTracking !== false))) { queue.push(it); it.dirty = false; }
     any = any || act;
   }
+  const surfaces = queue.length;
   render(now);
+  recordFrame(performance.now() - started, interval, surfaces);
   if (any) wake(); else E.last = 0;
+}
+
+const RECENT_FRAMES = 120;
+const frameWork = new Float32Array(RECENT_FRAMES), frameInterval = new Float32Array(RECENT_FRAMES), frameSurfaces = new Uint16Array(RECENT_FRAMES);
+let framesSeen = 0;
+
+function recordFrame(work: number, interval: number, surfaces: number): void {
+  const at = framesSeen % RECENT_FRAMES;
+  frameWork[at] = work; frameInterval[at] = interval; frameSurfaces[at] = surfaces;
+  framesSeen++;
+}
+
+function percentile(sorted: number[], q: number): number {
+  return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
+}
+
+function round1(v: number): number { return Math.round(v * 10) / 10; }
+
+function frameStats(): GalliumFrameStats | null {
+  const n = Math.min(framesSeen, RECENT_FRAMES);
+  if (!n) return null;
+  const work: number[] = [], gaps: number[] = [];
+  let surfaces = 0;
+  for (let i = 0; i < n; i++) {
+    work.push(frameWork[i]);
+    if (frameInterval[i] > 0) gaps.push(frameInterval[i]);
+    surfaces = Math.max(surfaces, frameSurfaces[i]);
+  }
+  work.sort((a, b) => a - b); gaps.sort((a, b) => a - b);
+  return {
+    frames: n,
+    workMs: { mean: round1(work.reduce((a, b) => a + b, 0) / n), p95: round1(percentile(work, 0.95)), worst: round1(work[n - 1]) },
+    intervalMs: gaps.length ? { median: round1(percentile(gaps, 0.5)), p95: round1(percentile(gaps, 0.95)), worst: round1(gaps[gaps.length - 1]) } : null,
+    mostSurfaces: surfaces
+  };
 }
 
 interface Slot { it: Item; x: number; y: number; w: number; h: number; W: number; H: number; dpr: number; drawn: boolean }
@@ -257,6 +297,8 @@ function pack(slots: Slot[], from: number): number {
 
 let stage: CanvasRenderingContext2D | null = null;
 let readsBack = false;
+let offReason: GalliumDiagnostics['off'] = null, shaderLog = '', contextLosses = 0;
+let gpuName: string | null | undefined, softwareRenderer: boolean | null | undefined;
 let atlasPixels = new Uint8Array(0);
 
 /* Chrome on the Android emulator hands a 2D canvas a blank image for every copy of a WebGL canvas; readPixels still returns the picture. */
@@ -413,6 +455,40 @@ export function remove(it: Item): void {
 export function supported(): boolean {
   return !!init();
 }
+function gpuOf(gl: WebGL2RenderingContext): string | null {
+  if (gpuName !== undefined) return gpuName;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  return (gpuName = typeof name === 'string' ? name : null);
+}
+
+function drawsInSoftware(gpu: string | null): boolean | null {
+  if (softwareRenderer !== undefined) return softwareRenderer;
+  if (gpu && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) return (softwareRenderer = true);
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return (softwareRenderer = !gl);
+}
+
+/** A snapshot of the renderer for bug and performance reports. It reads state Gallium already keeps; the first call may open one short-lived WebGL2 context to tell a software renderer from a GPU. */
+export function diagnostics(): GalliumDiagnostics {
+  const metal = !!init(), gl = E.gl, gpu = gl ? gpuOf(gl) : null, size = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : null;
+  return {
+    metal,
+    off: metal ? null : E.lost ? 'context-lost' : offReason || 'error',
+    shaderLog: shaderLog ? shaderLog.slice(0, 400) : null,
+    readsBack: metal && readsBack,
+    software: metal ? drawsInSoftware(gpu) : null,
+    gpu,
+    maxTextureSize: typeof size === 'number' ? size : null,
+    contextLosses,
+    surfaces: E.items.length,
+    visibleSurfaces: E.items.filter((it) => it.visible).length,
+    atlas: E.cv ? { width: E.cv.width, height: E.cv.height } : null,
+    frames: frameStats()
+  };
+}
+
 /** Stop (false) or resume (true) the reflected room following the pointer. */
 export function setRoomTracking(on: boolean): void {
   E.still = !on;

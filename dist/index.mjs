@@ -13,35 +13,35 @@ import {
 } from "./chunks/chunk-YLMPHTJB.mjs";
 import {
   NavList
-} from "./chunks/chunk-LAQLZUDG.mjs";
+} from "./chunks/chunk-QZ6HYXR5.mjs";
 import {
   Stepper
-} from "./chunks/chunk-QQIMMEWN.mjs";
+} from "./chunks/chunk-U3I7VT6T.mjs";
 import {
   DataTable
-} from "./chunks/chunk-LYQD4T3G.mjs";
+} from "./chunks/chunk-GOG5GZSF.mjs";
 import {
   Pagination
-} from "./chunks/chunk-LYVIORSG.mjs";
+} from "./chunks/chunk-XZO2QGNC.mjs";
 import {
   Combobox
-} from "./chunks/chunk-FWIIFVTT.mjs";
+} from "./chunks/chunk-NYNIJYOP.mjs";
 import {
   DateRangePicker
-} from "./chunks/chunk-NUWC7CMI.mjs";
+} from "./chunks/chunk-NDCVF3D6.mjs";
 import {
   CommandPalette
-} from "./chunks/chunk-TYGE6ZGW.mjs";
-import "./chunks/chunk-SVFWLBHT.mjs";
+} from "./chunks/chunk-GT4SFIZS.mjs";
+import "./chunks/chunk-CVX6ZY7Q.mjs";
 import {
   Drawer
-} from "./chunks/chunk-DFOG7OBR.mjs";
+} from "./chunks/chunk-D5A2UXSN.mjs";
 import {
   Alert
-} from "./chunks/chunk-TNWH7WJ7.mjs";
+} from "./chunks/chunk-GJZTVFU6.mjs";
 import {
   Card
-} from "./chunks/chunk-XZDDK4DO.mjs";
+} from "./chunks/chunk-3YEGZCMQ.mjs";
 import {
   Textarea
 } from "./chunks/chunk-HTWOPBBR.mjs";
@@ -56,86 +56,87 @@ import {
 } from "./chunks/chunk-ZCOR22DJ.mjs";
 import {
   Avatar
-} from "./chunks/chunk-ISAT6UG5.mjs";
+} from "./chunks/chunk-A4SKO74E.mjs";
 import {
   Tooltip
-} from "./chunks/chunk-76L53PST.mjs";
+} from "./chunks/chunk-K7SBNVR7.mjs";
 import {
   Popover
-} from "./chunks/chunk-SK2UCMTQ.mjs";
+} from "./chunks/chunk-JHOWKUOX.mjs";
 import {
   Select
-} from "./chunks/chunk-VPFAM2CO.mjs";
+} from "./chunks/chunk-QXWHJ22M.mjs";
 import {
   Toaster,
   toast
-} from "./chunks/chunk-MJN2IL7H.mjs";
+} from "./chunks/chunk-BWCOJ5EX.mjs";
 import {
   Tabs
-} from "./chunks/chunk-4V27TZQW.mjs";
+} from "./chunks/chunk-W4BQEEIC.mjs";
 import {
   ScrollArea
-} from "./chunks/chunk-BR2UIQCK.mjs";
+} from "./chunks/chunk-ZSMNCCRH.mjs";
 import {
   ToggleGroup
-} from "./chunks/chunk-VDSCUMUY.mjs";
+} from "./chunks/chunk-LNR6IL4R.mjs";
 import {
   Accordion
-} from "./chunks/chunk-BBXBBB4Y.mjs";
+} from "./chunks/chunk-Y6MVFKEB.mjs";
 import {
   TextField
 } from "./chunks/chunk-KH53JBJW.mjs";
 import {
   Checkbox
-} from "./chunks/chunk-O6YGKXQB.mjs";
+} from "./chunks/chunk-DS3RV2HH.mjs";
 import "./chunks/chunk-ANCQKYCK.mjs";
 import {
   RadioGroup
-} from "./chunks/chunk-KDDAKTG4.mjs";
+} from "./chunks/chunk-HOVZ7QO6.mjs";
 import {
   Progress
-} from "./chunks/chunk-4AF5G4HO.mjs";
+} from "./chunks/chunk-Z66QCC7Z.mjs";
 import {
   Toast
-} from "./chunks/chunk-YMEWAJZE.mjs";
+} from "./chunks/chunk-NS5VJK4C.mjs";
 import {
   Dialog
-} from "./chunks/chunk-MKY3GXOK.mjs";
+} from "./chunks/chunk-F7JO5BMW.mjs";
 import "./chunks/chunk-XG5T5S6L.mjs";
 import {
   Menu
-} from "./chunks/chunk-6VRLUOP5.mjs";
+} from "./chunks/chunk-3FLRBE2C.mjs";
 import "./chunks/chunk-STONLMTM.mjs";
 import {
   Button
-} from "./chunks/chunk-C3OVBC4B.mjs";
+} from "./chunks/chunk-DVMP2TLC.mjs";
 import {
   Spinner
-} from "./chunks/chunk-VMTI4W5K.mjs";
+} from "./chunks/chunk-EWFFHTTZ.mjs";
 import {
   Toggle
-} from "./chunks/chunk-DBIYEX4N.mjs";
+} from "./chunks/chunk-CCQVD6Q4.mjs";
 import {
   Segmented
-} from "./chunks/chunk-IUPYOCOG.mjs";
+} from "./chunks/chunk-QSYITNDE.mjs";
 import {
   Slider
-} from "./chunks/chunk-4JX2LVFJ.mjs";
+} from "./chunks/chunk-QLCYA5GF.mjs";
 import {
   Pool
-} from "./chunks/chunk-M3E4O5BD.mjs";
+} from "./chunks/chunk-VPVDQX26.mjs";
 import {
   Glyph
-} from "./chunks/chunk-2MBRF4Y4.mjs";
+} from "./chunks/chunk-7X7XKUSZ.mjs";
 import "./chunks/chunk-R5ZV37IA.mjs";
 import {
   Badge
-} from "./chunks/chunk-4ADLU5A4.mjs";
+} from "./chunks/chunk-X42NXY22.mjs";
 import {
+  diagnostics,
   refreshTheme,
   setRoomTracking,
   supported
-} from "./chunks/chunk-JRF33ZPT.mjs";
+} from "./chunks/chunk-MJ3QD2AX.mjs";
 import {
   GalliumProvider,
   useGallium
@@ -185,6 +186,7 @@ export {
   Toggle,
   ToggleGroup,
   Tooltip,
+  diagnostics,
   refreshTheme,
   setRoomTracking,
   supported,
