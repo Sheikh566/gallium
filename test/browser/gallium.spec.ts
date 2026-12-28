@@ -339,6 +339,40 @@ test.describe('right to left', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('[data-date="2026-11-11"]')).toBeFocused();
   });
+
+  test('Progress: the flat fill grows from the right, and the sweep stays inside the track', async ({ page }) => {
+    await load(page, 'rtl');
+    const fill = await page.getByTestId('rtl-progress-flat').evaluate((el) => {
+      const groove = el.querySelector('.ga-progress__groove')!, after = getComputedStyle(groove, '::after');
+      return { width: groove.getBoundingClientRect().width, left: parseFloat(after.left), right: parseFloat(after.right), fill: parseFloat(after.width) };
+    });
+    expect(Math.abs(fill.right - 3)).toBeLessThanOrEqual(1);
+    expect(Math.abs(fill.fill - (fill.width - 6) * 0.3)).toBeLessThanOrEqual(1);
+    expect(fill.left).toBeGreaterThan(fill.width / 2);
+
+    const sweep = await page.getByTestId('rtl-progress-sweep').evaluate((el) => {
+      const groove = el.querySelector('.ga-progress__groove')!;
+      const anim = document.getAnimations().find((a) => {
+        const e = a.effect as KeyframeEffect | null;
+        return !!e && e.target === groove && e.pseudoElement === '::after';
+      });
+      if (!anim) return null;
+      anim.pause();
+      const at = (ms: number) => {
+        anim.currentTime = ms;
+        const after = getComputedStyle(groove, '::after');
+        return { left: parseFloat(after.left), right: parseFloat(after.right) };
+      };
+      return { start: at(0), end: at(1399) };
+    });
+    expect(sweep).not.toBeNull();
+    expect(Math.abs(sweep!.start.right - 3)).toBeLessThanOrEqual(1);
+    for (const p of [sweep!.start, sweep!.end]) {
+      expect(p.left).toBeGreaterThanOrEqual(2);
+      expect(p.right).toBeGreaterThanOrEqual(2);
+    }
+    expect(sweep!.end.left).toBeLessThan(sweep!.start.left);
+  });
 });
 
 test.describe('WebGL2 context loss', () => {
